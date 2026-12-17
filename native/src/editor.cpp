@@ -84,6 +84,8 @@ void bindTransport() {
 // Set when "Edit selected MIDI item" runs before the page has loaded: the page asks on start-up.
 bool g_openPending = false, g_pageReady = false;
 
+int fitHeight(int css); // per platform, below
+
 void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
@@ -123,6 +125,17 @@ void bindBridge() {
         } catch (const std::exception &error) {
           g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
         }
+      },
+      nullptr);
+  // easyMidiFitHeight(px): the page asks for a window height that shows it without empty space.
+  g_view->bind(
+      "easyMidiFitHeight",
+      [](const std::string &id, const std::string &request, void *) {
+        if (!g_view) return;
+        const std::vector<double> args = numbers(request);
+        const double css = args.empty() ? NAN : args[0];
+        const int fitted = std::isfinite(css) && css >= 1 && css < 100000 ? fitHeight(static_cast<int>(std::ceil(css))) : 0;
+        g_view->resolve(id, 0, std::to_string(fitted));
       },
       nullptr);
   // The page calls this once it has loaded. "open" asks it to open the selected item.
@@ -175,6 +188,25 @@ void showWindow(bool show) {
   SetForegroundWindow(g_window);
 }
 bool windowVisible() { return g_window && IsWindowVisible(g_window) && !IsIconic(g_window); }
+
+// Gives the window's page area the height of `css` CSS pixels, as far as the screen's work area
+// allows, moving the window up if its bottom would go off screen. Keeps the width. Answers the
+// height the page got, in CSS pixels, or 0 when the window is maximized or minimized.
+int fitHeight(int css) {
+  if (!g_window || IsZoomed(g_window) || IsIconic(g_window)) return 0;
+  const int dpi = webview::detail::get_window_dpi(g_window);
+  RECT frame, client;
+  if (!GetWindowRect(g_window, &frame) || !GetClientRect(g_window, &client)) return 0;
+  const int chrome = (frame.bottom - frame.top) - (client.bottom - client.top);
+  MONITORINFO monitor{sizeof(monitor)};
+  if (!GetMonitorInfoW(MonitorFromWindow(g_window, MONITOR_DEFAULTTONEAREST), &monitor)) return 0;
+  const RECT &work = monitor.rcWork;
+  const int height = std::min<int>(MulDiv(css, dpi, 96), (work.bottom - work.top) - chrome);
+  const int top = std::max<int>(work.top, std::min<int>(frame.top, work.bottom - height - chrome));
+  SetWindowPos(g_window, nullptr, frame.left, top, frame.right - frame.left, height + chrome,
+               SWP_NOZORDER | SWP_NOACTIVATE);
+  return MulDiv(height, 96, dpi);
+}
 void destroyWindow() { if (g_window) DestroyWindow(g_window); g_window = nullptr; }
 
 // Message-only windows of the webview library on this thread, so a failed start removes only its own.
@@ -234,6 +266,25 @@ bool windowVisible() {
 }
 void destroyWindow() { if (g_window) gtk_widget_destroy(g_window); g_window = nullptr; }
 void destroyAfterFailedWebview() { destroyWindow(); }
+
+// As on Windows above. GTK sizes are in the same logical pixels as the page's CSS pixels.
+int fitHeight(int css) {
+  GdkWindow *w = g_window ? gtk_widget_get_window(g_window) : nullptr;
+  if (!w || (gdk_window_get_state(w) & (GDK_WINDOW_STATE_MAXIMIZED | GDK_WINDOW_STATE_FULLSCREEN |
+                                        GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_TILED)))
+    return 0;
+  int width = 0, height = 0;
+  gtk_window_get_size(GTK_WINDOW(g_window), &width, &height);
+  GdkRectangle frame, work;
+  gdk_window_get_frame_extents(w, &frame);
+  gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(gdk_window_get_display(w), w), &work);
+  const int chrome = std::max(0, frame.height - height);
+  const int fitted = std::max(1, std::min(css, work.height - chrome));
+  const int top = std::max(work.y, std::min(frame.y, work.y + work.height - fitted - chrome));
+  if (top != frame.y) gtk_window_move(GTK_WINDOW(g_window), frame.x, top);
+  gtk_window_resize(GTK_WINDOW(g_window), width, fitted);
+  return fitted;
+}
 #endif
 
 } // namespace

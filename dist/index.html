@@ -238,6 +238,12 @@ main>*{flex:none}
 main>.scroll{flex:1 0 auto;display:flex;flex-direction:column;overflow:auto hidden}
 .grid{flex:1;grid-template-rows:auto minmax(calc(3 * var(--minrow)),1fr);align-content:stretch}
 .list{height:min(190px,25dvh)}
+/* Measuring the editor's own height for the REAPER window (fitWindow): nothing stretches, lanes get full rows. */
+.measuring body{min-height:0}
+.measuring main,.measuring main>.scroll,.measuring .grid{flex:none}
+.measuring #tracks{height:auto;min-height:0;grid-auto-rows:var(--row)}
+.measuring #tracks:has(.presets){grid-auto-rows:auto}
+.measuring .list{height:190px}
 html,#tracks,.list,dialog{scrollbar-width:none}
 html::-webkit-scrollbar,#tracks::-webkit-scrollbar,.list::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
 </style>
@@ -1488,7 +1494,47 @@ function draw(){
   grid.style.minWidth='610px'
   if(!panel)for(const k of parts)drawScore(k)
   queueSync()
+  queueFit()
 }
+// In REAPER the window opens at a fixed size. Fit its height to the editor, so no empty room is left
+// under the lanes, and keep it fitted as lanes come and go, until the user sizes the window themselves.
+// An open dialog (Add lane) gets room too: the window grows for it and shrinks back after.
+const maxDialogFit=600
+let fitFrame=0,fitPending=false,fitExpected=0,userSized=false
+function editorHeight(){
+  const root=document.documentElement
+  root.classList.add('measuring')
+  const height=document.body.getBoundingClientRect().height
+  root.classList.remove('measuring')
+  // A modal dialog's whole content and border, within its max-height:87vh and the browser's margin.
+  // At most maxDialogFit: a longer dialog (Help) scrolls instead of stretching the window.
+  const dialogs=[...document.querySelectorAll('dialog[open]')].map(d=>{const full=d.scrollHeight+d.offsetHeight-d.clientHeight;return Math.min(maxDialogFit,Math.max(full/.87,full+40))})
+  return Math.ceil(Math.max(height,...dialogs))
+}
+function queueFit(){
+  if(!fitFrame&&!userSized&&typeof window.easyMidiFitHeight==='function')fitFrame=requestAnimationFrame(fitWindow)
+}
+async function fitWindow(){
+  fitFrame=0
+  if(userSized||fitPending)return
+  const want=editorHeight()
+  if(fitExpected&&Math.abs(want-innerHeight)<=1)return
+  fitPending=true
+  try{
+    const got=+await window.easyMidiFitHeight(want)
+    // 0: the window is maximized or minimized, which is the user's choice.
+    if(got>0)fitExpected=got
+    else userSized=true
+  }catch{userSized=true}
+  fitPending=false
+}
+for(const d of document.querySelectorAll('dialog'))new MutationObserver(queueFit).observe(d,{attributes:true,attributeFilter:['open']})
+addEventListener('resize',()=>{
+  if(fitPending||!fitExpected||userSized)return
+  // A height the editor didn't ask for: the user sized the window. Leave it to them from now on.
+  if(Math.abs(innerHeight-fitExpected)>2)userSized=true
+  else queueFit()
+})
 function tempo(){return follow?.bpm>0?follow.bpm:Math.min(240,Math.max(40,+$('bpm').value||100))}
 const pending=new Set()
 const drumBuffers=[],openHats=new Set()

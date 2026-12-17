@@ -29,6 +29,14 @@ int main() {
     while (!until() && std::chrono::steady_clock::now() < end) g_main_context_iteration(nullptr, FALSE);
   };
   pump(4, [] { return false; }); // let the page and kit load
+  // The window fitted its height to the page (one lane: far less than the 820 px it opened at).
+  view->eval("testReport(innerHeight+' '+editorHeight()+' '+userSized)");
+  pump(5, [&] { return !report.empty(); });
+  std::printf("fit: %s\n", report.c_str());
+  int fitHeight = 0, wanted = 0;
+  const bool fitted = std::sscanf(report.c_str(), "%d %d", &fitHeight, &wanted) == 2 && fitHeight == wanted &&
+                      fitHeight < 600 && report.find("false") != std::string::npos;
+  report.clear();
   // An edit (Enter inserts the selected lane) must reach REAPER without any button.
   view->eval("(async()=>{try{await checkReaper();if($('reaper').hidden)return testReport('controls hidden');"
              "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"
@@ -89,6 +97,7 @@ int main() {
   }
   const std::string want = "Big kick / " + std::to_string(inserted) + " / In REAPER: Easy Midi · " + std::to_string(inserted) + (inserted == 1 ? " note" : " notes") + " / 120 true ■";
   std::printf("REAPER plays: %d, repeat %d, loop %g..%g s\n", mock::state.plays, mock::state.repeat, mock::state.loopStart, mock::state.loopEnd);
+  if (!fitted) { std::puts("editor test FAILED: the window did not fit the page"); return 1; }
   if (inserted == 0 || pageReport != want || !openedOk || !followed || !hidden || mock::state.plays != 1 || mock::state.repeat != 1 || mock::state.loopEnd != 2) { std::puts("editor test FAILED"); return 1; }
   std::puts("editor test passed");
 }
