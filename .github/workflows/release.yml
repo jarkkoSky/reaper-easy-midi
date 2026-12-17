@@ -1,0 +1,81 @@
+name: Release
+
+# Run from the Actions tab: Release → Run workflow, then pick how big a step the version takes.
+# 1. Sets the new version in index.xml, the Lua script and CMake, commits it and pushes only a tag.
+# 2. Builds and tests both platforms on that tag and publishes the GitHub release (build.yml).
+# 3. Only then moves main to the release commit, so ReaPack (which reads index.xml on main)
+#    never points at a release that doesn't exist yet.
+# If step 2 fails for a passing reason (a flaky runner), re-run the failed jobs of this run.
+# If the code needs a fix, delete the tag it made (git push origin :refs/tags/vX.Y.Z), fix main,
+# and start a new run with the same step: a left-over tag would make it skip to the next version.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version step from the latest tag (patch 0.2.0 → 0.2.1, minor → 0.3.0, major → 1.0.0)'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      notes:
+        description: 'What changed, shown in ReaPack (optional; the GitHub release lists the merged PRs either way)'
+        type: string
+        required: false
+
+concurrency: release
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set the version, commit and tag
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          python3 tests/release_version_test.py
+          version=$(python3 tools/release_version.py "$BUMP" --notes="$NOTES")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "Release v$version"
+          git tag "v$version"
+          git push origin "v$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$version" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: version
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+
+  main:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Move main to the release commit
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          # Fails rather than overwrites if main moved during the release: then merge the tag into main.
+          git push origin "$(git rev-parse "$TAG^{commit}"):refs/heads/main"
+          echo "main is at $TAG" >> "$GITHUB_STEP_SUMMARY"
