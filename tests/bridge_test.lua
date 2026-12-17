@@ -9,18 +9,19 @@ assert(Bridge.webPort('[reaper]\n') == nil)
 
 -- One bar of 4/4: kick on beat 1 (drums, ch 10), C4 eighth note on beat 2 (ch 1).
 local payload = 'easymidi 1|ppq 3360|bpm 100|length 13440|meter 0 4 4|note 0 1680 9 36 100|note 3360 1680 0 60 90'
-local function send(id, text, size)
+local function send(id, text, size, new)
   local parts = {}
   for i = 1, #text, size do parts[#parts + 1] = text:sub(i, i + size - 1) end
   for i, p in ipairs(parts) do M.state['EasyMidi/part' .. i] = p end
-  M.state['EasyMidi/request'] = id .. ' ' .. #parts
+  M.state['EasyMidi/request'] = id .. ' ' .. #parts .. (new and ' new' or '')
   Bridge.handle()
+  return M.state['EasyMidi/result']
 end
+local function check(got, want) assert(got == want, ('got %q, want %q'):format(tostring(got), want)) end
 
--- No track selected: a new "Easy Midi" track is created. Cursor at 2 s = quarter note 4.
+-- First change: no track selected, so a new "Easy Midi" track. Cursor at 2 s = quarter note 4.
 M.cursor = 2
-send('a1', payload, 17)
-assert(M.state['EasyMidi/result'] == 'a1 ok 2 notes on Easy Midi', M.state['EasyMidi/result'])
+check(send('a1', payload, 17), 'a1 ok Easy Midi · 2 notes')
 assert(M.state['EasyMidi/request'] == nil and M.state['EasyMidi/part1'] == nil, 'request and parts are consumed')
 local item = M.items[1]
 assert(item.startQN == 4 and item.endQN == 8 and item.track.name == 'Easy Midi')
@@ -28,25 +29,33 @@ local n = item.take.notes
 assert(#n == 2)
 assert(n[1].s == 0 and n[1].e == 480 and n[1].chan == 9 and n[1].pitch == 36 and n[1].vel == 100)
 assert(n[2].s == 960 and n[2].e == 1440 and n[2].chan == 0 and n[2].pitch == 60 and n[2].vel == 90)
-assert(M.undo[#M.undo] == 'Insert Easy Midi pattern')
+check(M.undo[#M.undo], 'Easy Midi: new item')
 
--- Selected track is used.
+-- Later changes rewrite the same item, even after the cursor and track selection moved.
+M.cursor = 10
 M.tracks[1].selected = false
 M.tracks[2] = {name = 'Drums', number = 2, selected = true}
-send('b2', payload, 1000)
-assert(M.state['EasyMidi/result'] == 'b2 ok 2 notes on Drums', M.state['EasyMidi/result'])
-assert(M.items[2].track.name == 'Drums')
+local two = 'easymidi 1|ppq 3360|bpm 100|length 26880|meter 0 4 4|meter 13440 4 4|note 0 1680 9 36 100'
+check(send('b2', two, 1000), 'b2 ok Easy Midi · 1 note')
+assert(#M.items == 1 and item.startQN == 4 and item.endQN == 12 and #item.take.notes == 1)
+check(M.undo[#M.undo], 'Easy Midi: edit')
 
--- Errors come back to the page without stopping the script.
-send('c3', 'easymidi 2|ppq 3360|length 10', 1000)
-assert(M.state['EasyMidi/result'] == 'c3 error This version of the editor needs a newer Easy Midi script.', M.state['EasyMidi/result'])
-send('d4', 'easymidi 1|ppq 3360|length 0', 1000)
-assert(M.state['EasyMidi/result']:match('^d4 error The pattern is empty'))
-send('e5', 'easymidi 1|ppq 3360|length 10|note 0 10 9 200 100', 1000)
-assert(M.state['EasyMidi/result'] == 'e5 error A note is out of range.', M.state['EasyMidi/result'])
-send('f6', 'easymidi 1|ppq 3360|length 10|note -5 10 9 36 100', 1000)
-assert(M.state['EasyMidi/result'] == 'f6 error A note is out of range.')
-send('g7', 'easymidi 1|ppq 3360|length 10|note 0 10 9 36.5 100', 1000)
-assert(M.state['EasyMidi/result'] == 'g7 error A note is out of range.')
-assert(#M.items == 2)
+-- "New item" starts another at the cursor on the selected track; later changes go there.
+check(send('c3', payload, 1000, true), 'c3 ok Drums · 2 notes')
+assert(#M.items == 2 and M.items[2].startQN == 20 and M.items[2].track.name == 'Drums')
+check(send('d4', two, 1000), 'd4 ok Drums · 1 note')
+assert(#M.items == 2 and #M.items[2].take.notes == 1 and #item.take.notes == 1)
+
+-- If the linked item was deleted in REAPER, the next change creates a new one.
+M.items[2].deleted = true
+check(send('e5', payload, 1000), 'e5 ok Drums · 2 notes')
+assert(#M.items == 3)
+
+-- Errors come back to the page without stopping the script, and change nothing.
+check(send('f6', 'easymidi 2|ppq 3360|length 10', 1000), 'f6 error This version of the editor needs a newer Easy Midi script.')
+assert(send('g7', 'easymidi 1|ppq 3360|length 0', 1000):match('^g7 error The pattern is empty'))
+check(send('h8', 'easymidi 1|ppq 3360|length 10|note 0 10 9 200 100', 1000), 'h8 error A note is out of range.')
+check(send('i9', 'easymidi 1|ppq 3360|length 10|note -5 10 9 36 100', 1000), 'i9 error A note is out of range.')
+check(send('j10', 'easymidi 1|ppq 3360|length 10|note 0 10 9 36.5 100', 1000), 'j10 error A note is out of range.')
+assert(#M.items == 3 and #M.items[3].take.notes == 2)
 print('bridge tests passed')

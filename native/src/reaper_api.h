@@ -23,5 +23,13 @@
 #define REAPERAPI_WANT_Undo_BeginBlock2
 #define REAPERAPI_WANT_Undo_EndBlock2
 #define REAPERAPI_WANT_UpdateArrange
+#define REAPERAPI_WANT_GetMediaItemInfo_Value
+#define REAPERAPI_WANT_GetMediaItem_Track
+#define REAPERAPI_WANT_MIDI_CountEvts
+#define REAPERAPI_WANT_MIDI_DeleteNote
+#define REAPERAPI_WANT_MIDI_SetItemExtents
+#define REAPERAPI_WANT_TakeIsMIDI
+#define REAPERAPI_WANT_Undo_OnStateChange_Item
+#define REAPERAPI_WANT_ValidatePtr2
 #include <reaper_plugin.h>
 #include <reaper_plugin_functions.h>

@@ -1,9 +1,9 @@
 -- @description Easy Midi: step editor for REAPER
--- @version 0.1.0
+-- @version 0.2.0
 -- @author jarkkoSky
 -- @about
---   Opens the Easy Midi step editor in a browser through REAPER's web interface,
---   and inserts what you write there as a MIDI item on the selected track.
+--   Opens the Easy Midi step editor in a browser through REAPER's web interface.
+--   Every change you make there is written straight into a MIDI item in REAPER.
 --   Run the action again to stop it. Needs a "Web browser interface" control
 --   surface in Preferences > Control/OSC/web.
 
@@ -52,9 +52,21 @@ function Bridge.parse(text)
   return song
 end
 
--- Writes the song as one MIDI item at the edit cursor, on the first selected track
--- or on a new "Easy Midi" track. Positions follow the project's tempo map in quarter notes.
-function Bridge.insert(song)
+local linked -- the MIDI item the editor writes to
+
+local function writeNotes(take, startQN, song)
+  local r = reaper
+  local _, count = r.MIDI_CountEvts(take)
+  for i = count - 1, 0, -1 do r.MIDI_DeleteNote(take, i) end
+  for _, v in ipairs(song.notes) do
+    local s = r.MIDI_GetPPQPosFromProjQN(take, startQN + v.start / song.ppq)
+    local e = r.MIDI_GetPPQPosFromProjQN(take, startQN + (v.start + v.length) / song.ppq)
+    r.MIDI_InsertNote(take, false, false, s, e, v.chan, v.pitch, v.vel, true)
+  end
+  r.MIDI_Sort(take)
+end
+
+local function createItem(song)
   local r, proj = reaper, 0
   local track = r.GetSelectedTrack(proj, 0)
   r.Undo_BeginBlock2(proj)
@@ -67,37 +79,51 @@ function Bridge.insert(song)
   local startQN = r.TimeMap2_timeToQN(proj, r.GetCursorPosition())
   local item = r.CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, true)
   local take = item and r.GetActiveTake(item)
-  if not take then
-    r.Undo_EndBlock2(proj, 'Insert Easy Midi pattern', -1)
-    error('REAPER could not create the MIDI item.')
+  if take then
+    r.GetSetMediaItemTakeInfo_String(take, 'P_NAME', 'Easy Midi', true)
+    writeNotes(take, startQN, song)
   end
-  r.GetSetMediaItemTakeInfo_String(take, 'P_NAME', 'Easy Midi', true)
-  for _, v in ipairs(song.notes) do
-    local s = r.MIDI_GetPPQPosFromProjQN(take, startQN + v.start / song.ppq)
-    local e = r.MIDI_GetPPQPosFromProjQN(take, startQN + (v.start + v.length) / song.ppq)
-    r.MIDI_InsertNote(take, false, false, s, e, v.chan, v.pitch, v.vel, true)
-  end
-  r.MIDI_Sort(take)
-  r.Undo_EndBlock2(proj, 'Insert Easy Midi pattern', -1)
-  r.UpdateArrange()
-  local _, name = r.GetSetMediaTrackInfo_String(track, 'P_NAME', '', false)
-  return #song.notes .. ' notes on ' .. (name ~= '' and name or 'track ' .. math.floor(r.GetMediaTrackInfo_Value(track, 'IP_TRACKNUMBER')))
+  r.Undo_EndBlock2(proj, 'Easy Midi: new item', -1)
+  if not take then error('REAPER could not create the MIDI item.') end
+  return item
 end
 
--- The page writes part1..partN, then request = "<id> <N>". We answer in result = "<id> ok|error <message>".
+-- Writes the song into the linked item, replacing its notes and length. With no linked item
+-- (or once it was deleted, or newItem is set), creates one at the edit cursor on the first
+-- selected track or a new "Easy Midi" track. Positions follow the project's tempo map.
+function Bridge.sync(song, newItem)
+  local r = reaper
+  local take = not newItem and linked and r.ValidatePtr2(0, linked, 'MediaItem*') and r.GetActiveTake(linked)
+  if take and r.TakeIsMIDI(take) then
+    local startQN = r.TimeMap2_timeToQN(0, r.GetMediaItemInfo_Value(linked, 'D_POSITION'))
+    r.MIDI_SetItemExtents(linked, startQN, startQN + song.length / song.ppq)
+    writeNotes(take, startQN, song)
+    r.Undo_OnStateChange_Item(0, 'Easy Midi: edit', linked)
+  else
+    linked = createItem(song)
+  end
+  r.UpdateArrange()
+  local track = r.GetMediaItem_Track(linked)
+  local _, name = r.GetSetMediaTrackInfo_String(track, 'P_NAME', '', false)
+  if name == '' then name = 'Track ' .. math.floor(r.GetMediaTrackInfo_Value(track, 'IP_TRACKNUMBER')) end
+  return name .. ' · ' .. #song.notes .. (#song.notes == 1 and ' note' or ' notes')
+end
+
+-- The page writes part1..partN, then request = "<id> <N>" (or "<id> <N> new" to start a new item).
+-- We answer in result = "<id> ok|error <message>".
 function Bridge.handle()
   local r = reaper
   local request = r.GetExtState(SECTION, 'request')
   if request == '' then return end
   r.DeleteExtState(SECTION, 'request', false)
-  local id, count = request:match('^(%S+)%s+(%d+)$')
+  local id, count, new = request:match('^(%S+)%s+(%d+)%s*(%a*)$')
   if not id then return end
   local parts = {}
   for i = 1, tonumber(count) do
     parts[i] = r.GetExtState(SECTION, 'part' .. i)
     r.DeleteExtState(SECTION, 'part' .. i, false)
   end
-  local ok, message = pcall(function() return Bridge.insert(Bridge.parse(table.concat(parts))) end)
+  local ok, message = pcall(function() return Bridge.sync(Bridge.parse(table.concat(parts)), new == 'new') end)
   if not ok then message = tostring(message):gsub('^.-:%d+: ', '') end
   r.SetExtState(SECTION, 'result', id .. (ok and ' ok ' or ' error ') .. message, false)
 end

@@ -41,7 +41,30 @@ Song parseSong(const std::string &text) {
   return song;
 }
 
-std::string insertSong(const Song &song) {
+namespace {
+
+MediaItem *g_item = nullptr; // the linked item
+
+void writeNotes(MediaItem_Take *take, double startQN, const Song &song) {
+  int count = 0;
+  MIDI_CountEvts(take, &count, nullptr, nullptr);
+  while (count > 0) MIDI_DeleteNote(take, --count);
+  for (const Note &n : song.notes) {
+    const double s = MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq);
+    const double e = MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq);
+    const bool noSort = true;
+    MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
+  }
+  MIDI_Sort(take);
+}
+
+MediaItem_Take *linkedTake() {
+  if (!g_item || !ValidatePtr2(nullptr, g_item, "MediaItem*")) return nullptr;
+  MediaItem_Take *take = GetActiveTake(g_item);
+  return take && TakeIsMIDI(take) ? take : nullptr;
+}
+
+MediaItem *createItem(const Song &song) {
   ReaProject *proj = nullptr;
   MediaTrack *track = GetSelectedTrack(proj, 0);
   Undo_BeginBlock2(proj);
@@ -56,26 +79,36 @@ std::string insertSong(const Song &song) {
   const bool inQN = true;
   MediaItem *item = CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, &inQN);
   MediaItem_Take *take = item ? GetActiveTake(item) : nullptr;
-  if (!take) {
-    Undo_EndBlock2(proj, "Insert Easy Midi pattern", -1);
-    throw std::runtime_error("REAPER could not create the MIDI item.");
+  if (take) {
+    char takeName[] = "Easy Midi";
+    GetSetMediaItemTakeInfo_String(take, "P_NAME", takeName, true);
+    writeNotes(take, startQN, song);
   }
-  char takeName[] = "Easy Midi";
-  GetSetMediaItemTakeInfo_String(take, "P_NAME", takeName, true);
-  for (const Note &n : song.notes) {
-    const double s = MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq);
-    const double e = MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq);
-    const bool noSort = true;
-    MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
-  }
-  MIDI_Sort(take);
-  Undo_EndBlock2(proj, "Insert Easy Midi pattern", -1);
-  UpdateArrange();
+  Undo_EndBlock2(proj, "Easy Midi: new item", -1);
+  if (!take) throw std::runtime_error("REAPER could not create the MIDI item.");
+  return item;
+}
 
+} // namespace
+
+std::string syncSong(const Song &song) {
+  if (MediaItem_Take *take = linkedTake()) {
+    const double startQN = TimeMap2_timeToQN(nullptr, GetMediaItemInfo_Value(g_item, "D_POSITION"));
+    MIDI_SetItemExtents(g_item, startQN, startQN + song.length / song.ppq);
+    writeNotes(take, startQN, song);
+    Undo_OnStateChange_Item(nullptr, "Easy Midi: edit", g_item);
+  } else {
+    g_item = createItem(song);
+  }
+  UpdateArrange();
+  MediaTrack *track = GetMediaItem_Track(g_item);
   char name[4096] = "";
   GetSetMediaTrackInfo_String(track, "P_NAME", name, false);
-  std::string where = name[0] ? name : "track " + std::to_string((int)GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"));
-  return std::to_string(song.notes.size()) + " notes on " + where;
+  std::string where = name[0] ? name : "Track " + std::to_string((int)GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"));
+  const size_t n = song.notes.size();
+  return where + " · " + std::to_string(n) + (n == 1 ? " note" : " notes");
 }
+
+void unlink() { g_item = nullptr; }
 
 } // namespace easymidi

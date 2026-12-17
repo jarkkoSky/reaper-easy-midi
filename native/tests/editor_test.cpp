@@ -1,5 +1,5 @@
-// Opens dist/index.html in the native window outside REAPER (mock API), clicks
-// "Send to REAPER" and checks what the extension inserted. Run under xvfb-run.
+// Opens dist/index.html in the native window outside REAPER (mock API), makes an edit
+// and checks that the extension wrote it into a MIDI item. Run under xvfb-run.
 #include <gtk/gtk.h>
 
 #include <chrono>
@@ -25,9 +25,11 @@ int main() {
     while (!until() && std::chrono::steady_clock::now() < end) g_main_context_iteration(nullptr, FALSE);
   };
   pump(4, [] { return false; }); // let the page and kit load
-  view->eval("(async()=>{try{await checkReaper();const button=$('reaper');if(button.hidden)return testReport('button hidden');"
-             "button.click();for(let i=0;i<50&&!$('confirmation').textContent;i++)await new Promise(r=>setTimeout(r,100));"
-             "testReport(song().notes.length+' / '+$('confirmation').textContent)}catch(e){testReport('error '+e)}})()");
+  // An edit (Enter inserts the selected lane) must reach REAPER without any button.
+  view->eval("(async()=>{try{await checkReaper();if($('reaper').hidden)return testReport('controls hidden');"
+             "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"
+             "for(let i=0;i<50&&!$('reaperStatus').textContent.startsWith('In REAPER');i++)await new Promise(r=>setTimeout(r,100));"
+             "testReport(song().notes.length+' / '+$('reaperStatus').textContent)}catch(e){testReport('error '+e)}})()");
   pump(15, [&] { return !report.empty(); });
   std::printf("page: %s\n", report.c_str());
   size_t inserted = mock::state.items.empty() ? 0 : mock::state.items[0]->notes.size();
@@ -35,7 +37,7 @@ int main() {
   easymidi::editor::toggle("");
   const bool hidden = !easymidi::editor::isVisible();
   easymidi::editor::destroy();
-  const std::string want = std::to_string(inserted) + " / Inserted " + std::to_string(inserted) + " notes on Easy Midi in REAPER.";
+  const std::string want = std::to_string(inserted) + " / In REAPER: Easy Midi · " + std::to_string(inserted) + " notes";
   if (inserted == 0 || report != want || !hidden) { std::puts("editor test FAILED"); return 1; }
   std::puts("editor test passed");
 }

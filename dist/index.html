@@ -197,13 +197,16 @@ select option{background:white;color:var(--ink)}
 .actions button:first-of-type{background:transparent}
 .actions button:nth-child(2){background:#526064}
 .actions button:hover{background:#d4ede6;color:#105347}
-#confirmation:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:8px;background:var(--green);color:white;z-index:5}
+#reaper{display:flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid #536167}
+#reaper[hidden]{display:none}
+#reaperStatus{font-size:12px;color:#c6ebd9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reaperStatus.warn{color:#ffb39e}
 </style>
 <!-- Noto Music outlines, see NotoMusic-license.txt -->
 <svg style="position:absolute;width:0;height:0"><defs><path id="music0" transform="translate(-391.5 -445.0)" d="M50 488V512H733V488H573V378H210V488Z"/><path id="music1" transform="translate(-391.5 -311.0)" d="M50 244V268H210V378H573V268H733V244Z"/><path id="music2" transform="translate(-179.0 -500.5)" d="M147 878 307 683Q257 624 230.0 581.0Q203 538 203 494Q203 457 227.0 416.5Q251 376 303 314L287 292Q243 320 205 320Q177 320 163.0 301.5Q149 283 149 257Q149 225 162.5 196.5Q176 168 199 142L186 123Q117 173 84.0 214.0Q51 255 51 303Q51 346 78.0 366.0Q105 386 143 386Q173 386 221 363V365L67 570Q168 659 168 736Q168 797 104 878Z"/><path id="music3" transform="translate(-181.0 -499.5)" d="M155 269 251 609Q230 590 203.5 582.0Q177 574 151 574Q108 574 79.0 597.0Q50 620 50 663Q50 691 70.0 710.5Q90 730 121 730Q150 730 168.5 711.5Q187 693 187 662Q187 640 177 623Q177 617 189 617Q244 617 294 703H312L191 269Z"/><path id="music4" transform="translate(-215.0 -499.5)" d="M155 147 251 487Q230 468 203.5 460.0Q177 452 151 452Q108 452 79.0 475.0Q50 498 50 541Q50 569 69.5 588.5Q89 608 121 608Q150 608 168.5 589.5Q187 571 187 540Q187 518 177 501Q177 495 189 495Q230 495 267 541L319 731Q298 712 271.5 704.0Q245 696 219 696Q176 696 147.0 719.0Q118 742 118 785Q118 813 138.0 832.5Q158 852 189 852Q219 852 237.0 833.0Q255 814 255 784Q255 774 252.0 763.5Q249 753 245 745Q245 739 257 739Q312 739 362 825H380L191 147Z"/><path id="music5" transform="translate(-250.5 -475.5)" d="M155 -4 251 336Q230 317 203.5 309.0Q177 301 151 301Q108 301 79.0 324.0Q50 347 50 390Q50 417 70.0 437.0Q90 457 121 457Q150 457 168.5 438.5Q187 420 187 389Q187 367 177 350Q177 344 189 344Q230 344 267 390L319 580Q298 561 271.5 553.0Q245 545 219 545Q176 545 147.0 568.0Q118 591 118 634Q118 663 138.0 682.0Q158 701 189 701Q219 701 237.0 682.0Q255 663 255 633Q255 623 252.0 612.5Q249 602 245 594Q245 588 257 588Q298 588 334 633L390 834Q369 815 342.5 807.0Q316 799 290 799Q247 799 218.0 822.0Q189 845 189 888Q189 917 209.0 936.0Q229 955 260 955Q290 955 308.0 936.0Q326 917 326 887Q326 877 323.0 866.5Q320 856 316 848Q316 842 328 842Q382 842 433 928H451L191 -4Z"/><path id="music6" transform="translate(-355.5 -468.0)" d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z"/></defs></svg>
 <header>
 <div class="brand"><svg viewBox="0 0 32 36"><path d="M3 13v10M9 6v24M15 2v32M21 9v18M27 14v8"/></svg>Easy Midi</div>
-<button onclick="undo()">↶ Undo</button><button onclick="clearBar()">Clear bar</button><button id=filter onclick="allLanes=!allLanes;draw()">Active only</button><div class=actions><button title="Keyboard shortcuts" onclick="$('help').showModal()">Help</button><button onclick="downloadMidi()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export MIDI</button><button id=reaper hidden title="Insert all bars as a MIDI item at REAPER's edit cursor" onclick="sendToReaper()"><svg viewBox="0 0 24 24"><path d="M5 12h12m-5-5 5 5-5 5M20 4v16"/></svg>Send to REAPER</button></div>
+<button onclick="undo()">↶ Undo</button><button onclick="clearBar()">Clear bar</button><button id=filter onclick="allLanes=!allLanes;draw()">Active only</button><div class=actions><button title="Keyboard shortcuts" onclick="$('help').showModal()">Help</button><button onclick="downloadMidi()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export MIDI</button><span id=reaper hidden><output id=reaperStatus aria-live=polite></output><button onclick="syncReaper(true)" title="Write these bars into a new MIDI item at REAPER's edit cursor. Later edits go to the new item.">New item</button></span></div>
 </header>
 <main>
 <div class=tools><b>Note</b><div id=lengths></div><b id=dur></b>
@@ -232,7 +235,6 @@ select option{background:white;color:var(--ink)}
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
 <dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
-<div id=confirmation role=status></div>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -409,10 +411,10 @@ function midiFile(){
   }
   return new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,...bytes(beat,2),77,84,114,107,...bytes(data.length,4),...data])
 }
-// REAPER bridge. In the Easy Midi extension's window (native/), window.easyMidiInsert(payload)
-// inserts the song directly. When REAPER's web interface serves this page, the Easy Midi
+// REAPER bridge. In the Easy Midi extension's window (native/), window.easyMidiSync(payload)
+// writes the song directly. When REAPER's web interface serves this page, the Easy Midi
 // script (reaper/Easy Midi.lua) reads ExtState keys instead.
-const nativeReaper=()=>typeof window.easyMidiInsert==='function'
+const nativeReaper=()=>typeof window.easyMidiSync==='function'
 const reaperCall=async command=>{const r=await fetch('/_/'+command,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.text()}
 async function reaperState(key){
   const line=(await reaperCall('GET/EXTSTATE/EasyMidi/'+key)).split('\n').find(v=>v.startsWith('EXTSTATE\t'))
@@ -425,39 +427,56 @@ function reaperPayload(){
     ...meterChanges.map(m=>'meter '+m.at+' '+m.num+' '+m.den),
     ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel].join(' '))].join('|')
 }
-let reaperReady=false
+// Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
+// happens. The first change creates the item at the edit cursor; "New item" starts another.
+let reaperLink=null,synced=null,syncing=false,syncAgain=false,wroteOnce=false,syncTimer
 async function checkReaper(){
-  if(nativeReaper()){reaperReady=true;$('reaper').hidden=false;return}
-  try{reaperReady=await reaperState('bridge')==='ready';$('reaper').hidden=false;setTimeout(checkReaper,3000)}
-  catch{$('reaper').hidden=true}
-}
-let noticeTimer
-function notice(text){clearTimeout(noticeTimer);$('confirmation').textContent=text;noticeTimer=setTimeout(()=>$('confirmation').textContent='',5000)}
-async function sendToReaper(){
-  if(!reaperReady)return notice('Run the “Easy Midi” action in REAPER, then try again.')
-  if(!song().notes.length)return notice('Write some notes first.')
-  const payload=reaperPayload(),id=Date.now().toString(36),parts=payload.match(/.{1,900}/g)
-  $('reaper').disabled=true
-  if(nativeReaper()){
-    try{notice('Inserted '+await window.easyMidiInsert(payload)+' in REAPER.')}
-    catch(error){notice('REAPER: '+(error?.message??error))}
-    finally{$('reaper').disabled=false}
-    return
-  }
+  if(nativeReaper())return linkReaper('native')
   try{
-    for(let i=0;i<parts.length;i++)await reaperCall('SET/EXTSTATE/EasyMidi/part'+(i+1)+'/'+encodeURIComponent(parts[i]))
-    await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length))
-    for(let tries=0;tries<40;tries++){
-      await new Promise(done=>setTimeout(done,150))
-      const result=await reaperState('result')
-      if(result.startsWith(id+' ')){
-        const [,status,...message]=result.split(' ')
-        return notice(status==='ok'?'Inserted '+message.join(' ')+' in REAPER.':'REAPER: '+message.join(' '))
-      }
+    const ready=await reaperState('bridge')==='ready'
+    $('reaper').hidden=false
+    if(ready&&!reaperLink)linkReaper('web')
+    if(!ready){reaperLink=null;reaperStatus('Run the “Easy Midi” action in REAPER',true)}
+    setTimeout(checkReaper,3000)
+  }catch{$('reaper').hidden=true}
+}
+function linkReaper(kind){
+  reaperLink=kind
+  $('reaper').hidden=false
+  // What is on screen at start-up isn't written until you change something.
+  synced??=reaperPayload()
+  reaperStatus(synced===reaperPayload()?'Changes go to REAPER':'')
+  queueSync()
+}
+function reaperStatus(text,warn=false){$('reaperStatus').textContent=text;$('reaperStatus').classList.toggle('warn',warn);$('reaperStatus').title=text}
+function queueSync(){if(reaperLink){clearTimeout(syncTimer);syncTimer=setTimeout(syncReaper,120)}}
+async function syncReaper(newItem=false){
+  if(!reaperLink)return
+  if(syncing){syncAgain=true;if(newItem)queueMicrotask(()=>syncReaper(true));return}
+  const payload=reaperPayload()
+  if(!newItem&&payload===synced)return
+  syncing=true
+  // A fresh page (or a reload) never writes over the item an earlier session linked to.
+  try{reaperStatus('In REAPER: '+await reaperWrite(payload,newItem||!wroteOnce));synced=payload;wroteOnce=true}
+  catch(error){reaperStatus('REAPER: '+(error?.message??error),true)}
+  finally{syncing=false}
+  if(syncAgain){syncAgain=false;syncReaper()}
+}
+async function reaperWrite(payload,newItem){
+  if(reaperLink==='native')return newItem?window.easyMidiNewItem(payload):window.easyMidiSync(payload)
+  const id=Date.now().toString(36),parts=payload.match(/.{1,900}/g)
+  for(let i=0;i<parts.length;i++)await reaperCall('SET/EXTSTATE/EasyMidi/part'+(i+1)+'/'+encodeURIComponent(parts[i]))
+  await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length+(newItem?' new':'')))
+  for(let tries=0;tries<40;tries++){
+    await new Promise(done=>setTimeout(done,100))
+    const result=await reaperState('result')
+    if(result.startsWith(id+' ')){
+      const [,status,...message]=result.split(' ')
+      if(status==='ok')return message.join(' ')
+      throw Error(message.join(' '))
     }
-    notice('REAPER did not answer. Check that the “Easy Midi” action is running.')
-  }catch(error){notice('Could not reach REAPER: '+error.message)}
-  finally{$('reaper').disabled=false}
+  }
+  throw Error('no answer. Is the “Easy Midi” action running?')
 }
 function downloadMidi(){
   const link=document.createElement('a')
@@ -880,6 +899,7 @@ function draw(){
   alignTracks()
   grid.style.minWidth='610px'
   if(!panel)for(const k of parts)drawScore(k)
+  queueSync()
 }
 function tempo(){return Math.min(240,Math.max(40,+$('bpm').value||100))}
 const pending=new Set()

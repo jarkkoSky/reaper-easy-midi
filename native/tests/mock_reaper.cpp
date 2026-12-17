@@ -51,6 +51,24 @@ void install() {
   Undo_EndBlock2 = [](ReaProject *, const char *name, int) { state.undo.push_back(name); };
   UpdateArrange = []() {};
   GetResourcePath = []() { return state.resourcePath.c_str(); };
+  ValidatePtr2 = [](ReaProject *, void *p, const char *) {
+    for (auto *i : state.items) if (i == p && !i->deleted) return true;
+    return false;
+  };
+  TakeIsMIDI = [](MediaItem_Take *) { return true; };
+  GetMediaItemInfo_Value = [](MediaItem *i, const char *) { return reinterpret_cast<Item *>(i)->startQN / 2; };
+  MIDI_SetItemExtents = [](MediaItem *i, double s, double e) {
+    reinterpret_cast<Item *>(i)->startQN = s;
+    reinterpret_cast<Item *>(i)->endQN = e;
+    return true;
+  };
+  MIDI_CountEvts = [](MediaItem_Take *t, int *notes, int *, int *) {
+    if (notes) *notes = (int)I(t)->notes.size();
+    return 1;
+  };
+  MIDI_DeleteNote = [](MediaItem_Take *t, int i) { I(t)->notes.erase(I(t)->notes.begin() + i); return true; };
+  Undo_OnStateChange_Item = [](ReaProject *, const char *name, MediaItem *) { state.undo.push_back(name); };
+  GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };
   ShowConsoleMsg = [](const char *m) { state.console += m; };
   GetMainHwnd = []() -> HWND { return nullptr; };
 }

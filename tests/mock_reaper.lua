@@ -28,6 +28,14 @@ function r.MIDI_Sort(take) table.sort(take.notes, function(a, b) return a.s < b.
 function r.Undo_BeginBlock2() M.undo[#M.undo + 1] = 'begin' end
 function r.Undo_EndBlock2(_, name) M.undo[#M.undo + 1] = name end
 function r.UpdateArrange() end
+function r.ValidatePtr2(_, p) for _, item in ipairs(M.items) do if item == p and not item.deleted then return true end end return false end
+function r.TakeIsMIDI() return true end
+function r.GetMediaItemInfo_Value(item, key) assert(key == 'D_POSITION') return item.startQN / 2 end
+function r.MIDI_SetItemExtents(item, s, e) item.startQN, item.endQN = s, e return true end
+function r.MIDI_CountEvts(take) return 1, #take.notes, 0, 0 end
+function r.MIDI_DeleteNote(take, i) table.remove(take.notes, i + 1) return true end
+function r.Undo_OnStateChange_Item(_, name) M.undo[#M.undo + 1] = name end
+function r.GetMediaItem_Track(item) return item.track end
 reaper = r
 EASY_MIDI_TEST = true
 return M

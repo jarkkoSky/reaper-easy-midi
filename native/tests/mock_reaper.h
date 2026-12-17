@@ -6,7 +6,7 @@
 namespace mock {
 struct Note { double s, e; int chan, pitch, vel; };
 struct Track { std::string name; int number; bool selected = false; };
-struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; };
+struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; };
 struct State {
   std::vector<Track *> tracks;
   std::vector<Item *> items;

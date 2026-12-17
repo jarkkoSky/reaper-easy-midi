@@ -20,8 +20,12 @@ struct Song {
 // Throws std::runtime_error with a message for the user.
 Song parseSong(const std::string &text);
 
-// Inserts the song as one MIDI item at the edit cursor, on the first selected track
-// or a new "Easy Midi" track. Returns e.g. "9 notes on Drums". Needs the REAPER API.
-std::string insertSong(const Song &song);
+// Writes the song into the item the editor is linked to, replacing its notes and length.
+// With no linked item (or once it was deleted), creates one at the edit cursor on the first
+// selected track, or on a new "Easy Midi" track. Returns e.g. "Drums · 9 notes".
+std::string syncSong(const Song &song);
+
+// The next sync creates a new item instead of rewriting the linked one.
+void unlink();
 
 } // namespace easymidi

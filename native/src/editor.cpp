@@ -24,21 +24,29 @@ HWND g_window = nullptr;
 GtkWidget *g_window = nullptr;
 #endif
 
-// window.easyMidiInsert(payload) in the page resolves with e.g. "9 notes on Drums"
-// or rejects with a message for the user.
-void bindBridge() {
+// The page calls window.easyMidiSync(payload) after every change, and
+// window.easyMidiNewItem(payload) to start a new item. Both resolve with e.g.
+// "Drums · 9 notes" or reject with a message for the user.
+void bindFunction(const char *name, bool newItem) {
   g_view->bind(
-      "easyMidiInsert",
-      [](const std::string &id, const std::string &request, void *) {
+      name,
+      [](const std::string &id, const std::string &request, void *arg) {
         if (!g_view) return;
         try {
           const std::string payload = webview::detail::json_parse(request, "", 0);
-          g_view->resolve(id, 0, webview::detail::json_escape(insertSong(parseSong(payload))));
+          const Song song = parseSong(payload);
+          if (arg) unlink();
+          g_view->resolve(id, 0, webview::detail::json_escape(syncSong(song)));
         } catch (const std::exception &error) {
           g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
         }
       },
-      nullptr);
+      newItem ? g_view : nullptr);
+}
+
+void bindBridge() {
+  bindFunction("easyMidiSync", false);
+  bindFunction("easyMidiNewItem", true);
 }
 
 #ifdef _WIN32

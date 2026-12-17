@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 
-// "Send to REAPER", both ways the page can reach REAPER:
-// - inside the native extension, which defines window.easyMidiInsert(payload);
+// Live sync to REAPER: every change is written to one linked MIDI item, both ways the page
+// can reach REAPER:
+// - inside the native extension, which defines window.easyMidiSync / easyMidiNewItem;
 // - in REAPER's web interface, against tests/mock_reaper_server.py, which runs the real
 //   Lua script (reaper/Easy Midi.lua) on a mock REAPER API. Needs lua5.4 or lua on PATH.
 
@@ -13,9 +14,11 @@ declare function duration(i: number): void;
 declare function add(rest: boolean): void;
 declare let mask: bigint;
 
-const confirmation = (page: Page) => page.locator('#confirmation');
+type Call = { kind: 'sync' | 'new'; payload: string };
+const status = (page: Page) => page.locator('#reaperStatus');
+const noteCount = (page: Page) => page.evaluate(() => song().notes.length);
 
-test('the button stays hidden outside REAPER', async ({ page }) => {
+test('the REAPER controls stay hidden outside REAPER', async ({ page }) => {
   // Wait for the page's probe of REAPER's web interface to fail before checking.
   const probe = page.waitForResponse(r => r.url().includes('/_/GET/EXTSTATE/EasyMidi/bridge'));
   await page.goto('/');
@@ -23,32 +26,68 @@ test('the button stays hidden outside REAPER', async ({ page }) => {
   await expect(page.locator('#reaper')).toBeHidden();
 });
 
-test('the native extension receives the whole song', async ({ page }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as { easyMidiInsert: (p: string) => Promise<string>; sent: string[] };
-    w.sent = [];
-    w.easyMidiInsert = async payload => { w.sent.push(payload); return '9 notes on Drums'; };
-  });
-  await page.goto('/');
-  await page.locator('#reaper').click();
-  await expect(confirmation(page)).toHaveText('Inserted 9 notes on Drums in REAPER.');
-  const sent = await page.evaluate(() => (window as unknown as { sent: string[] }).sent);
-  expect(sent).toEqual([await page.evaluate(() => reaperPayload())]);
-  expect(sent[0]).toMatch(/^easymidi 1\|ppq 3360\|bpm 100\|length 13440\|meter 0 4 4\|note 0 1680 9 /);
-  expect(sent[0].split('|').filter(l => l.startsWith('note '))).toHaveLength(9);
-});
+test.describe('native extension', () => {
+  const fakeExtension = (fail = false) => async ({ page }: { page: Page }) => {
+    await page.addInitScript(fail => {
+      const w = window as unknown as Record<string, unknown> & { calls: Call[] };
+      w.calls = [];
+      const answer = (kind: Call['kind']) => async (payload: string) => {
+        w.calls.push({ kind, payload });
+        if (fail) throw 'A note is out of range.';
+        return `Drums · ${payload.split('|').filter(l => l.startsWith('note ')).length} notes`;
+      };
+      w.easyMidiSync = answer('sync');
+      w.easyMidiNewItem = answer('new');
+    }, fail);
+    await page.goto('/');
+  };
+  const calls = (page: Page) => page.evaluate(() => (window as unknown as { calls: Call[] }).calls);
 
-test('an error from the native extension is shown', async ({ page }) => {
-  await page.addInitScript(() => {
-    (window as unknown as { easyMidiInsert: () => Promise<string> }).easyMidiInsert = () =>
-      Promise.reject('A note is out of range.');
+  test.describe('working', () => {
+    test.beforeEach(fakeExtension());
+
+    test('writes nothing until something changes', async ({ page }) => {
+      await expect(status(page)).toHaveText('Changes go to REAPER');
+      await page.waitForTimeout(400);
+      expect(await calls(page)).toEqual([]);
+    });
+
+    test('every change goes straight to REAPER, quick changes together', async ({ page }) => {
+      await expect(status(page)).toHaveText('Changes go to REAPER');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter');
+      const want = await noteCount(page);
+      await expect(status(page)).toHaveText(`In REAPER: Drums · ${want} notes`);
+      const sent = await calls(page);
+      expect(sent.length).toBeLessThan(3);
+      // The first write of a page session always starts a new item.
+      expect(sent[0].kind).toBe('new');
+      expect(sent.at(-1)!.payload).toBe(await page.evaluate(() => reaperPayload()));
+
+      // Undo is a change too.
+      await page.keyboard.press('Backspace');
+      await expect(status(page)).toHaveText(`In REAPER: Drums · ${await noteCount(page)} notes`);
+      expect((await calls(page)).at(-1)).toEqual({ kind: 'sync', payload: await page.evaluate(() => reaperPayload()) });
+    });
+
+    test('New item writes the current bars into a new item', async ({ page }) => {
+      await page.getByRole('button', { name: 'New item' }).click();
+      await expect(status(page)).toHaveText(`In REAPER: Drums · ${await noteCount(page)} notes`);
+      expect(await calls(page)).toEqual([{ kind: 'new', payload: await page.evaluate(() => reaperPayload()) }]);
+    });
   });
-  await page.goto('/');
-  await page.locator('#reaper').click();
-  await expect(confirmation(page)).toHaveText('REAPER: A note is out of range.');
+
+  test('an error from REAPER is shown', async ({ page }) => {
+    await fakeExtension(true)({ page });
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('REAPER: A note is out of range.');
+    await expect(status(page)).toHaveClass(/warn/);
+  });
 });
 
 test.describe('REAPER web interface', () => {
+  test.describe.configure({ mode: 'serial' });
   let port = 0;
   let server: ChildProcess;
   test.beforeAll(async () => {
@@ -68,35 +107,51 @@ test.describe('REAPER web interface', () => {
     server.kill();
     await gone;
   });
-  test.describe.configure({ mode: 'serial' });
-  const inserted = async () => (await (await fetch(`http://127.0.0.1:${port}/inserted`)).json()) as number[][];
+  const items = async () => (await (await fetch(`http://127.0.0.1:${port}/items`)).json()) as number[][][];
 
-  test('loads the kit from the flat file name and inserts the default bar', async ({ page }) => {
+  test('changes update one item; New item starts another', async ({ page }) => {
     await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
-    // acousticKit is a top-level const of kit.js, not a window property.
+    // acousticKit is a top-level const of kit.js, loaded from the flat file name.
     expect(await page.evaluate('typeof acousticKit')).toBe('object');
-    await page.locator('#reaper').click();
-    await expect(confirmation(page)).toHaveText('Inserted 9 notes on Easy Midi in REAPER.');
-    const notes = await inserted();
-    expect(notes).toHaveLength(9);
-    // 3360-tick eighth notes become 480 ticks in the 960 PPQ take.
-    expect(notes[0][0]).toBe(0);
-    expect(notes.some(n => n[0] === 480)).toBe(true);
+    await expect(status(page)).toHaveText('Changes go to REAPER');
+    expect(await items()).toEqual([]);
+
+    await page.keyboard.press('Enter');
+    let want = await noteCount(page);
+    await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${want} notes`);
+    let all = await items();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toHaveLength(want);
+    // The starter bar's 3360-tick eighth notes become 480 ticks in the 960 PPQ take.
+    expect(all[0][0][0]).toBe(0);
+    expect(all[0].some(n => n[0] === 480)).toBe(true);
+
+    await page.keyboard.press('Backspace');
+    want = await noteCount(page);
+    await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${want} notes`);
+    all = await items();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toHaveLength(want);
+
+    await page.getByRole('button', { name: 'New item' }).click();
+    await expect.poll(async () => (await items()).length).toBe(2);
+    expect((await items())[1]).toHaveLength(want);
   });
 
-  test('sends a long pattern in several parts', async ({ page }) => {
+  test('a long pattern goes over in several parts', async ({ page }) => {
     await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(status(page)).toHaveText('Changes go to REAPER');
     await page.evaluate(() => {
       for (let b = 0; b < 8; b++) {
         if (b) change(1);
         for (let s = 0; s < 16; s++) { mask = 7n; duration(4); add(false); }
       }
     });
-    const before = (await inserted()).length;
-    const want = await page.evaluate(() => song().notes.length);
+    const want = await noteCount(page);
     expect(await page.evaluate(() => reaperPayload().match(/.{1,900}/g)!.length)).toBeGreaterThan(1);
-    await page.locator('#reaper').click();
-    await expect(confirmation(page)).toHaveText(`Inserted ${want} notes on Easy Midi in REAPER.`);
-    expect((await inserted()).length - before).toBe(want);
+    await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${want} notes`, { timeout: 10000 });
+    // A new page session wrote a new item rather than over the last test's item.
+    expect(await items()).toHaveLength(3);
+    expect((await items())[2]).toHaveLength(want);
   });
 });
