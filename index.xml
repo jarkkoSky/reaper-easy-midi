@@ -6,15 +6,15 @@
         <description><![CDATA[Adds Extensions › Easy Midi to the menu bar, and the action "Easy Midi: Show/hide step editor". It opens the Easy Midi step editor in its own window, and every change you make goes straight into a MIDI item in the project. Windows needs the Microsoft Edge WebView2 Runtime. Linux needs WebKitGTK (libwebkit2gtk-4.1).]]></description>
         <link rel="website">https://github.com/jarkkoSky/reaper-easy-midi</link>
       </metadata>
-      <version name="0.3.0" author="jarkkoSky" time="2026-12-17T19:20:49Z">
-        <changelog><![CDATA[Version 0.3.0. The GitHub release lists what changed.]]></changelog>
-        <source platform="win64" file="reaper_easymidi-x64.dll">https://github.com/jarkkoSky/reaper-easy-midi/releases/download/v0.3.0/reaper_easymidi-x64.dll</source>
-        <source platform="linux-x86_64" file="reaper_easymidi-x86_64.so">https://github.com/jarkkoSky/reaper-easy-midi/releases/download/v0.3.0/reaper_easymidi-x86_64.so</source>
-        <source type="data" file="easy_midi/index.html">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/index.html</source>
-        <source type="data" file="easy_midi/kit/kit.js">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/kit.js</source>
-        <source type="data" file="easy_midi/credits.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/credits.txt</source>
-        <source type="data" file="easy_midi/COPYING.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/COPYING.txt</source>
-        <source type="data" file="easy_midi/NotoMusic-license.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/NotoMusic-license.txt</source>
+      <version name="0.4.0" author="jarkkoSky" time="2026-12-17T20:19:54Z">
+        <changelog><![CDATA[Version 0.4.0. The GitHub release lists what changed.]]></changelog>
+        <source platform="win64" file="reaper_easymidi-x64.dll">https://github.com/jarkkoSky/reaper-easy-midi/releases/download/v0.4.0/reaper_easymidi-x64.dll</source>
+        <source platform="linux-x86_64" file="reaper_easymidi-x86_64.so">https://github.com/jarkkoSky/reaper-easy-midi/releases/download/v0.4.0/reaper_easymidi-x86_64.so</source>
+        <source type="data" file="easy_midi/index.html">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/index.html</source>
+        <source type="data" file="easy_midi/kit/kit.js">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/kit.js</source>
+        <source type="data" file="easy_midi/credits.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/credits.txt</source>
+        <source type="data" file="easy_midi/COPYING.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/COPYING.txt</source>
+        <source type="data" file="easy_midi/NotoMusic-license.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/NotoMusic-license.txt</source>
       </version>
     </reapack>
   </category>
@@ -24,14 +24,14 @@
         <description><![CDATA[Opens the Easy Midi step editor through REAPER's web interface. Every change you make there goes straight into a MIDI item. Run the action again to stop it.]]></description>
         <link rel="website">https://github.com/jarkkoSky/reaper-easy-midi</link>
       </metadata>
-      <version name="0.3.0" author="jarkkoSky" time="2026-12-17T19:20:49Z">
-        <changelog><![CDATA[Version 0.3.0. The GitHub release lists what changed.]]></changelog>
-        <source main="main">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/reaper/Easy%20Midi.lua</source>
-        <source type="webinterface" file="easy_midi.html">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/index.html</source>
-        <source type="webinterface" file="easy_midi_kit.js">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/kit.js</source>
-        <source file="Easy Midi/credits.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/credits.txt</source>
-        <source file="Easy Midi/COPYING.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/kit/COPYING.txt</source>
-        <source file="Easy Midi/NotoMusic-license.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.3.0/dist/NotoMusic-license.txt</source>
+      <version name="0.4.0" author="jarkkoSky" time="2026-12-17T20:19:54Z">
+        <changelog><![CDATA[Version 0.4.0. The GitHub release lists what changed.]]></changelog>
+        <source main="main">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/reaper/Easy%20Midi.lua</source>
+        <source type="webinterface" file="easy_midi.html">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/index.html</source>
+        <source type="webinterface" file="easy_midi_kit.js">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/kit.js</source>
+        <source file="Easy Midi/credits.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/credits.txt</source>
+        <source file="Easy Midi/COPYING.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/kit/COPYING.txt</source>
+        <source file="Easy Midi/NotoMusic-license.txt">https://github.com/jarkkoSky/reaper-easy-midi/raw/v0.4.0/dist/NotoMusic-license.txt</source>
       </version>
     </reapack>
   </category>

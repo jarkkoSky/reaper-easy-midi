@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(reaper_easymidi VERSION 0.3.0 LANGUAGES CXX)
+project(reaper_easymidi VERSION 0.4.0 LANGUAGES CXX)
 
 # Native REAPER extension: shows the Easy Midi page (dist/index.html) in a web view
 # and inserts what it sends as MIDI items through the REAPER API. Linux and Windows.
