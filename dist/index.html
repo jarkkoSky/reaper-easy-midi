@@ -673,7 +673,7 @@ async function pickUpTrack(){
   try{answer=String(await window.easyMidiTrack())}catch{return}
   if(gen!==loadGen)return // an item opened meanwhile: the answer may be another track's
   // Not while a lane is being edited or a note dragged: try again on the next poll.
-  const busy=()=>$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
+  const busy=()=>!$('noteMenu').hidden||$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
   if(busy())return
   const [guid,name,saved]=answer.split('\n')
   if(!guid)return
@@ -1123,8 +1123,9 @@ const chords=[['Major',[0,4,7]],['Minor',[0,3,7]],['Diminished',[0,3,6]],['Augme
 let menuNote=null
 function noteMenu(e,i,start,n){
   e.preventDefault()
-  if(drag||!lanes[i]?.kind)return
-  menuNote={i,start,n}
+  if(drag?.moved||!lanes[i]?.kind)return
+  if(drag)endDrag() // Ctrl+click on a Mac starts a press before its context menu
+  menuNote={i,start,n,bar:idx}
   const menu=$('noteMenu'),root=lanes[i].p,key=p=>pitchName(p).replace(/-?\d+$/,'')
   menu.querySelector('.head').textContent='Root '+pitchName(root)
   $('chordMenu').innerHTML=chords.map(([name,steps],c)=>`<button role=menuitem onclick="addChord(${c})">${name}<small>${steps.map(x=>root+x<128?key(root+x):'').join(' ')}</small></button>`).join('')
@@ -1164,7 +1165,14 @@ function closeMenu(){
   removeEventListener('resize',closeMenu)
   removeEventListener('scroll',closeMenu,true)
 }
-function menuAway(e){if(!e.target.closest?.('.menu'))closeMenu()}
+// A press outside closes the menu and does nothing else, so it can't write or remove a note.
+function menuAway(e){
+  if(e.target.closest?.('.menu'))return
+  e.stopPropagation();e.preventDefault()
+  swallowClick=true
+  setTimeout(()=>swallowClick=false,1000)
+  closeMenu()
+}
 function menuKey(e){
   e.stopPropagation()
   const sub=e.currentTarget.id==='chordMenu',items=[...e.currentTarget.querySelectorAll('button')],at=items.indexOf(document.activeElement)
@@ -1177,7 +1185,7 @@ function addChord(c){
   const note=menuNote
   closeMenu()
   const root=note&&lanes[note.i]
-  if(!root?.kind)return
+  if(!root?.kind||note.bar!==idx)return draw()
   const {start,n}=note,laneOf=p=>lanes.findIndex(v=>v.kind===1&&v.p===p)
   const source=notes().find(v=>v.b&flag(note.i)&&v.start===start&&v.n===n)
   if(!source)return draw()
@@ -1202,7 +1210,7 @@ function addChord(c){
     for(const p of missing){
       const after=pitched().find(v=>rising?v.p>p:v.p<p)
       const at=after?next.indexOf(after):next.indexOf(pitched().at(-1))+1
-      next.splice(at,0,{kind:1,p,name:defaultName(1,p),carried:false})
+      next.splice(at,0,{kind:1,p,name:defaultName(1,p),carried:!!root.carried})
     }
     ;[layers,lanes,mask]=remapLanes(next,[bars,layers,lanes,mask])
     lanes.forEach((v,j)=>v.carried=next[j].carried)

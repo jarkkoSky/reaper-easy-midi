@@ -510,6 +510,10 @@ test.describe('chords from a note', () => {
     await note.click({ button: 'right' });
     await page.locator('.brand').click();
     await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
+    // A click on the grid only closes the menu: it writes no note.
+    await note.click({ button: 'right' });
+    await track(page, 2).click({ position: { x: 5, y: 10 } });
+    await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
     expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [7] }]);
   });
 
