@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+class MediaTrack;
+
 namespace easymidi {
 
 struct Note {
@@ -37,5 +39,27 @@ double anchorQN();
 // Keeps anchorQN() and new items at this time (seconds) in the current project while Easy Midi
 // has moved its edit cursor to loop a bar. A negative time releases it.
 void holdCursor(double time);
+
+// Links the editor to what is selected in REAPER and returns it for the page, in the payload
+// format above. That is the first selected MIDI item or, with none, the first selected track's
+// MIDI item under the edit cursor, counted from the item's start in bars of REAPER's time signature:
+//   easymidi 1 | ppq 3360 | length L | meter at num den ... | note ... | skipped 2 | track {GUID} | where Drums
+// "skipped" counts muted notes, which the editor leaves alone. A selected track without a MIDI item
+// at the cursor gives one empty bar and the line "new": the next sync creates an item there.
+// Throws std::runtime_error with a message for the user.
+std::string openSelection();
+
+// Whether REAPER's selection moved to an item or track other than the one being edited, since
+// the last call or open. The editor then opens it.
+// LinkedItemChanged when the item being edited was changed in REAPER, so the editor shows it
+// again and drops its own changes not yet written. 0 when nothing changed.
+enum { SelectionMoved = 1, LinkedItemChanged = 2 };
+int selectionChanged();
+// Takes the current selection as followed, for an open the page was already asked to do.
+void selectionSeen();
+
+// The track of the item being edited, or of the empty bars shown for a track; null with neither.
+// Its lanes are the ones the editor shows.
+MediaTrack *editedTrack();
 
 } // namespace easymidi

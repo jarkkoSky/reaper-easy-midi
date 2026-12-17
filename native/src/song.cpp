@@ -61,10 +61,19 @@ std::string guidOf(MediaItem *item) {
   return guid;
 }
 
-void writeNotes(MediaItem_Take *take, double startQN, const Song &song) {
+// Replaces the take's notes in the first `shown` ticks (3360 per quarter note) from startQN with
+// the song's. Muted notes and notes outside that range, which the editor doesn't show, stay as
+// they are. Positions are rounded to ticks the same way openSelection() does.
+void writeNotes(MediaItem_Take *take, double startQN, const Song &song, double shown) {
   int count = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
-  while (count > 0) MIDI_DeleteNote(take, --count);
+  while (count-- > 0) {
+    bool muted = false;
+    double s = 0;
+    if (!MIDI_GetNote(take, count, nullptr, &muted, &s, nullptr, nullptr, nullptr, nullptr)) continue;
+    const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
+    if (!muted && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
+  }
   for (const Note &n : song.notes) {
     const double s = MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq);
     const double e = MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq);
@@ -72,6 +81,25 @@ void writeNotes(MediaItem_Take *take, double startQN, const Song &song) {
     MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
   }
   MIDI_Sort(take);
+}
+
+// Where a new item goes: set when the editor shows empty bars for a selected track.
+MediaTrack *g_newTrack = nullptr;
+double g_newQN = 0;
+
+// The linked item as the editor last wrote or read it, to notice changes made in REAPER.
+std::string g_linkedState;
+// The editor must read the linked item again: changed in REAPER (no writes until it has), or
+// grown over notes it never had (writes go on).
+bool g_reloadPending = false, g_exposed = false;
+std::string stateOf(MediaItem *item, MediaItem_Take *take) {
+  char hash[128] = "";
+  MIDI_GetHash(take, true, hash, sizeof(hash));
+  std::ostringstream out;
+  out.precision(12);
+  out << hash << ' ' << GetMediaItemInfo_Value(item, "D_POSITION") << ' ' << GetMediaItemInfo_Value(item, "D_LENGTH") << ' '
+      << GetMediaItemTakeInfo_Value(take, "D_STARTOFFS");
+  return out.str();
 }
 
 MediaItem_Take *linkedTake() {
@@ -91,10 +119,10 @@ double barLine(ReaProject *proj, double qn, bool atOrAfter) {
   return atOrAfter && qn - start > 1e-6 ? end : start;
 }
 
-// Where a new item goes on track: the start of the bar the edit cursor is in, unless an item
+// Where a new item goes on track: the start of the bar cursorQN (the edit cursor) is in, unless an item
 // on the track is in the way there, then the first bar line after the track's last item.
-double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
-  const double start = barLine(proj, TimeMap2_timeToQN(proj, cursorTime()), false);
+double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN, double cursorQN) {
+  const double start = barLine(proj, cursorQN, false);
   bool blocked = false;
   double lastEnd = 0;
   for (int i = 0, n = CountTrackMediaItems(track); i < n; ++i) {
@@ -110,7 +138,10 @@ double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
 
 MediaItem *createItem(const Song &song) {
   ReaProject *proj = nullptr;
-  MediaTrack *track = GetSelectedTrack(proj, 0);
+  const bool planned = g_newTrack && ValidatePtr2(proj, g_newTrack, "MediaTrack*");
+  MediaTrack *track = planned ? g_newTrack : GetSelectedTrack(proj, 0);
+  const double cursorQN = planned ? g_newQN : TimeMap2_timeToQN(proj, cursorTime());
+  g_newTrack = nullptr;
   Undo_BeginBlock2(proj);
   if (!track) {
     InsertTrackAtIndex(CountTracks(proj), true);
@@ -119,48 +150,247 @@ MediaItem *createItem(const Song &song) {
     GetSetMediaTrackInfo_String(track, "P_NAME", name, true);
     SetOnlyTrackSelected(track);
   }
-  const double startQN = newItemStart(proj, track, song.length / song.ppq);
+  // Empty bars shown for a selected track go where they were shown, unless an item was put
+  // there since.
+  const double startQN = newItemStart(proj, track, planned ? 1e-3 : song.length / song.ppq, cursorQN);
   const bool inQN = true;
   MediaItem *item = CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, &inQN);
   MediaItem_Take *take = item ? GetActiveTake(item) : nullptr;
   if (take) {
     char takeName[] = "Easy Midi";
     GetSetMediaItemTakeInfo_String(take, "P_NAME", takeName, true);
-    writeNotes(take, startQN, song);
+    writeNotes(take, startQN, song, song.length);
   }
   Undo_EndBlock2(proj, "Easy Midi: new item", -1);
   if (!take) throw std::runtime_error("REAPER could not create the MIDI item.");
   return item;
 }
 
+// The track's name, or "Track 3" for an unnamed one.
+std::string trackLabel(MediaTrack *track) {
+  char name[4096] = "";
+  GetSetMediaTrackInfo_String(track, "P_NAME", name, false);
+  return name[0] ? name : "Track " + std::to_string((int)GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"));
+}
+
+std::string trackGuid(MediaTrack *track) {
+  char guid[64] = "";
+  GetSetMediaTrackInfo_String(track, "GUID", guid, false);
+  return guid;
+}
+
+MediaItem_Take *midiTake(MediaItem *item) {
+  MediaItem_Take *take = item ? GetActiveTake(item) : nullptr;
+  return take && TakeIsMIDI(take) ? take : nullptr;
+}
+
+// What the editor follows: the first selected MIDI item. With none, the first selected track
+// and its MIDI item under the edit cursor, if it has one.
+struct Selection {
+  MediaItem *item = nullptr;
+  MediaTrack *track = nullptr;
+};
+
+Selection currentSelection() {
+  Selection found;
+  for (int i = 0, count = CountSelectedMediaItems(nullptr); i < count; ++i) {
+    MediaItem *item = GetSelectedMediaItem(nullptr, i);
+    if (midiTake(item)) return {item, GetMediaItem_Track(item)};
+  }
+  found.track = GetSelectedTrack(nullptr, 0);
+  if (!found.track) return found;
+  const double cursor = cursorTime();
+  for (int i = 0, count = CountTrackMediaItems(found.track); i < count; ++i) {
+    MediaItem *item = GetTrackMediaItem(found.track, i);
+    const double position = GetMediaItemInfo_Value(item, "D_POSITION");
+    if (position <= cursor && cursor < position + GetMediaItemInfo_Value(item, "D_LENGTH") && midiTake(item)) {
+      found.item = item;
+      break;
+    }
+  }
+  return found;
+}
+
+std::string selectionKey(const Selection &s) {
+  return s.item ? "item " + guidOf(s.item) : s.track ? "track " + trackGuid(s.track) : "";
+}
+std::string g_lastSelection; // the selection the editor last followed
+
+// Bars from startQN for length ticks (at 3360 per quarter note), each in REAPER's time
+// signature at its start. Throws for an item too long for the editor.
+std::string meterLines(double startQN, double length) {
+  const double ppq = 3360;
+  std::ostringstream meters;
+  double at = 0;
+  for (int bars = 0; bars == 0 || at < length; ++bars) {
+    if (bars == 999) throw std::runtime_error("The item is too long for Easy Midi (999 bars at most).");
+    int num = 4, den = 4;
+    double tempo = 0;
+    // Half a tick into the bar, so rounding can't land just before a time signature change.
+    TimeMap_GetTimeSigAtTime(nullptr, TimeMap2_QNToTime(nullptr, startQN + (at + 0.5) / ppq), &num, &den, &tempo);
+    if (num < 1 || num > 32 || den < 1 || den > 32 || (den & (den - 1))) num = den = 4;
+    meters << "|meter " << (long long)at << ' ' << num << ' ' << den;
+    at += num * 4 * ppq / den;
+  }
+  return meters.str();
+}
+
 } // namespace
 
 std::string syncSong(const Song &song) {
+  // Never copy an item from another project tab into this one (a closed tab is no longer one).
+  if (g_item && g_project != EnumProjects(-1, nullptr, 0) && ValidatePtr2(nullptr, g_project, "ReaProject*") &&
+      ValidatePtr2(g_project, g_item, "MediaItem*") && guidOf(g_item) == g_guid)
+    throw std::runtime_error("the item you are editing is in another project tab. Select an item or track here to edit it.");
+  bool exposed = false;
   if (MediaItem_Take *take = linkedTake()) {
-    const double startQN = TimeMap2_timeToQN(nullptr, GetMediaItemInfo_Value(g_item, "D_POSITION"));
-    MIDI_SetItemExtents(g_item, startQN, startQN + song.length / song.ppq);
-    writeNotes(take, startQN, song);
+    // Changed in REAPER since the editor read it: never write over that. The editor shows it
+    // again on the next timer tick (selectionChanged()).
+    if (g_reloadPending || stateOf(g_item, take) != g_linkedState)
+      throw std::runtime_error("the item was changed in REAPER. Easy Midi shows it again.");
+    const double position = GetMediaItemInfo_Value(g_item, "D_POSITION");
+    const double startQN = TimeMap2_timeToQN(nullptr, position);
+    const double length = std::round((TimeMap2_timeToQN(nullptr, position + GetMediaItemInfo_Value(g_item, "D_LENGTH")) - startQN) * 3360);
+    // Notes hidden past the item's end that a longer item would show: the editor never had
+    // them, so it reads the item again after this write.
+    if (song.length > length + 0.5) {
+      int count = 0;
+      MIDI_CountEvts(take, &count, nullptr, nullptr);
+      for (int i = 0; i < count && !exposed; ++i) {
+        bool muted = false;
+        double s = 0;
+        if (!MIDI_GetNote(take, i, nullptr, &muted, &s, nullptr, nullptr, nullptr, nullptr) || muted) continue;
+        const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
+        exposed = tick >= length && tick < song.length;
+      }
+    }
+    // Only notes the editor showed are replaced: those within the item's length before this write.
+    writeNotes(take, startQN, song, length);
+    if (std::abs(song.length - length) >= 0.5) MIDI_SetItemExtents(g_item, startQN, startQN + song.length / song.ppq);
     Undo_OnStateChange_Item(nullptr, "Easy Midi: edit", g_item);
   } else {
     g_item = createItem(song);
     g_project = EnumProjects(-1, nullptr, 0);
     g_guid = guidOf(g_item);
   }
+  if (MediaItem_Take *take = linkedTake()) g_linkedState = stateOf(g_item, take);
+  g_exposed = g_exposed || exposed;
   UpdateArrange();
-  MediaTrack *track = GetMediaItem_Track(g_item);
-  char name[4096] = "";
-  GetSetMediaTrackInfo_String(track, "P_NAME", name, false);
-  std::string where = name[0] ? name : "Track " + std::to_string((int)GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"));
   const size_t n = song.notes.size();
-  return where + " · " + std::to_string(n) + (n == 1 ? " note" : " notes");
+  return trackLabel(GetMediaItem_Track(g_item)) + " · " + std::to_string(n) + (n == 1 ? " note" : " notes");
 }
 
-void unlink() { g_item = nullptr; }
+void unlink() {
+  g_item = nullptr;
+  g_reloadPending = g_exposed = false;
+  g_newTrack = nullptr;
+}
+
+std::string openSelection() {
+  Selection selection = currentSelection();
+  // Nothing selected: reload the item being edited, if there is one in this project tab.
+  if (!selection.track && linkedTake()) selection = {g_item, GetMediaItem_Track(g_item)};
+  if (!selection.track) throw std::runtime_error("Select a MIDI item or a track in REAPER first.");
+  std::string where = trackLabel(selection.track);
+  std::replace(where.begin(), where.end(), '|', '/');
+  const std::string about = "|track " + trackGuid(selection.track) + "|where " + where;
+  MediaItem_Take *take = midiTake(selection.item);
+  if (!take) {
+    // No MIDI item here yet: empty bars, and the first change creates one at the edit cursor.
+    // The bars shown are where the item will go: the cursor's bar, or after the track's items
+    // if one is in the way there.
+    const double startQN = newItemStart(nullptr, selection.track, 1e-3, TimeMap2_timeToQN(nullptr, cursorTime()));
+    const std::string meters = meterLines(startQN, 0);
+    unlink();
+    g_newTrack = selection.track, g_newQN = startQN;
+    g_lastSelection = selectionKey(selection);
+    return "easymidi 1|ppq 3360|length 0" + meters + "|new" + about;
+  }
+  MediaItem *item = selection.item;
+  const double ppq = 3360; // the editor's ticks per quarter note
+  const double position = GetMediaItemInfo_Value(item, "D_POSITION"), seconds = GetMediaItemInfo_Value(item, "D_LENGTH");
+  const double startQN = TimeMap2_timeToQN(nullptr, position);
+  const double endQN = TimeMap2_timeToQN(nullptr, position + seconds);
+  const double length = std::round((endQN - startQN) * ppq);
+  if (!(length > 0)) throw std::runtime_error("The selected item has no length.");
+  if (GetMediaItemInfo_Value(item, "B_LOOPSRC") != 0) {
+    bool inQN = false;
+    const double source = GetMediaSourceLength(GetMediaItemTake_Source(take), &inQN);
+    const double rate = GetMediaItemTakeInfo_Value(take, "D_PLAYRATE");
+    const double offset = GetMediaItemTakeInfo_Value(take, "D_STARTOFFS"); // seconds into the source
+    const double offsetQN = TimeMap2_timeToQN(nullptr, position + offset) - startQN;
+    const double shown = (inQN ? endQN - startQN + offsetQN : seconds + offset) * (rate > 0 ? rate : 1);
+    if (source > 0 && shown > source * 1.0001 + 1e-6)
+      throw std::runtime_error("Easy Midi can't edit a looped item yet. Turn off Loop source in its item properties, or trim it to one loop.");
+  }
+  const std::string meters = meterLines(startQN, length);
+
+  std::ostringstream out;
+  out << "easymidi 1|ppq 3360|length " << (long long)length << meters;
+  int count = 0, skipped = 0;
+  MIDI_CountEvts(take, &count, nullptr, nullptr);
+  for (int i = 0; i < count; ++i) {
+    bool muted = false;
+    double s = 0, e = 0;
+    int chan = 0, pitch = 0, vel = 0;
+    if (!MIDI_GetNote(take, i, nullptr, &muted, &s, &e, &chan, &pitch, &vel)) continue;
+    const double start = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * ppq);
+    const double end = std::round((MIDI_GetProjQNFromPPQPos(take, e) - startQN) * ppq);
+    if (start < 0 || start >= length) continue; // hidden by the item's edges: kept, not shown
+    if (muted || chan < 0 || chan > 15 || pitch < 0 || pitch > 127) { ++skipped; continue; }
+    out << "|note " << (long long)start << ' ' << (long long)std::max(1.0, end - start) << ' ' << chan << ' ' << pitch << ' '
+        << std::max(1, std::min(vel, 127));
+  }
+
+  g_item = item;
+  g_project = EnumProjects(-1, nullptr, 0);
+  g_guid = guidOf(item);
+  g_newTrack = nullptr;
+  g_lastSelection = selectionKey(selection);
+  g_linkedState = stateOf(item, take);
+  g_reloadPending = g_exposed = false;
+  out << "|skipped " << skipped << about;
+  return out.str();
+}
+
+MediaTrack *editedTrack() {
+  if (linkedTake()) return GetMediaItem_Track(g_item);
+  if (g_newTrack && ValidatePtr2(nullptr, g_newTrack, "MediaTrack*")) return g_newTrack;
+  return nullptr;
+}
+
+void selectionSeen() { g_lastSelection = selectionKey(currentSelection()); }
+
+int selectionChanged() {
+  // The item being edited was changed in REAPER (its notes, edges, or an undo): show it again.
+  if (MediaItem_Take *take = linkedTake()) {
+    const std::string state = stateOf(g_item, take);
+    if (state != g_linkedState) {
+      g_linkedState = state;
+      g_reloadPending = true; // until openSelection() has read it
+      return LinkedItemChanged;
+    }
+    if (g_exposed) {
+      g_exposed = false;
+      return SelectionMoved;
+    }
+  }
+  const Selection selection = currentSelection();
+  const std::string key = selectionKey(selection);
+  if (key == g_lastSelection) return false;
+  g_lastSelection = key;
+  if (!selection.track) return false; // nothing selected: keep what the editor shows
+  // Still on the item being edited, or on its track away from other items.
+  if (linkedTake() && (selection.item == g_item || (!selection.item && GetMediaItem_Track(g_item) == selection.track))) return false;
+  return SelectionMoved;
+}
 
 double anchorQN() {
   if (linkedTake()) return TimeMap2_timeToQN(nullptr, GetMediaItemInfo_Value(g_item, "D_POSITION"));
   // Where the first sync will put the item: on the selected track, or on a new track.
-  if (MediaTrack *track = GetSelectedTrack(nullptr, 0)) return newItemStart(nullptr, track, 1e-3);
+  // Empty bars shown for a selected track: where that track's first note goes.
+  if (g_newTrack && ValidatePtr2(nullptr, g_newTrack, "MediaTrack*")) return g_newQN;
+  if (MediaTrack *track = GetSelectedTrack(nullptr, 0)) return newItemStart(nullptr, track, 1e-3, TimeMap2_timeToQN(nullptr, cursorTime()));
   return barLine(nullptr, TimeMap2_timeToQN(nullptr, cursorTime()), false);
 }
 

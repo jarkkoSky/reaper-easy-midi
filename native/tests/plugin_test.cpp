@@ -17,6 +17,7 @@
 namespace fs = std::filesystem;
 static std::map<std::string, void *> registered;
 static std::map<std::string, void *> api;
+static std::map<std::string, int> actions; // command ids by action id
 
 // The Extensions menu, as SWELL's InsertMenuItem builds it.
 struct MenuEntry { int pos, id; std::string label; };
@@ -37,6 +38,9 @@ int main() {
   api["AddExtensionsMainMenu"] = (void *)+[]() { mock::state.extensionsMenu = true; return false; }; // false: already there
   API(CountTrackMediaItems); API(GetTrackMediaItem); API(TimeMap_QNToMeasures);
   API(GetExtState); API(SetExtState); API(TrackFX_GetInstrument); API(TrackFX_GetFXName); API(MarkProjectDirty);
+    API(CountSelectedMediaItems); API(GetSelectedMediaItem); API(MIDI_GetNote); API(MIDI_GetProjQNFromPPQPos);
+  API(TimeMap_GetTimeSigAtTime); API(TimeMap2_QNToTime); 
+  API(GetMediaItemTake_Source); API(GetMediaSourceLength); API(GetMediaItemTakeInfo_Value); API(MIDI_GetHash);
 
   // A resource folder with a space in its path, like "REAPER Media".
   fs::path root = fs::temp_directory_path() / "easy midi resource";
@@ -67,7 +71,7 @@ int main() {
     if (!strcmp(name, "custom_action")) {
       auto *a = (custom_action_register_t *)info;
       std::printf("action %s: %s\n", a->idStr, a->name);
-      return 40000;
+      return actions[a->idStr] = 40000 + (int)actions.size();
     }
     return 1;
   };
@@ -111,8 +115,22 @@ int main() {
   command(nullptr, 40000, 0, 0, 0, nullptr);
   const int again = toggle(40000);
   std::printf("toggle state: %d, %d, %d\n", shown, hidden, again);
+  // "Edit selected MIDI item" shows the window and loads the selected item into the page.
+  auto *item = new mock::Item{nullptr, 0, 4};
+  mock::state.tracks.push_back(new mock::Track{"Drums", 1});
+  item->track = mock::state.tracks.back();
+  item->guid = "{selected}", item->selected = true;
+  item->notes = {{0, 240, 9, 36, 100}, {960, 1200, 9, 38, 100}, {1920, 2160, 9, 36, 100}};
+  mock::state.items.push_back(item);
+  const int open = actions["EASYMIDI_OPEN_SELECTED"];
+  command(nullptr, 40000, 0, 0, 0, nullptr); // hide first: opening must show it again
+  command(nullptr, open, 0, 0, 0, nullptr);
+  const int openedVisible = toggle(40000);
+  end = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+  while (std::chrono::steady_clock::now() < end) g_main_context_iteration(nullptr, FALSE);
+  std::printf("open selected: visible %d, toggle state of open action %d\n", openedVisible, toggle(open));
   entry(nullptr, nullptr); // REAPER unloading
   fs::remove_all(root);
-  if (shown != 1 || hidden != 0 || again != 1) { std::puts("plugin test FAILED"); return 1; }
+  if (shown != 1 || hidden != 0 || again != 1 || openedVisible != 1 || open != 40001 || toggle(open) != -1) { std::puts("plugin test FAILED"); return 1; }
   std::puts("plugin test passed");
 }

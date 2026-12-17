@@ -464,23 +464,36 @@ async function reaperState(key){
 }
 // The item ends with the last bar that has a note (at least one bar), so stepping onto an
 // empty bar to look at it changes nothing in REAPER.
+// An item opened from REAPER keeps at least its own length.
 function reaperPayload(){
   const {notes,meterChanges}=song(),last=Math.max(0,...notes.map(v=>v.at+v.n))
   const ends=meterChanges.map((m,j)=>meterChanges[j+1]?.at??m.at+m.num*4*beat/m.den)
-  const length=ends.find((end,j)=>j===0?end>=last:end>=last&&meterChanges[j].at<last)??ends.at(-1)
+  // An opened item keeps its exact length while its notes fit in it, also when it ends mid-bar.
+  const length=itemLength&&last<=itemLength?itemLength:Math.max(itemLength,ends.find((end,j)=>j===0?end>=last:end>=last&&meterChanges[j].at<last)??ends.at(-1))
   return ['easymidi 1','ppq '+beat,'bpm '+tempo(),'length '+length,
     ...meterChanges.filter(m=>m.at<length).map(m=>'meter '+m.at+' '+m.num+' '+m.den),
     ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel].join(' '))].join('|')
 }
 // Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
 // happens. The first change creates the item at the edit cursor; "New item" starts another.
-let reaperLink=null,synced=null,syncing=false,syncAgain=false,wantNew=false,wroteOnce=false,syncTimer
+let reaperLink=null,synced=null,syncing=false,syncAgain=false,wantNew=false,wroteOnce=false,syncTimer,itemLength=0
+// While an item is being opened, edits aren't written: they would go to the newly linked item.
+// freshItem: empty bars for a selected track, whose first note creates the item. loadGen counts
+// loads, so a transport answer asked for before one is dropped.
+let opening=false,openAgain=false,againChanged=false,itemTrack='',freshItem=false,loadGen=0
 // Web bridge only: ids of requests that may have made a new item but got no answer in time.
 let lateIds=[],served=false,lostContact=false
 // What REAPER needs to see: the payload without the editor's own playback tempo.
 const syncKey=()=>reaperPayload().replace(/\|bpm [^|]*/,'')
 async function checkReaper(){
-  if(nativeReaper()){pollTransport();return linkReaper('native')}
+  if(nativeReaper()){
+    pollTransport()
+    linkReaper('native')
+    // The extension sends what is selected in REAPER once the page is ready, and again
+    // whenever the selection moves to another item or track.
+    if(await window.easyMidiReady?.()==='open')openReaperItem()
+    return
+  }
   try{
     const ready=await reaperState('bridge')==='ready'
     served=true
@@ -511,13 +524,16 @@ function linkReaper(kind){
 }
 function reaperStatus(text,warn=false){$('reaperStatus').textContent=text;$('reaperStatus').classList.toggle('warn',warn);$('reaperStatus').title=text}
 function queueSync(){if(reaperLink){clearTimeout(syncTimer);syncTimer=setTimeout(syncReaper,120)}}
-async function syncReaper(newItem=false){
+// flush: the write that opening an item makes first, of changes meant for the item before.
+async function syncReaper(newItem=false,flush=false){
   if(!reaperLink)return
-  if(syncing){syncAgain=true;wantNew||=newItem;return}
+  if(syncing||opening&&!flush){syncAgain=true;wantNew||=newItem;return}
+  // A new item starts at its own length, not that of an item opened before.
+  if(newItem||!wroteOnce)itemLength=0
   let payload=reaperPayload(),key=syncKey()
   if(!newItem&&key===synced)return
   // Nothing is created in REAPER until there is a note to put in it.
-  if(!wroteOnce&&!song().notes.length){synced=key;return}
+  if((!wroteOnce||freshItem)&&!newItem&&!song().notes.length){synced=key;return}
   syncing=true
   // A fresh page (or a reload) never writes over the item an earlier session linked to.
   // After a request that could make a new item went unanswered, the next one asks for a new
@@ -525,7 +541,7 @@ async function syncReaper(newItem=false){
   const mode=newItem||!wroteOnce?'new':lateIds.length?'unless '+lateIds.join(','):''
   // A new item goes to the selected track: show that track's lanes before saving ours over them.
   if(mode==='new'&&reaperLink==='native'){await followTrack();payload=reaperPayload();key=syncKey()}
-  try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;lateIds=[]}
+  try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;freshItem=false;lateIds=[]}
   catch(error){
     reaperStatus('REAPER: '+(error?.message??error),true)
     if(error?.late){wroteOnce=true;lostContact=true;if(mode)lateIds=[...lateIds,error.id].slice(-20)}
@@ -562,11 +578,11 @@ async function pollTransport(){
   if(following||typeof window.easyMidiTransport!=='function')return
   following=true
   for(;;){
-    const asked=JSON.stringify(meters)
+    const asked=JSON.stringify(meters),gen=loadGen
     try{
       const next=await window.easyMidiTransport(...meters.map(m=>barLength(m)/beat))
       // Bars that moved meanwhile (undo, a new bar) were looked up at the wrong places: ask again.
-      if(JSON.stringify(meters)===asked)followReaper(next)
+      if(JSON.stringify(meters)===asked&&gen===loadGen)followReaper(next)
     }catch{}
     await new Promise(done=>setTimeout(done,50))
   }
@@ -635,14 +651,19 @@ let laneTrack=null,laneTimer,lanesChanged=false
 function laneEdit(){historyList.at(-1).laneEdit=true;lanesChanged=true}
 const lanesText=(list=lanes)=>encodeURIComponent(JSON.stringify(list.map(({kind,p,name})=>({kind,p,name}))))
 let pickingTrack=false
-async function followTrack(){
-  if(typeof window.easyMidiTrack!=='function'||pickingTrack)return
+// now: also when a timer's pick is under way, after it (its answer may be from before an open).
+async function followTrack(now=false){
+  if(typeof window.easyMidiTrack!=='function')return
+  while(now&&pickingTrack)await new Promise(done=>setTimeout(done,30))
+  if(pickingTrack)return
   pickingTrack=true
   try{await pickUpTrack()}finally{pickingTrack=false}
 }
 async function pickUpTrack(){
   let answer
+  const gen=loadGen
   try{answer=String(await window.easyMidiTrack())}catch{return}
+  if(gen!==loadGen)return // an item opened meanwhile: the answer may be another track's
   // Not while a lane is being edited or a note dragged: try again on the next poll.
   const busy=()=>$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
   if(busy())return
@@ -710,6 +731,140 @@ function adoptLanes(stored){
   if(synced===before)synced=syncKey()
   draw()
   return true
+}
+// Following REAPER (extension only): the editor shows the selected MIDI item, or the selected
+// track's item under the edit cursor, and later changes rewrite that item. A track without one
+// gets empty bars, and the first change creates an item there. What REAPER sends is made by
+// openSelection() in native/src/song.cpp.
+// changed: the item being edited was changed in REAPER. Its new state wins over changes here
+// not yet written, which are dropped.
+async function openReaperItem(changed=false){
+  if(reaperLink!=='native'||!window.easyMidiOpenItem)return
+  if(opening){againChanged=(openAgain&&againChanged)||changed;openAgain=true;return}
+  opening=true
+  let lost=false
+  try{
+    clearTimeout(syncTimer)
+    while(syncing)await new Promise(done=>setTimeout(done,30))
+    // Changes not yet written still belong to the item linked before.
+    if(changed)lost=wroteOnce&&!freshItem&&synced!==syncKey()
+    else await syncReaper(false,true)
+    while(syncing)await new Promise(done=>setTimeout(done,30))
+    // A lane edit not yet saved belongs to the track shown until now.
+    await storeLanes()
+    let text
+    try{text=await window.easyMidiOpenItem()}
+    catch(error){return reaperStatus('REAPER: '+(error?.message??error),true)}
+    let result
+    try{result=loadItem(text)}
+    catch(error){
+      // REAPER linked the item, but the editor still shows other bars: never write those into it.
+      wroteOnce=false
+      return reaperStatus('Easy Midi could not show that item: '+(error?.message??error),true)
+    }
+    const {where,fresh,skipped,rounded,moved,dropped,levels}=result
+    // Edits made while it opened were to the bars it replaced. "New item" still applies.
+    synced=syncKey();wroteOnce=true;lateIds=[];syncAgain=false
+    const count=song().notes.length,notes=n=>n+(n===1?' note':' notes')
+    // The lanes stored for the item's track, at once, so a lane edit can't go to the track before.
+    await followTrack(true)
+    reaperStatus(fresh?'In REAPER: '+where+' · your first note makes a new item':'Editing in REAPER: '+where+' · '+notes(count))
+    const changes=[lost&&'the item was changed there, so your last change was not written',
+      skipped&&notes(skipped)+' muted (left as they are)',
+      dropped&&notes(dropped)+' on top of another of the same pitch left out',
+      rounded&&notes(rounded)+' rounded to the nearest note value',
+      moved&&notes(moved)+' moved to channel 1',
+      levels&&notes(levels)+' set to the lane, accent or ghost velocity'].filter(Boolean)
+    if(changes.length){warning='From REAPER: '+changes.join(', ')+'.'+(dropped||rounded||moved||levels?' Your next change writes this into the item.':'');draw()}
+  }finally{
+    opening=false
+    if(openAgain){const again=againChanged;openAgain=againChanged=false;openReaperItem(again)}
+    else if(syncAgain||wantNew){const again=wantNew;syncAgain=wantNew=false;syncReaper(again)}
+  }
+}
+// Replaces the composition with the item's bars and notes. Lanes are added for new pitches.
+function loadItem(text){
+  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track=''
+  const starts=[],newMeters=[],found=[]
+  for(const line of text.split('|')){
+    const [key,...w]=line.split(' ')
+    if(key==='length')length=+w[0]
+    else if(key==='meter'){starts.push(+w[0]);newMeters.push([+w[1],+w[2]])}
+    else if(key==='note')found.push(w.map(Number))
+    else if(key==='where')where=w.join(' ')
+    else if(key==='track')track=w.join(' ')
+    else if(key==='skipped')skipped=+w[0]
+    else if(key==='new')fresh=true
+  }
+  if(!newMeters.length||starts[0]!==0)throw Error('REAPER sent no bars.')
+  const barLength=j=>newMeters[j][0]*4*beat/newMeters[j][1],shortest=Math.min(...spellings.keys())
+  // The track's own lanes stay. Pitches they lack get lanes marked carried, which belong to these
+  // notes and are never saved as the track's map.
+  // A track without lanes of its own keeps the ones on screen, so there is always something to write with.
+  const own=lanes.filter(v=>!v.carried),newLanes=(own.length?own:lanes).map(v=>({...v})),byLane=new Map()
+  for(const [at,n,ch,p,vel] of found.sort((a,b)=>a[0]-b[0])){
+    const kind=ch===9?0:1
+    if(kind&&ch!==0)moved++
+    let i=newLanes.findIndex(v=>v.kind===kind&&v.p===p)
+    if(i<0)i=newLanes.push({kind,p,name:defaultName(kind,p),carried:true})-1
+    let j=starts.findLastIndex(s=>s<=at),start=at-starts[j]
+    // Too close to the barline for any note value: a note played early, so it goes on the next
+    // bar's first beat, or (in the last bar) as late as it fits.
+    if(start+shortest>barLength(j)){
+      rounded++
+      if(j+1<starts.length){j++;start=0}else start=barLength(j)-shortest
+    }
+    const key=j+' '+i,list=byLane.get(key)??[]
+    if(list.some(v=>v.start===start)){dropped++;continue}
+    list.push({j,i,start,n,vel})
+    byLane.set(key,list.sort((a,b)=>a.start-b.start))
+  }
+  // Note values the editor can show, nearest first, that end before the next note of the same
+  // pitch and inside the bar.
+  const placed=[]
+  for(const list of byLane.values())list.forEach((v,k)=>{
+    const end=Math.min(barLength(v.j),list[k+1]?.start??Infinity)
+    const fits=[...spellings.keys()].filter(len=>v.start+len<=end)
+    if(!fits.length){dropped++;return}
+    v.len=fits.reduce((a,b)=>Math.abs(Math.log(b/v.n))<Math.abs(Math.log(a/v.n))?b:a)
+    if(v.len!==v.n)rounded++
+    placed.push(v)
+  })
+  // Each lane takes its most common velocity. Louder notes at the accent velocity or above become
+  // accents, and softer ones at the ghost velocity or below ghost notes.
+  for(const [i,lane] of newLanes.entries()){
+    const counts=new Map()
+    for(const v of placed)if(v.i===i)counts.set(v.vel,(counts.get(v.vel)??0)+1)
+    if(counts.size)lane.velocity=[...counts].reduce((a,b)=>b[1]>a[1]?b:a)[0]
+  }
+  const levelFor=(i,vel)=>{
+    const base=newLanes[i].velocity??100
+    return vel>base&&vel>=dynamics.accent?1:vel<base&&vel<=dynamics.ghost?-1:0
+  }
+  // The selected lanes stay selected, by sound.
+  const picked=which(mask).map(i=>lanes[i])
+  const newMask=picked.reduce((m,v)=>{const k=newLanes.findIndex(n=>n.kind===v.kind&&n.p===v.p);return k<0?m:m|flag(k)},0n)
+  const newLayers=newMeters.map(()=>[]),old=lanes
+  lanes=newLanes // velocity() reads the lanes
+  for(const {j,i,start,len,vel} of placed){
+    const d=levelFor(i,vel),bit=flag(i)
+    if(velocity(i,d)!==vel)levels++
+    let hit=newLayers[j].find(v=>v.start===start&&v.n===len)
+    if(!hit)newLayers[j].push(hit={start,n:len,b:0n})
+    hit.b|=bit
+    if(d>0)hit.a=(hit.a??0n)|bit
+    if(d<0)hit.g=(hit.g??0n)|bit
+  }
+  lanes=old
+  stopLoop()
+  for(const id of ['laneDialog','confirmDelete'])$(id).close()
+  editing=-1
+  bars=newMeters.map(()=>[]);layers=newLayers.map(v=>v.sort((a,b)=>a.start-b.start));meters=newMeters;lanes=newLanes
+  idx=0;cursorTick=0;historyList=[];lastWrite=null;warning='';itemLength=length;itemTrack=track
+  freshItem=fresh;followBar=-1;loadGen++
+  mask=newMask||(lanes.length?1n:0n)
+  draw()
+  return {where,fresh,skipped,rounded,moved,dropped,levels}
 }
 function downloadMidi(){
   const link=document.createElement('a')

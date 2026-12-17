@@ -1,4 +1,5 @@
 // Parses patterns and syncs them into REAPER through the mock API.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -56,9 +57,111 @@ int main() {
   // The same address reused for another item (a closed and reopened project) isn't written to.
   mock::state.items[2]->guid = "{someone-else}";
   CHECK(syncSong(one) == "Drums · 2 notes" && mock::state.items.size() == 4);
-  // Another project tab is active: a new item there, not a write into the other tab.
+  // Another project tab is active: no write into the other tab, and no copy of its item here.
   mock::state.project = 2;
-  CHECK(syncSong(two) == "Drums · 1 note" && mock::state.items.size() == 5 && mock::state.items[3]->notes.size() == 2);
+  try { syncSong(two); CHECK(false); } catch (const std::runtime_error &e) { CHECK(std::string(e.what()).find("another project tab") != std::string::npos); }
+  CHECK(mock::state.items.size() == 4 && mock::state.items[3]->notes.size() == 2);
+  unlink(); // what "New item" does: a new item in this tab
+  CHECK(syncSong(two) == "Drums · 1 note" && mock::state.items.size() == 5);
+
+  // Opening the selection: the selected MIDI item's notes from the item's start, in REAPER's bars.
+  // Later syncs rewrite that item. An audio item doesn't count; with nothing selected, a message.
+  for (auto *i : mock::state.items) i->selected = false;
+  for (auto *t : mock::state.tracks) t->selected = false;
+  // With nothing selected, the item being edited is read again.
+  CHECK(openSelection() == "easymidi 1|ppq 3360|length 26880|meter 0 4 4|meter 13440 4 4|note 0 1680 9 36 100|skipped 0|track {track-2}|where Drums");
+  unlink();
+  try { openSelection(); CHECK(false); } catch (const std::runtime_error &e) { CHECK(std::string(e.what()) == "Select a MIDI item or a track in REAPER first."); }
+  auto *drumTrack = mock::state.tracks[1];
+  auto *audio = new mock::Item{drumTrack, 0, 4};
+  audio->midi = false, audio->selected = true;
+  auto *mine = new mock::Item{drumTrack, 8, 20};
+  mine->guid = "{mine}", mine->selected = true;
+  // A muted note, notes hidden before and after the item's edges, and a note running past its end.
+  mine->notes = {{0, 240, 9, 36, 100}, {960, 1920, 0, 60, 90}, {1920, 2400, 9, 38, 80, true},
+                 {-480, 480, 9, 42, 100}, {12 * 960, 13 * 960, 9, 42, 100}, {11 * 960, 13 * 960, 0, 64, 127}};
+  mock::state.items.push_back(audio);
+  mock::state.items.push_back(mine);
+  mock::state.timeSigs = {{0, 4, 4}, {16, 3, 4}};
+  CHECK(openSelection() == "easymidi 1|ppq 3360|length 40320|meter 0 4 4|meter 13440 4 4|meter 26880 3 4|meter 36960 3 4"
+                           "|note 0 840 9 36 100|note 3360 3360 0 60 90|note 36960 6720 0 64 127|skipped 1|track {track-2}|where Drums");
+  CHECK(!selectionChanged()); // what was just opened
+  const size_t before = mock::state.items.size();
+  CHECK(syncSong(one) == "Drums · 2 notes" && mock::state.items.size() == before);
+  // The editor's notes replace the shown ones; the muted and hidden notes stay. The length is kept
+  // when it doesn't change, and follows the song when it does.
+  CHECK(mine->notes.size() == 5 && mine->startQN == 8 && mine->endQN == 12 && mock::state.undo.back() == "Easy Midi: edit");
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.muted || n.s < 0 || n.s >= 12 * 960; }) == 3);
+  // An edit made in REAPER to the item being edited makes the editor read it again.
+  CHECK(!selectionChanged());
+  mine->notes.push_back({4 * 960, 4 * 960 + 240, 9, 40, 100});
+  CHECK(selectionChanged() && !selectionChanged());
+  openSelection(); // what the editor does then
+  CHECK(syncSong(one) == "Drums · 2 notes" && !selectionChanged()); // its own writes don't count
+  // A change made in REAPER that the editor hasn't read again is never written over.
+  mine->notes.push_back({2 * 960, 2 * 960 + 240, 9, 41, 100});
+  try { syncSong(one); CHECK(false); } catch (const std::runtime_error &e) { CHECK(std::string(e.what()).find("changed in REAPER") != std::string::npos); }
+  CHECK(std::any_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 41; }));
+  CHECK(selectionChanged() == LinkedItemChanged && !selectionChanged());
+  // Not even once the change was seen: only after the editor has read the item again.
+  try { syncSong(one); CHECK(false); } catch (const std::runtime_error &e) { CHECK(std::string(e.what()).find("changed in REAPER") != std::string::npos); }
+  CHECK(openSelection().find(" 9 41 100|") != std::string::npos);
+  CHECK(syncSong(one) == "Drums · 2 notes");
+  // A longer song shows notes that were hidden past the item's end (the 42 at QN 12): they stay,
+  // and the editor reads the item again.
+  const Song longer = parseSong("easymidi 1|ppq 3360|length 53760|meter 0 4 4|note 0 1680 9 36 100");
+  CHECK(syncSong(longer) == "Drums · 1 note" && mine->endQN == 24);
+  CHECK(std::any_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 42 && n.s == 12 * 960; }));
+  CHECK(syncSong(longer) == "Drums · 1 note"); // writes still go on
+  CHECK(selectionChanged() == SelectionMoved && !selectionChanged());
+  // Growing over nothing hidden needs no new read.
+  CHECK(syncSong(one) == "Drums · 2 notes" && syncSong(two) == "Drums · 1 note" && !selectionChanged());
+  // A note just under half a tick before the item start is shown, so it is replaced, not doubled.
+  mine->notes.push_back({-0.1, 240, 9, 49, 100});
+  CHECK(openSelection().find("|note 0 840 9 49 100|") != std::string::npos);
+  CHECK(syncSong(one) == "Drums · 2 notes");
+  CHECK(std::none_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 49; }));
+  // A name with "|" can't break the payload.
+  drumTrack->name = "Kit | Room";
+  CHECK(openSelection().find("|where Kit / Room") != std::string::npos);
+  drumTrack->name = "Drums";
+
+  // A looped item that repeats its MIDI can't be edited.
+  mine->loop = true, mine->sourceQN = 2;
+  try { openSelection(); CHECK(false); } catch (const std::runtime_error &e) { CHECK(std::string(e.what()).find("looped") != std::string::npos); }
+  mine->loop = false;
+
+  // Following the selection: another item opens; clicking its own track away from items doesn't.
+  CHECK(!selectionChanged());
+  mine->selected = false, audio->selected = false;
+  auto *other = new mock::Item{mock::state.tracks[0], 0, 4};
+  other->guid = "{other}", other->selected = true;
+  mock::state.items.push_back(other);
+  CHECK(selectionChanged() && !selectionChanged());
+  other->selected = false;
+  drumTrack->selected = true;
+  mock::state.cursor = 100; // past every item: the linked item's track, so stay
+  CHECK(openSelection().find("|new|") != std::string::npos); // explicit open: empty bars for a new item
+  mock::state.tracks[0]->selected = true, drumTrack->selected = false;
+  CHECK(selectionChanged());
+  // The track's item under the edit cursor opens.
+  mock::state.cursor = 1;
+  CHECK(openSelection().find("|where Easy Midi") != std::string::npos && openSelection().find("|new|") == std::string::npos);
+  const size_t count = mock::state.items.size();
+  // A track without an item at the cursor: the next sync creates one there.
+  mock::state.cursor = 50;
+  CHECK(openSelection().find("|length 0|meter 0 3 4|new|track {track-1}|where Easy Midi") != std::string::npos);
+  // The item goes on that track at that cursor, even if the selection or cursor moved meanwhile.
+  mock::state.tracks[0]->selected = false, mock::state.cursor = 70;
+  CHECK(syncSong(one) == "Easy Midi · 2 notes" && mock::state.items.size() == count + 1 && mock::state.items.back()->startQN == 100);
+  CHECK(mock::state.items.back()->track == mock::state.tracks[0]);
+  // An item put where the empty bars were since: the new one goes after it, not on top of it.
+  mock::state.tracks[0]->selected = true, mock::state.cursor = 52; // QN 104, where the item just made ends
+  CHECK(openSelection().find("|new|") != std::string::npos);
+  mock::state.items.push_back(new mock::Item{mock::state.tracks[0], 104, 110});
+  CHECK(syncSong(one) == "Easy Midi · 2 notes" && mock::state.items.back()->startQN >= 110);
+  mock::state.tracks[0]->selected = false;
+  mock::state.timeSigs = {{0, 4, 4}};
   mock::state.project = 1;
 
   // A cursor in the middle of a bar starts the item at that bar's start (2.75 s = QN 5.5, bar 4..8).
@@ -100,6 +203,9 @@ int main() {
   const std::string kick = "%5B%7B%22kind%22%3A0%2C%22p%22%3A36%2C%22name%22%3A%22Kick%22%7D%5D";
   const std::string snare = "%5B%7B%22kind%22%3A0%2C%22p%22%3A38%2C%22name%22%3A%22Snare%22%7D%5D";
   for (auto *t : mock::state.tracks) t->selected = false;
+  // While an item is being edited, its track's lanes are shown, whatever is selected.
+  CHECK(selectedTrackLanes().rfind("{track-", 0) == 0);
+  unlink();
   CHECK(selectedTrackLanes() == "");
   mock::state.tracks.push_back(new mock::Track{"", 30, true});
   auto *drums = mock::state.tracks.back();

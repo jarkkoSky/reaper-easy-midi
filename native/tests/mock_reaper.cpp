@@ -7,6 +7,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdio>
+#include <functional>
+#include <string>
 
 namespace mock {
 State state;
@@ -59,6 +62,50 @@ void install() {
   GetMediaTrackInfo_Value = [](MediaTrack *t, const char *) { return (double)T(t)->number; };
   GetCursorPosition = []() { return state.cursor; };
   TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2 - state.qnError; };
+  CountTrackMediaItems = [](MediaTrack *t) {
+    int n = 0;
+    for (auto *i : state.items) n += i->track == T(t) && !i->deleted;
+    return n;
+  };
+  GetTrackMediaItem = [](MediaTrack *t, int n) -> MediaItem * {
+    for (auto *i : state.items) if (i->track == T(t) && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
+    return nullptr;
+  };
+  GetMediaItemTake_Source = [](MediaItem_Take *t) { return reinterpret_cast<PCM_source *>(t); };
+  GetMediaSourceLength = [](PCM_source *src, bool *inQN) {
+    auto *item = reinterpret_cast<Item *>(src);
+    if (inQN) *inQN = true;
+    return item->sourceQN > 0 ? item->sourceQN : item->endQN - item->startQN;
+  };
+  GetMediaItemTakeInfo_Value = [](MediaItem_Take *, const char *key) { return std::string(key) == "D_PLAYRATE" ? 1.0 : 0.0; };
+  MIDI_GetHash = [](MediaItem_Take *t, bool, char *hash, int size) {
+    std::string h;
+    for (auto &n : I(t)->notes) h += std::to_string(n.s) + ',' + std::to_string(n.e) + ',' + std::to_string(n.pitch) + ';';
+    snprintf(hash, size, "%08zx", std::hash<std::string>{}(h));
+    return true;
+  };
+  CountSelectedMediaItems = [](ReaProject *) {
+    int n = 0;
+    for (auto *i : state.items) n += i->selected && !i->deleted;
+    return n;
+  };
+  GetSelectedMediaItem = [](ReaProject *, int n) -> MediaItem * {
+    for (auto *i : state.items) if (i->selected && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
+    return nullptr;
+  };
+  MIDI_GetProjQNFromPPQPos = [](MediaItem_Take *t, double ppq) { return I(t)->startQN + ppq / 960; };
+  MIDI_GetNote = [](MediaItem_Take *t, int i, bool *sel, bool *muted, double *s, double *e, int *chan, int *pitch, int *vel) {
+    if (i < 0 || i >= (int)I(t)->notes.size()) return false;
+    const Note &n = I(t)->notes[i];
+    if (sel) *sel = false;
+    if (muted) *muted = n.muted;
+    if (s) *s = n.s;
+    if (e) *e = n.e;
+    if (chan) *chan = n.chan;
+    if (pitch) *pitch = n.pitch;
+    if (vel) *vel = n.vel;
+    return true;
+  };
   CreateNewMIDIItemInProj = [](MediaTrack *t, double s, double e, const bool *qn) -> MediaItem * {
     if (!qn || !*qn) return nullptr;
     state.items.push_back(new Item{T(t), s, e});
@@ -82,20 +129,15 @@ void install() {
   GetResourcePath = []() { return state.resourcePath.c_str(); };
   ValidatePtr2 = [](ReaProject *, void *p, const char *type) {
     if (!strcmp(type, "ReaProject*")) return p == reinterpret_cast<void *>(1) || p == reinterpret_cast<void *>(2); // two open tabs
+    if (std::string(type) == "MediaTrack*") return std::find(state.tracks.begin(), state.tracks.end(), p) != state.tracks.end();
     for (auto *i : state.items) if (i == p && !i->deleted) return true;
     return false;
   };
-  TakeIsMIDI = [](MediaItem_Take *) { return true; };
-  GetMediaItemInfo_Value = [](MediaItem *i, const char *what) {
+  TakeIsMIDI = [](MediaItem_Take *t) { return I(t)->midi; };
+  GetMediaItemInfo_Value = [](MediaItem *i, const char *key) {
     auto *item = reinterpret_cast<Item *>(i);
-    return std::strcmp(what, "D_LENGTH") ? item->startQN / 2 : (item->endQN - item->startQN) / 2;
-  };
-  CountTrackMediaItems = [](MediaTrack *t) {
-    return (int)std::count_if(state.items.begin(), state.items.end(), [t](Item *i) { return i->track == T(t) && !i->deleted; });
-  };
-  GetTrackMediaItem = [](MediaTrack *t, int n) -> MediaItem * {
-    for (auto *i : state.items) if (i->track == T(t) && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
-    return nullptr;
+    const std::string k = key;
+    return k == "D_LENGTH" ? (item->endQN - item->startQN) / 2 : k == "B_LOOPSRC" ? (double)item->loop : item->startQN / 2;
   };
   // Bars laid out by state.timeSigs (each marker starts a bar).
   TimeMap_QNToMeasures = [](ReaProject *, double qn, double *start, double *end) {

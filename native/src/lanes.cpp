@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "reaper_api.h"
+#include "song.h"
 
 namespace easymidi {
 namespace {
@@ -62,7 +63,8 @@ void saveLanes(const std::string &request) {
 }
 
 std::string selectedTrackLanes() {
-  MediaTrack *track = GetSelectedTrack(nullptr, 0);
+  MediaTrack *track = editedTrack();
+  if (!track) track = GetSelectedTrack(nullptr, 0);
   if (!track) return "";
   std::string lanes = trackString(track, kTrackKey);
   if (!validLanes(lanes)) {

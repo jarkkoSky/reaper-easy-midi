@@ -50,5 +50,15 @@
 #define REAPERAPI_WANT_SetExtState
 #define REAPERAPI_WANT_TrackFX_GetInstrument
 #define REAPERAPI_WANT_TrackFX_GetFXName
+#define REAPERAPI_WANT_CountSelectedMediaItems
+#define REAPERAPI_WANT_GetSelectedMediaItem
+#define REAPERAPI_WANT_MIDI_GetNote
+#define REAPERAPI_WANT_MIDI_GetProjQNFromPPQPos
+#define REAPERAPI_WANT_TimeMap_GetTimeSigAtTime
+#define REAPERAPI_WANT_TimeMap2_QNToTime
+#define REAPERAPI_WANT_GetMediaItemTake_Source
+#define REAPERAPI_WANT_GetMediaSourceLength
+#define REAPERAPI_WANT_GetMediaItemTakeInfo_Value
+#define REAPERAPI_WANT_MIDI_GetHash
 #include <reaper_plugin.h>
 #include <reaper_plugin_functions.h>
