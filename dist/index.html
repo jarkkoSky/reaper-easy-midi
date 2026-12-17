@@ -483,7 +483,7 @@ async function syncReaper(newItem=false){
   try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;lateIds=[]}
   catch(error){
     reaperStatus('REAPER: '+(error?.message??error),true)
-    if(error?.late){wroteOnce=true;if(mode)lateIds=[...lateIds,error.id].slice(-20)}
+    if(error?.late){wroteOnce=true;lostContact=true;if(mode)lateIds=[...lateIds,error.id].slice(-20)}
   }
   finally{syncing=false}
   if(syncAgain||wantNew){const again=wantNew;syncAgain=wantNew=false;syncReaper(again)}
