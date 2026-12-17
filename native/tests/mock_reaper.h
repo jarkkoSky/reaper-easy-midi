@@ -6,13 +6,14 @@
 namespace mock {
 struct Note { double s, e; int chan, pitch, vel; };
 struct Track { std::string name; int number; bool selected = false; };
-struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; };
+struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; std::string guid; };
 struct State {
   std::vector<Track *> tracks;
   std::vector<Item *> items;
   double cursor = 0;
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
+  int project = 1; // pretend ReaProject* of the active tab
 };
 extern State state;
 void install(); // points the REAPER API function pointers at the mock

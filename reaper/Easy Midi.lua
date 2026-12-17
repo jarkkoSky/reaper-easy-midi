@@ -52,7 +52,14 @@ function Bridge.parse(text)
   return song
 end
 
-local linked -- the MIDI item the editor writes to
+-- The MIDI item the editor writes to, its project and GUID. A pointer alone isn't enough:
+-- after a project closes, the same address can come back as one of the user's own items.
+local linked, linkedProject, linkedGuid
+
+local function guidOf(item)
+  local _, guid = reaper.GetSetMediaItemInfo_String(item, 'GUID', '', false)
+  return guid
+end
 
 local function writeNotes(take, startQN, song)
   local r = reaper
@@ -93,7 +100,9 @@ end
 -- selected track or a new "Easy Midi" track. Positions follow the project's tempo map.
 function Bridge.sync(song, newItem)
   local r = reaper
-  local take = not newItem and linked and r.ValidatePtr2(0, linked, 'MediaItem*') and r.GetActiveTake(linked)
+  local project = r.EnumProjects(-1)
+  local take = not newItem and linked and project == linkedProject and r.ValidatePtr2(project, linked, 'MediaItem*')
+    and guidOf(linked) == linkedGuid and r.GetActiveTake(linked)
   if take and r.TakeIsMIDI(take) then
     local startQN = r.TimeMap2_timeToQN(0, r.GetMediaItemInfo_Value(linked, 'D_POSITION'))
     r.MIDI_SetItemExtents(linked, startQN, startQN + song.length / song.ppq)
@@ -101,6 +110,7 @@ function Bridge.sync(song, newItem)
     r.Undo_OnStateChange_Item(0, 'Easy Midi: edit', linked)
   else
     linked = createItem(song)
+    linkedProject, linkedGuid = project, guidOf(linked)
   end
   r.UpdateArrange()
   local track = r.GetMediaItem_Track(linked)

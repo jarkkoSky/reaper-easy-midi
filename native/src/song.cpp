@@ -43,7 +43,17 @@ Song parseSong(const std::string &text) {
 
 namespace {
 
-MediaItem *g_item = nullptr; // the linked item
+// The linked item, the project it is in and its GUID. A pointer alone isn't enough: after a
+// project closes, the same address can come back as one of the user's own items.
+MediaItem *g_item = nullptr;
+ReaProject *g_project = nullptr;
+std::string g_guid;
+
+std::string guidOf(MediaItem *item) {
+  char guid[64] = "";
+  GetSetMediaItemInfo_String(item, "GUID", guid, false);
+  return guid;
+}
 
 void writeNotes(MediaItem_Take *take, double startQN, const Song &song) {
   int count = 0;
@@ -59,7 +69,9 @@ void writeNotes(MediaItem_Take *take, double startQN, const Song &song) {
 }
 
 MediaItem_Take *linkedTake() {
-  if (!g_item || !ValidatePtr2(nullptr, g_item, "MediaItem*")) return nullptr;
+  ReaProject *project = EnumProjects(-1, nullptr, 0);
+  if (!g_item || project != g_project || !ValidatePtr2(project, g_item, "MediaItem*") || guidOf(g_item) != g_guid)
+    return nullptr;
   MediaItem_Take *take = GetActiveTake(g_item);
   return take && TakeIsMIDI(take) ? take : nullptr;
 }
@@ -99,6 +111,8 @@ std::string syncSong(const Song &song) {
     Undo_OnStateChange_Item(nullptr, "Easy Midi: edit", g_item);
   } else {
     g_item = createItem(song);
+    g_project = EnumProjects(-1, nullptr, 0);
+    g_guid = guidOf(g_item);
   }
   UpdateArrange();
   MediaTrack *track = GetMediaItem_Track(g_item);

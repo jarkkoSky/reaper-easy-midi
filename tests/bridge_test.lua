@@ -51,11 +51,20 @@ M.items[2].deleted = true
 check(send('e5', payload, 1000), 'e5 ok Drums · 2 notes')
 assert(#M.items == 3)
 
+-- The same address reused for another item (a closed and reopened project) isn't written to.
+M.items[3].guid = '{someone-else}'
+check(send('k11', payload, 1000), 'k11 ok Drums · 2 notes')
+assert(#M.items == 4)
+-- Another project tab is active: a new item there, not a write into the other tab.
+M.project = 'project 2'
+check(send('l12', two, 1000), 'l12 ok Drums · 1 note')
+assert(#M.items == 5 and #M.items[4].take.notes == 2)
+
 -- Errors come back to the page without stopping the script, and change nothing.
 check(send('f6', 'easymidi 2|ppq 3360|length 10', 1000), 'f6 error This version of the editor needs a newer Easy Midi script.')
 assert(send('g7', 'easymidi 1|ppq 3360|length 0', 1000):match('^g7 error The pattern is empty'))
 check(send('h8', 'easymidi 1|ppq 3360|length 10|note 0 10 9 200 100', 1000), 'h8 error A note is out of range.')
 check(send('i9', 'easymidi 1|ppq 3360|length 10|note -5 10 9 36 100', 1000), 'i9 error A note is out of range.')
 check(send('j10', 'easymidi 1|ppq 3360|length 10|note 0 10 9 36.5 100', 1000), 'j10 error A note is out of range.')
-assert(#M.items == 3 and #M.items[3].take.notes == 2)
+assert(#M.items == 5 and #M.items[5].take.notes == 1)
 print('bridge tests passed')

@@ -3,6 +3,7 @@
 #include "mock_reaper.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 
 namespace mock {
@@ -34,6 +35,7 @@ void install() {
   CreateNewMIDIItemInProj = [](MediaTrack *t, double s, double e, const bool *qn) -> MediaItem * {
     if (!qn || !*qn) return nullptr;
     state.items.push_back(new Item{T(t), s, e});
+    state.items.back()->guid = "{item-" + std::to_string(state.items.size()) + "}";
     return reinterpret_cast<MediaItem *>(state.items.back());
   };
   GetActiveTake = [](MediaItem *i) { return reinterpret_cast<MediaItem_Take *>(i); };
@@ -68,6 +70,11 @@ void install() {
   };
   MIDI_DeleteNote = [](MediaItem_Take *t, int i) { I(t)->notes.erase(I(t)->notes.begin() + i); return true; };
   Undo_OnStateChange_Item = [](ReaProject *, const char *name, MediaItem *) { state.undo.push_back(name); };
+  EnumProjects = [](int, char *, int) { return reinterpret_cast<ReaProject *>((intptr_t)state.project); };
+  GetSetMediaItemInfo_String = [](MediaItem *i, const char *, char *v, bool) {
+    strcpy(v, reinterpret_cast<Item *>(i)->guid.c_str());
+    return true;
+  };
   GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };
   ShowConsoleMsg = [](const char *m) { state.console += m; };
   GetMainHwnd = []() -> HWND { return nullptr; };

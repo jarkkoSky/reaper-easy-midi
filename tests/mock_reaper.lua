@@ -1,6 +1,6 @@
 -- Minimal stand-in for REAPER's API, enough to run the Easy Midi bridge outside REAPER.
 -- Tempo 120 everywhere, so 1 quarter note = 0.5 s; take PPQ is 960.
-local M = {state = {}, tracks = {}, items = {}, cursor = 0, undo = {}}
+local M = {state = {}, tracks = {}, items = {}, cursor = 0, undo = {}, project = 'project 1'}
 local r = {}
 function r.GetExtState(s, k) return M.state[s .. '/' .. k] or '' end
 function r.SetExtState(s, k, v) M.state[s .. '/' .. k] = v end
@@ -16,7 +16,7 @@ function r.GetCursorPosition() return M.cursor end
 function r.TimeMap2_timeToQN(_, t) return t * 2 end
 function r.CreateNewMIDIItemInProj(track, s, e, qn)
   assert(qn, 'expected quarter-note positions')
-  local item = {track = track, startQN = s, endQN = e, take = {notes = {}}}
+  local item = {track = track, startQN = s, endQN = e, take = {notes = {}}, guid = '{item-' .. (#M.items + 1) .. '}'}
   M.items[#M.items + 1] = item
   return item
 end
@@ -36,6 +36,8 @@ function r.MIDI_CountEvts(take) return 1, #take.notes, 0, 0 end
 function r.MIDI_DeleteNote(take, i) table.remove(take.notes, i + 1) return true end
 function r.Undo_OnStateChange_Item(_, name) M.undo[#M.undo + 1] = name end
 function r.GetMediaItem_Track(item) return item.track end
+function r.EnumProjects() return M.project end
+function r.GetSetMediaItemInfo_String(item) return true, item.guid end
 reaper = r
 EASY_MIDI_TEST = true
 return M

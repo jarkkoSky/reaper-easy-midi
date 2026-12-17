@@ -27,18 +27,19 @@ test('the REAPER controls stay hidden outside REAPER', async ({ page }) => {
 });
 
 test.describe('native extension', () => {
-  const fakeExtension = (fail = false) => async ({ page }: { page: Page }) => {
-    await page.addInitScript(fail => {
+  const fakeExtension = (fail = false, delay = 0) => async ({ page }: { page: Page }) => {
+    await page.addInitScript(([fail, delay]) => {
       const w = window as unknown as Record<string, unknown> & { calls: Call[] };
       w.calls = [];
       const answer = (kind: Call['kind']) => async (payload: string) => {
         w.calls.push({ kind, payload });
+        await new Promise(r => setTimeout(r, delay as number));
         if (fail) throw 'A note is out of range.';
         return `Drums · ${payload.split('|').filter(l => l.startsWith('note ')).length} notes`;
       };
       w.easyMidiSync = answer('sync');
       w.easyMidiNewItem = answer('new');
-    }, fail);
+    }, [fail, delay] as const);
     await page.goto('/');
   };
   const calls = (page: Page) => page.evaluate(() => (window as unknown as { calls: Call[] }).calls);
@@ -76,6 +77,36 @@ test.describe('native extension', () => {
       await expect(status(page)).toHaveText(`In REAPER: Drums · ${await noteCount(page)} notes`);
       expect(await calls(page)).toEqual([{ kind: 'new', payload: await page.evaluate(() => reaperPayload()) }]);
     });
+  });
+
+  test('looking at an empty bar or changing the tempo writes nothing', async ({ page }) => {
+    await fakeExtension()({ page });
+    await expect(status(page)).toHaveText('Changes go to REAPER');
+    await page.getByRole('button', { name: 'Next bar' }).click();
+    await page.locator('#bpm').fill('120');
+    await page.locator('#bpm').press('Tab');
+    await page.getByRole('button', { name: 'Previous bar' }).click();
+    await page.waitForTimeout(400);
+    expect(await calls(page)).toEqual([]);
+  });
+
+  test('nothing is created while the song has no notes', async ({ page }) => {
+    await fakeExtension()({ page });
+    await page.getByRole('button', { name: 'Clear bar' }).click();
+    await page.waitForTimeout(400);
+    expect(await calls(page)).toEqual([]);
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('In REAPER: Drums · 1 notes');
+    expect((await calls(page)).map(c => c.kind)).toEqual(['new']);
+  });
+
+  test('New item during a slow write still makes a new item', async ({ page }) => {
+    await fakeExtension(false, 300)({ page });
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await calls(page)).length).toBe(1);
+    await page.getByRole('button', { name: 'New item' }).click();
+    await expect.poll(async () => (await calls(page)).map(c => c.kind)).toEqual(['new', 'new']);
+    await expect(status(page)).toHaveText(`In REAPER: Drums · ${await noteCount(page)} notes`);
   });
 
   test('an error from REAPER is shown', async ({ page }) => {

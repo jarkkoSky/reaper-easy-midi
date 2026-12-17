@@ -26,7 +26,7 @@ int main() {
   API(MIDI_InsertNote); API(MIDI_Sort); API(SetOnlyTrackSelected); API(ShowConsoleMsg); API(TimeMap2_timeToQN);
   API(Undo_BeginBlock2); API(Undo_EndBlock2); API(UpdateArrange); API(ValidatePtr2); API(TakeIsMIDI);
   API(GetMediaItemInfo_Value); API(MIDI_SetItemExtents); API(MIDI_CountEvts); API(MIDI_DeleteNote);
-  API(Undo_OnStateChange_Item); API(GetMediaItem_Track);
+  API(Undo_OnStateChange_Item); API(GetMediaItem_Track); API(EnumProjects); API(GetSetMediaItemInfo_String);
 
   // A resource folder with a space in its path, like "REAPER Media".
   fs::path root = fs::temp_directory_path() / "easy midi resource";

@@ -31,5 +31,7 @@
 #define REAPERAPI_WANT_TakeIsMIDI
 #define REAPERAPI_WANT_Undo_OnStateChange_Item
 #define REAPERAPI_WANT_ValidatePtr2
+#define REAPERAPI_WANT_EnumProjects
+#define REAPERAPI_WANT_GetSetMediaItemInfo_String
 #include <reaper_plugin.h>
 #include <reaper_plugin_functions.h>

@@ -51,6 +51,13 @@ int main() {
   mock::state.items[1]->deleted = true;
   CHECK(syncSong(one) == "Drums · 2 notes" && mock::state.items.size() == 3);
 
+  // The same address reused for another item (a closed and reopened project) isn't written to.
+  mock::state.items[2]->guid = "{someone-else}";
+  CHECK(syncSong(one) == "Drums · 2 notes" && mock::state.items.size() == 4);
+  // Another project tab is active: a new item there, not a write into the other tab.
+  mock::state.project = 2;
+  CHECK(syncSong(two) == "Drums · 1 note" && mock::state.items.size() == 5 && mock::state.items[3]->notes.size() == 2);
+
   CHECK(errorOf("easymidi 2|ppq 3360|length 10") == "This version of the editor needs a newer Easy Midi extension.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 0") == "The pattern is empty.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 10|note 0 10 9 36") == "A note is incomplete.");
