@@ -1,0 +1,15 @@
+# Easy Midi
+
+A browser-based MIDI step editor for composing drum and pitched parts on one timeline. Export a MIDI file to import into REAPER.
+
+## Run locally
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` and open [Easy Midi](http://127.0.0.1:8000/). No build step is required.
+
+Click a lane name to select it, choose a note value and rhythm, then press Enter to insert. Use R for a rest, the arrow keys to move and Space to loop the bar. Click a lane's MIDI number to edit its mapping.
+
+Export your work before reloading. The editor keeps the composition in memory.
+
+## Assets
+
+See the [drum kit credits](dist/kit/credits.txt), [GPL-2 license](dist/kit/COPYING.txt), [sample rendering script](dist/kit/render.py) and [Noto Music license](dist/NotoMusic-license.txt).
