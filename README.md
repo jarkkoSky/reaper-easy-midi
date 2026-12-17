@@ -1,12 +1,27 @@
 # Easy Midi
 
-A browser-based MIDI step editor for composing drum and pitched parts on one timeline. Export a MIDI file to import into REAPER.
+A MIDI step editor for composing drum and pitched parts on one timeline. It runs inside REAPER as a native extension for Windows and Linux, and every change you make goes straight into a MIDI item. The extension shows the same page that runs in a plain browser for development.
+
+## Install in REAPER
+
+The extension needs the Microsoft Edge WebView2 Runtime on Windows, which Windows 10 and 11 already include. On Linux it needs WebKitGTK, e.g. `sudo apt install libwebkit2gtk-4.1-0`, and glibc 2.35 or newer (Ubuntu 22.04, Debian 12 or later).
+
+- **With [ReaPack](https://reapack.com):** Extensions › ReaPack › Import repositories, paste `https://github.com/jarkkoSky/reaper-easy-midi/raw/main/index.xml`, install **Easy Midi (native extension)** and restart REAPER.
+- **By hand:** download `easy-midi-extension-windows-x64.zip` or `easy-midi-extension-linux-x86_64.zip` from the latest release or the Build workflow's artifacts. Unzip it into the folder that Options › Show REAPER resource path opens, then restart REAPER. It adds `UserPlugins/reaper_easymidi-*` and `Data/easy_midi/`.
+
+Run **Easy Midi: Show/hide step editor** from the Actions list, or put it on a toolbar or a shortcut. Closing the window only hides it, so your bars stay until REAPER exits. Select a track, place the edit cursor and start writing. Your first change creates a MIDI item there, and every later change rewrites that item within a moment, including undo. Each change is also a step in REAPER's own undo. The header shows where the notes went. **New item** writes the current bars into a new item at the edit cursor, and later changes go to that one. If you delete the linked item, your next change creates a new one. A reopened page always starts a new item, so it never writes over earlier work. Drums go on channel 10 and pitched notes on channel 1. With no track selected, Easy Midi adds a track. Notes follow the project's tempo map, so the editor's BPM only affects its own playback. The item belongs to the editor. Edits made to it in REAPER's MIDI editor, and REAPER undos of Easy Midi steps, are replaced by your next change in Easy Midi. Use the editor's own undo instead. The item ends with the last bar that has notes. Stepping onto an empty bar or changing the editor's tempo writes nothing.
+
+### Without the extension
+
+The page can also run in REAPER's built-in web interface, with a Lua script doing the inserting. It needs no compiled code, so it also works on macOS. In Preferences › Control/OSC/web, add a **Web browser interface** on port 8080. Then install **Easy Midi (web interface script)** from ReaPack, or unzip the output of `python3 tools/package_reaper.py` into the resource folder and load `Scripts/Easy Midi/Easy Midi.lua` as a ReaScript. Running the **Easy Midi** action opens the editor in your browser.
 
 ## Try it online
 
-The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. The online copy is for trying the editor in a browser. An https page can't talk to REAPER's local web interface, so inside REAPER the editor has to be loaded from REAPER itself.
+The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. The online copy is for trying the editor in a browser. It doesn't write to REAPER, because an https page can't reach REAPER. Use the extension inside REAPER.
 
-## Run locally
+## Develop
+
+### Run the page locally
 
 From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` and open [Easy Midi](http://127.0.0.1:8000/). No build step is required.
 
@@ -14,12 +29,13 @@ Click a lane name to select it, choose a note value and rhythm, then press Enter
 
 Export your work before reloading. The editor keeps the composition in memory.
 
-## Tests
+### Tests
 
 End-to-end tests use [Playwright](https://playwright.dev/) with TypeScript and live in `tests/`. They start the same local server automatically.
 
 ```sh
 npm install
+sudo apt install lua5.4   # for the REAPER bridge tests
 npx playwright install chromium
 npm test            # run the tests headless
 npm run test:ui     # open the Playwright UI
@@ -27,6 +43,16 @@ npm run typecheck   # type-check the specs and config
 ```
 
 GitHub Actions runs the type check and tests on every pull request.
+
+### The REAPER side
+
+`native/` is the extension in C++, built with CMake. It uses the [REAPER SDK](https://github.com/justinfrankel/reaper-sdk) and [webview](https://github.com/webview/webview), which shows the page with WebView2 on Windows and WebKitGTK on Linux. After each change the page calls `window.easyMidiSync(payload)` (or `easyMidiNewItem`), and the extension parses the payload and rewrites the linked item through the REAPER API. On Linux, install `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`, then run `cmake -S native -B build/native && cmake --build build/native`. The tests are `build/native/song_test`, and also `xvfb-run build/native/plugin_test` and `xvfb-run build/native/editor_test`, which load the built extension and the real page against a mock REAPER API. `python3 tools/package_reaper.py --extension build/native/reaper_easymidi-x86_64.so` makes the zip. The Build workflow builds and tests both platforms on every pull request. Pushing a tag such as `v0.2.0` publishes a release, and the extension entry in `index.xml` points at that release.
+
+`reaper/Easy Midi.lua` is the web interface variant. The page and the script exchange the song through REAPER's ExtState, which the web interface exposes at `/_/GET/EXTSTATE` and `/_/SET/EXTSTATE`. The REAPER controls in the header appear only inside the extension or when REAPER serves the page. Inside REAPER the page is installed as `easy_midi.html` with the drum kit beside it as `easy_midi_kit.js`.
+
+`lua tests/bridge_test.lua` checks the script against a mock REAPER API. `tests/reaper-bridge.spec.ts` (see Tests) drives the live sync against a fake extension and against a mock web interface that runs the same script, so it needs Lua 5.4 too.
+
+When you change the extension, the script or the page, bump the versions in `index.xml`, `native/CMakeLists.txt` and `reaper/Easy Midi.lua`, then tag the release, so ReaPack offers the update.
 
 ## Assets
 

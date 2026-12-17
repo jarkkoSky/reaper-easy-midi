@@ -1,0 +1,31 @@
+#pragma once
+// The pattern the Easy Midi page sends: "|"-separated lines, see reaperPayload() in dist/index.html.
+//   easymidi 1 | ppq 3360 | bpm 100 | length 13440 | meter 0 4 4 | note start length channel pitch velocity
+#include <string>
+#include <vector>
+
+namespace easymidi {
+
+struct Note {
+  double start = 0, length = 0;
+  int chan = 0, pitch = 0, vel = 0;
+};
+
+struct Song {
+  int version = 0;
+  double ppq = 0, bpm = 0, length = 0;
+  std::vector<Note> notes;
+};
+
+// Throws std::runtime_error with a message for the user.
+Song parseSong(const std::string &text);
+
+// Writes the song into the item the editor is linked to, replacing its notes and length.
+// With no linked item (or once it was deleted), creates one at the edit cursor on the first
+// selected track, or on a new "Easy Midi" track. Returns e.g. "Drums · 9 notes".
+std::string syncSong(const Song &song);
+
+// The next sync creates a new item instead of rewriting the linked one.
+void unlink();
+
+} // namespace easymidi

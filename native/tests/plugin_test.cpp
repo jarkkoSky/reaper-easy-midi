@@ -1,0 +1,87 @@
+// Loads reaper_easymidi.so the way REAPER does, with the mock API behind GetFunc,
+// and runs its action against a resource folder laid out like an install.
+#include <dlfcn.h>
+#include <gtk/gtk.h>
+
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <map>
+#include <string>
+
+#include "mock_reaper.h"
+#include "reaper_api.h"
+
+namespace fs = std::filesystem;
+static std::map<std::string, void *> registered;
+static std::map<std::string, void *> api;
+
+int main() {
+  mock::install();
+#define API(name) api[#name] = (void *)name
+  API(CountTracks); API(CreateNewMIDIItemInProj); API(GetActiveTake); API(GetCursorPosition); API(GetMainHwnd);
+  API(GetMediaTrackInfo_Value); API(GetResourcePath); API(GetSelectedTrack); API(GetSetMediaItemTakeInfo_String);
+  API(GetSetMediaTrackInfo_String); API(GetTrack); API(InsertTrackAtIndex); API(MIDI_GetPPQPosFromProjQN);
+  API(MIDI_InsertNote); API(MIDI_Sort); API(SetOnlyTrackSelected); API(ShowConsoleMsg); API(TimeMap2_timeToQN);
+  API(Undo_BeginBlock2); API(Undo_EndBlock2); API(UpdateArrange); API(ValidatePtr2); API(TakeIsMIDI);
+  API(GetMediaItemInfo_Value); API(MIDI_SetItemExtents); API(MIDI_CountEvts); API(MIDI_DeleteNote);
+  API(Undo_OnStateChange_Item); API(GetMediaItem_Track); API(EnumProjects); API(GetSetMediaItemInfo_String);
+
+  // A resource folder with a space in its path, like "REAPER Media".
+  fs::path root = fs::temp_directory_path() / "easy midi resource";
+  fs::remove_all(root);
+  mock::state.resourcePath = root.string();
+
+  void *plugin = dlopen(EASYMIDI_PLUGIN, RTLD_NOW | RTLD_LOCAL);
+  if (!plugin) { std::printf("dlopen: %s\n", dlerror()); return 1; }
+  // REAPER hands SWELL's functions to the extension first. Only LOAD_GTK matters here.
+  auto swellMain = (int (*)(void *, unsigned int, void *))dlsym(plugin, "SWELL_dllMain");
+  if (!swellMain) { std::puts("SWELL_dllMain is not exported"); return 1; }
+  swellMain(nullptr, 1 /* DLL_PROCESS_ATTACH */, (void *)+[](const char *name) -> void * {
+    if (strcmp(name, "SWELL_ExtendedAPI")) return nullptr;
+    return (void *)+[](const char *key, void *) -> void * { return strcmp(key, "LOAD_GTK") ? nullptr : (void *)"OK"; };
+  });
+  auto entry = (int (*)(void *, reaper_plugin_info_t *))dlsym(plugin, "ReaperPluginEntry");
+  reaper_plugin_info_t rec{};
+  rec.caller_version = REAPER_PLUGIN_VERSION;
+  rec.Register = [](const char *name, void *info) -> int {
+    registered[name] = info;
+    if (!strcmp(name, "custom_action")) {
+      auto *a = (custom_action_register_t *)info;
+      std::printf("action %s: %s\n", a->idStr, a->name);
+      return 40000;
+    }
+    return 1;
+  };
+  rec.GetFunc = [](const char *name) -> void * { auto i = api.find(name); return i == api.end() ? nullptr : i->second; };
+  if (entry(nullptr, &rec) != 1) { std::puts("entry point refused to load"); return 1; }
+
+  auto command = (bool (*)(KbdSectionInfo *, int, int, int, int, HWND))registered["hookcommand2"];
+  auto toggle = (int (*)(int))registered["toggleaction"];
+  if (command(nullptr, 1, 0, 0, 0, nullptr)) { std::puts("handled another command"); return 1; }
+
+  // Before the page is installed: a console message, no window.
+  command(nullptr, 40000, 0, 0, 0, nullptr);
+  std::printf("console: %s", mock::state.console.c_str());
+  if (mock::state.console.find("page is missing") == std::string::npos || toggle(40000) != 0) return 1;
+
+  // Installed layout: Data/easy_midi/index.html + kit/kit.js.
+  fs::create_directories(root / "Data/easy_midi/kit");
+  fs::copy_file(EASYMIDI_PAGE_DIR "/index.html", root / "Data/easy_midi/index.html");
+  fs::copy_file(EASYMIDI_PAGE_DIR "/kit/kit.js", root / "Data/easy_midi/kit/kit.js");
+  gtk_init(nullptr, nullptr);
+  command(nullptr, 40000, 0, 0, 0, nullptr);
+  auto end = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+  while (std::chrono::steady_clock::now() < end) g_main_context_iteration(nullptr, FALSE);
+  const int shown = toggle(40000);
+  command(nullptr, 40000, 0, 0, 0, nullptr);
+  const int hidden = toggle(40000);
+  command(nullptr, 40000, 0, 0, 0, nullptr);
+  const int again = toggle(40000);
+  std::printf("toggle state: %d, %d, %d\n", shown, hidden, again);
+  entry(nullptr, nullptr); // REAPER unloading
+  fs::remove_all(root);
+  if (shown != 1 || hidden != 0 || again != 1) { std::puts("plugin test FAILED"); return 1; }
+  std::puts("plugin test passed");
+}

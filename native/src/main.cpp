@@ -1,0 +1,77 @@
+// Easy Midi REAPER extension entry point. Registers the "Easy Midi: Show/hide step editor" action.
+#define REAPERAPI_IMPLEMENT
+#include "reaper_api.h"
+
+#include <cctype>
+#include <cstdio>
+#include <exception>
+#include <filesystem>
+#include <string>
+
+#include "editor.h"
+
+namespace {
+
+int g_command = 0;
+
+// file:// URL of the page that ReaPack or the zip installs into REAPER's resource folder.
+std::string pagePath() { return std::string(GetResourcePath()) + "/Data/easy_midi/index.html"; }
+
+std::string fileUrl(std::string path) {
+  std::string url = "file://";
+  for (char &c : path) if (c == '\\') c = '/';
+  if (!path.empty() && path[0] != '/') url += '/'; // C:/Users/... on Windows
+  for (unsigned char c : path) {
+    if (isalnum(c) || c == '/' || c == '.' || c == '_' || c == '-' || c == '~' || c == ':') url += (char)c;
+    else { char hex[4]; snprintf(hex, sizeof(hex), "%%%02X", c); url += hex; }
+  }
+  return url;
+}
+
+bool onCommand(KbdSectionInfo *, int command, int, int, int, HWND) {
+  if (command != g_command) return false;
+  const std::string path = pagePath();
+  std::error_code ignored;
+  if (!std::filesystem::exists(std::filesystem::u8path(path), ignored)) { // UTF-8 path, also on Windows
+    ShowConsoleMsg(("Easy Midi: the editor page is missing. Reinstall Easy Midi so that this file exists:\n" + path + "\n").c_str());
+    return true;
+  }
+  try {
+    easymidi::editor::toggle(fileUrl(path));
+  } catch (const std::exception &error) {
+    ShowConsoleMsg((std::string("Easy Midi could not open its window: ") + error.what() +
+#ifdef _WIN32
+                    "\nInstall the Microsoft Edge WebView2 Runtime and try again.\n"
+#else
+                    "\nInstall WebKitGTK (libwebkit2gtk-4.1) and try again.\n"
+#endif
+                    ).c_str());
+  }
+  return true;
+}
+
+int toggleState(int command) { return command == g_command ? (easymidi::editor::isVisible() ? 1 : 0) : -1; }
+
+} // namespace
+
+extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_HINSTANCE, reaper_plugin_info_t *rec) {
+  if (!rec) {
+    easymidi::editor::destroy();
+    return 0;
+  }
+  if (rec->caller_version != REAPER_PLUGIN_VERSION || REAPERAPI_LoadAPI(rec->GetFunc) != 0) return 0;
+#ifndef _WIN32
+  // REAPER's SWELL only forwards window events to GTK widgets once GTK is loaded.
+  // Without it, opening a GTK window would take over REAPER's event handling, so leave the action out.
+  if (!SWELL_ExtendedAPI || !SWELL_ExtendedAPI("LOAD_GTK", nullptr)) {
+    ShowConsoleMsg("Easy Midi: this REAPER build cannot show GTK windows, so the editor is unavailable.\n");
+    return 0;
+  }
+#endif
+  custom_action_register_t action{0, "EASYMIDI_SHOW_EDITOR", "Easy Midi: Show/hide step editor", nullptr};
+  g_command = rec->Register("custom_action", &action);
+  if (!g_command) return 0;
+  rec->Register("hookcommand2", (void *)onCommand);
+  rec->Register("toggleaction", (void *)toggleState);
+  return 1;
+}
