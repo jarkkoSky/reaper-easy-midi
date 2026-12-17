@@ -445,7 +445,8 @@ async function checkReaper(){
     served=true
     $('reaper').hidden=false
     if(ready&&!reaperLink)linkReaper('web')
-    else if(ready&&lostContact)reaperStatus(synced===syncKey()?'Changes go to REAPER':'')
+    // Back in contact: clear the warning and send what changed meanwhile.
+    else if(ready&&lostContact){reaperStatus(synced===syncKey()?'Changes go to REAPER':'');queueSync()}
     lostContact=!ready
     if(!ready){reaperLink=null;reaperStatus('Run the “Easy Midi” action in REAPER',true)}
     setTimeout(checkReaper,3000)
@@ -482,7 +483,7 @@ async function syncReaper(newItem=false){
   try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;lateIds=[]}
   catch(error){
     reaperStatus('REAPER: '+(error?.message??error),true)
-    if(error?.late){wroteOnce=true;if(mode)lateIds.push(error.id)}
+    if(error?.late){wroteOnce=true;if(mode)lateIds=[...lateIds,error.id].slice(-20)}
   }
   finally{syncing=false}
   if(syncAgain||wantNew){const again=wantNew;syncAgain=wantNew=false;syncReaper(again)}
@@ -491,17 +492,20 @@ async function reaperWrite(payload,mode){
   if(reaperLink==='native')return mode==='new'?window.easyMidiNewItem(payload):window.easyMidiSync(payload)
   const id=Date.now().toString(36),parts=payload.match(/.{1,900}/g)
   for(let i=0;i<parts.length;i++)await reaperCall('SET/EXTSTATE/EasyMidi/part'+(i+1)+'/'+encodeURIComponent(parts[i]))
-  await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length+(mode?' '+mode:'')))
-  for(let tries=0;tries<100;tries++){
-    await new Promise(done=>setTimeout(done,100))
-    const result=await reaperState('result')
-    if(result.startsWith(id+' ')){
-      const [,status,...message]=result.split(' ')
-      if(status==='ok')return message.join(' ')
-      throw Error(message.join(' '))
+  // Once the request may have reached REAPER, any failure means the script may still run it.
+  let answer
+  try{
+    await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length+(mode?' '+mode:'')))
+    for(let tries=0;tries<100&&!answer;tries++){
+      await new Promise(done=>setTimeout(done,100))
+      const result=await reaperState('result')
+      if(result.startsWith(id+' '))answer=result
     }
-  }
-  throw Object.assign(Error('no answer. Is the “Easy Midi” action running?'),{late:true,id})
+  }catch{}
+  if(!answer)throw Object.assign(Error('no answer. Is the “Easy Midi” action running?'),{late:true,id})
+  const [,status,...message]=answer.split(' ')
+  if(status==='ok')return message.join(' ')
+  throw Error(message.join(' '))
 }
 function downloadMidi(){
   const link=document.createElement('a')

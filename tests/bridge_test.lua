@@ -75,4 +75,8 @@ check(send('n14', payload, 1000, 'unless lost1,lost2'), 'n14 ok Drums · 2 notes
 assert(#M.items == 6, 'neither was handled: a new item')
 check(send('o15', two, 1000, 'unless lost3,n14'), 'o15 ok Drums · 1 note')
 assert(#M.items == 6 and #M.items[6].take.notes == 1, 'one of them was handled: same item')
+-- A request that failed made nothing, so it doesn't count as handled.
+assert(send('p16', 'easymidi 1|ppq 3360|length 10|note 0 10 9 200 100', 1000, 'new'):match('^p16 error'))
+check(send('q17', payload, 1000, 'unless p16'), 'q17 ok Drums · 2 notes')
+assert(#M.items == 7, 'p16 failed: a new item')
 print('bridge tests passed')
