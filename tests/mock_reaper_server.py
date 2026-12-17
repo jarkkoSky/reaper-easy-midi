@@ -31,7 +31,9 @@ def run_bridge():
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def reply(self, code, body, kind='text/plain'):
-        self.send_response(code); self.send_header('Content-Type', kind); self.end_headers(); self.wfile.write(body)
+        self.send_response(code); self.send_header('Content-Type', kind)
+        # Without a length, Node's fetch can trip on the body (undici "assert(!this.paused)").
+        self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         if self.path == '/items':
             with lock: return self.reply(200, json.dumps(items).encode(), 'application/json')
@@ -53,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, b'not found')
 
 try:
-    ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1])), Handler).serve_forever()
+    server = ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1])), Handler)
+    print('ready', flush=True)  # the tests wait for this line rather than polling the port
+    server.serve_forever()
 finally:
     lua.kill()

@@ -13,7 +13,7 @@ local function send(id, text, size, new)
   local parts = {}
   for i = 1, #text, size do parts[#parts + 1] = text:sub(i, i + size - 1) end
   for i, p in ipairs(parts) do M.state['EasyMidi/part' .. i] = p end
-  M.state['EasyMidi/request'] = id .. ' ' .. #parts .. (new and ' new' or '')
+  M.state['EasyMidi/request'] = id .. ' ' .. #parts .. (new == true and ' new' or new and ' ' .. new or '')
   Bridge.handle()
   return M.state['EasyMidi/result']
 end
@@ -67,4 +67,12 @@ check(send('h8', 'easymidi 1|ppq 3360|length 10|note 0 10 9 200 100', 1000), 'h8
 check(send('i9', 'easymidi 1|ppq 3360|length 10|note -5 10 9 36 100', 1000), 'i9 error A note is out of range.')
 check(send('j10', 'easymidi 1|ppq 3360|length 10|note 0 10 9 36.5 100', 1000), 'j10 error A note is out of range.')
 assert(#M.items == 5 and #M.items[5].take.notes == 1)
+
+-- A request the page gave up on: "unless" makes a new item only if that request was never handled.
+check(send('m13', payload, 1000, 'unless l12'), 'm13 ok Drums · 2 notes')
+assert(#M.items == 5 and #M.items[5].take.notes == 2, 'l12 was handled: same item')
+check(send('n14', payload, 1000, 'unless lost1,lost2'), 'n14 ok Drums · 2 notes')
+assert(#M.items == 6, 'neither was handled: a new item')
+check(send('o15', two, 1000, 'unless lost3,n14'), 'o15 ok Drums · 1 note')
+assert(#M.items == 6 and #M.items[6].take.notes == 1, 'one of them was handled: same item')
 print('bridge tests passed')

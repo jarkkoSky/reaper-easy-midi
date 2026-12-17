@@ -434,19 +434,25 @@ function reaperPayload(){
 // Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
 // happens. The first change creates the item at the edit cursor; "New item" starts another.
 let reaperLink=null,synced=null,syncing=false,syncAgain=false,wantNew=false,wroteOnce=false,syncTimer
+// Web bridge only: ids of requests that may have made a new item but got no answer in time.
+let lateIds=[],served=false,lostContact=false
 // What REAPER needs to see: the payload without the editor's own playback tempo.
 const syncKey=()=>reaperPayload().replace(/\|bpm [^|]*/,'')
 async function checkReaper(){
   if(nativeReaper())return linkReaper('native')
   try{
     const ready=await reaperState('bridge')==='ready'
+    served=true
     $('reaper').hidden=false
     if(ready&&!reaperLink)linkReaper('web')
+    else if(ready&&lostContact)reaperStatus(synced===syncKey()?'Changes go to REAPER':'')
+    lostContact=!ready
     if(!ready){reaperLink=null;reaperStatus('Run the “Easy Midi” action in REAPER',true)}
     setTimeout(checkReaper,3000)
   }catch{
-    // Never served by REAPER: hide. Lost contact after linking: say so and keep trying.
-    if(!reaperLink)return $('reaper').hidden=true
+    // Never served by REAPER: hide. Lost contact after that: say so and keep trying.
+    if(!served)return $('reaper').hidden=true
+    lostContact=true
     reaperStatus('REAPER is not answering',true)
     setTimeout(checkReaper,3000)
   }
@@ -470,21 +476,22 @@ async function syncReaper(newItem=false){
   if(!wroteOnce&&!song().notes.length){synced=key;return}
   syncing=true
   // A fresh page (or a reload) never writes over the item an earlier session linked to.
-  try{reaperStatus('In REAPER: '+await reaperWrite(payload,newItem||!wroteOnce));synced=key;wroteOnce=true}
+  // After a request that could make a new item went unanswered, the next one asks for a new
+  // item unless the script did handle it: a later request may have replaced the unread one.
+  const mode=newItem||!wroteOnce?'new':lateIds.length?'unless '+lateIds.join(','):''
+  try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;lateIds=[]}
   catch(error){
     reaperStatus('REAPER: '+(error?.message??error),true)
-    // The script may still finish the request later. It creates an item itself when it has none,
-    // so don't ask for another new one.
-    if(error?.late)wroteOnce=true
+    if(error?.late){wroteOnce=true;if(mode)lateIds.push(error.id)}
   }
   finally{syncing=false}
   if(syncAgain||wantNew){const again=wantNew;syncAgain=wantNew=false;syncReaper(again)}
 }
-async function reaperWrite(payload,newItem){
-  if(reaperLink==='native')return newItem?window.easyMidiNewItem(payload):window.easyMidiSync(payload)
+async function reaperWrite(payload,mode){
+  if(reaperLink==='native')return mode==='new'?window.easyMidiNewItem(payload):window.easyMidiSync(payload)
   const id=Date.now().toString(36),parts=payload.match(/.{1,900}/g)
   for(let i=0;i<parts.length;i++)await reaperCall('SET/EXTSTATE/EasyMidi/part'+(i+1)+'/'+encodeURIComponent(parts[i]))
-  await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length+(newItem?' new':'')))
+  await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length+(mode?' '+mode:'')))
   for(let tries=0;tries<100;tries++){
     await new Promise(done=>setTimeout(done,100))
     const result=await reaperState('result')
@@ -494,7 +501,7 @@ async function reaperWrite(payload,newItem){
       throw Error(message.join(' '))
     }
   }
-  throw Object.assign(Error('no answer. Is the “Easy Midi” action running?'),{late:true})
+  throw Object.assign(Error('no answer. Is the “Easy Midi” action running?'),{late:true,id})
 }
 function downloadMidi(){
   const link=document.createElement('a')

@@ -119,21 +119,31 @@ function Bridge.sync(song, newItem)
   return name .. ' · ' .. #song.notes .. (#song.notes == 1 and ' note' or ' notes')
 end
 
--- The page writes part1..partN, then request = "<id> <N>" (or "<id> <N> new" to start a new item).
+-- The page writes part1..partN, then request = "<id> <N>", "<id> <N> new" to start a new item,
+-- or "<id> <N> unless <id>,<id>" to start one unless we handled one of those earlier requests.
 -- We answer in result = "<id> ok|error <message>".
+local handled = {}
 function Bridge.handle()
   local r = reaper
   local request = r.GetExtState(SECTION, 'request')
   if request == '' then return end
   r.DeleteExtState(SECTION, 'request', false)
-  local id, count, new = request:match('^(%S+)%s+(%d+)%s*(%a*)$')
+  local id, count, mode, after = request:match('^(%S+)%s+(%d+)%s*(%a*)%s*(%S*)$')
   if not id then return end
+  local new = mode == 'new'
+  if mode == 'unless' then
+    new = true
+    for earlier in after:gmatch('[^,]+') do
+      if handled[earlier] then new = false end
+    end
+  end
+  handled[id] = true
   local parts = {}
   for i = 1, tonumber(count) do
     parts[i] = r.GetExtState(SECTION, 'part' .. i)
     r.DeleteExtState(SECTION, 'part' .. i, false)
   end
-  local ok, message = pcall(function() return Bridge.sync(Bridge.parse(table.concat(parts)), new == 'new') end)
+  local ok, message = pcall(function() return Bridge.sync(Bridge.parse(table.concat(parts)), new) end)
   if not ok then message = tostring(message):gsub('^.-:%d+: ', '') end
   r.SetExtState(SECTION, 'result', id .. (ok and ' ok ' or ' error ') .. message, false)
 end

@@ -123,13 +123,15 @@ test.describe('REAPER web interface', () => {
   let server: ChildProcess;
   test.beforeAll(async () => {
     port = 8731 + test.info().parallelIndex; // one server per worker, so repeats can run in parallel
-    server = spawn('python3', ['tests/mock_reaper_server.py', String(port)], { stdio: 'inherit' });
-    let exited = false;
-    server.on('exit', () => { exited = true; });
-    for (let i = 0; i < 50 && !exited; i++) {
-      try { if ((await fetch(`http://127.0.0.1:${port}/easy_midi.html`)).ok) return; } catch {}
-      await new Promise(r => setTimeout(r, 100));
-    }
+    // Wait for the server to say it listens: polling a closed port with fetch has made Node's
+    // HTTP client throw an uncaught "assert(!this.paused)" here.
+    server = spawn('python3', ['tests/mock_reaper_server.py', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const ready = await new Promise<boolean>(done => {
+      server.stdout!.on('data', (chunk: Buffer) => { if (chunk.toString().includes('ready')) done(true); });
+      server.on('exit', () => done(false));
+      setTimeout(() => done(false), 5000);
+    });
+    if (ready) return;
     throw new Error(`mock REAPER server did not start on port ${port}`);
   });
   test.afterAll(async () => {
@@ -184,5 +186,20 @@ test.describe('REAPER web interface', () => {
     // A new page session wrote a new item rather than over the last test's item.
     expect(await items()).toHaveLength(3);
     expect((await items())[2]).toHaveLength(want);
+  });
+
+  test('after a request went unanswered, the next one makes a new item only if needed', async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText(/^In REAPER: /);
+    expect(await items()).toHaveLength(4);
+    // Pretend the first request timed out and was replaced before the script read it.
+    await page.evaluate('lateIds = ["lost"]');
+    await page.keyboard.press('Backspace');
+    await expect.poll(async () => (await items()).length).toBe(5);
+    expect(await page.evaluate('lateIds.length')).toBe(0);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await items())[4].length).toBe(await noteCount(page));
+    expect(await items()).toHaveLength(5);
   });
 });
