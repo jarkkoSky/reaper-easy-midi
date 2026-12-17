@@ -586,8 +586,8 @@ function selectDynamic(d){dyn=dyn===d?0:d;warning='';draw()}
 // the selected lanes' notes at the cursor, or else the ones that end there. Pressing again when
 // they all have that level makes them normal.
 function markAtCursor(d){
-  const at=cursorTickNow(),just=lastWrite?.bar===idx&&lastWrite.end===at?lastWrite:null
-  const bits=just?just.b:mask,all=notes().filter(v=>v.b&bits)
+  const at=cursorTickNow(),just=lastWrite?.bar===idx&&lastWrite.end===at&&(lastWrite.b&mask)?lastWrite:null
+  const bits=just?just.b&mask:mask,all=notes().filter(v=>v.b&bits)
   let targets=just?all.filter(v=>v.start===just.start&&v.n===just.n):all.filter(v=>v.start===at)
   if(!targets.length)targets=all.filter(v=>v.start+v.n===at)
   if(!targets.length){warning='No note of the selected lanes is at the cursor.';return draw()}
@@ -903,7 +903,7 @@ function drawScore(m){
       // One accent mark on the notehead side, away from the stem.
       // With two voices on the staff the mark goes beyond the stem tip, so it can't read as the other voice's.
       if(b&a){
-        const y=direction!==undefined?tip+(down?10:-10):down?Math.min(high,48)-12:Math.max(low,88)+12
+        const y=direction!==undefined&&i?tip+(down?10:-10):down?Math.min(high,48)-12:Math.max(low,88)+12
         glyph+=`<path class=accent d="M7 ${y-3.5}L17 ${y}L7 ${y+3.5}" fill="none" stroke="${ink}" stroke-width="1.5"/>`
       }
     }
