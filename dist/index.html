@@ -148,7 +148,13 @@ button:hover,select:hover,summary:hover{background:#d4ede6;color:#105347}
 #lengths button{min-height:34px;padding:2px;width:36px}
 #lengths .on{background:var(--green);color:white}
 sup{top:0;right:1px}
-#rhythm{display:block;padding:7px;border:1px solid var(--line)}
+#rhythm{display:flex;gap:3px;padding:0 0 0 10px;border:0;border-left:1px solid var(--line)}
+#rhythm button{min-height:34px;width:36px;padding:2px;justify-content:center;border:1px solid var(--line)}
+#rhythm svg,#lengths svg{width:28px;height:28px}
+#rhythm .on{background:var(--green);color:white;border-color:var(--green)}
+#rhythm text{font:700 8.5px system-ui,sans-serif;fill:currentColor;stroke:none}
+#rhythm .beam{stroke-width:3;stroke-linecap:butt}
+svg .dot{fill:currentColor;stroke:none}
 #chooser{position:relative;margin-left:auto}
 #selection{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #selection:before{content:'Selected　';font-weight:400;color:var(--dim)}
@@ -215,7 +221,7 @@ select option{background:white;color:var(--ink)}
 </header>
 <main>
 <div class=tools><b>Note</b><div id=lengths></div><b id=dur></b>
-<select id=rhythm aria-label="Rhythm" onchange="rhythm=+this.value;draw();this.blur()"></select>
+<div id=rhythm role=group aria-label="Rhythm"></div>
 <button onclick="add(true)">Rest</button><button class=green onclick="add(false)">Insert ↵</button>
 <details id=chooser><summary id=selection></summary><div id=choices></div></details></div>
 <div id=meterError role=alert></div><div id=meter></div>
@@ -649,7 +655,14 @@ function seekRuler(e){
   const step=unit/divisions()
   seek(Math.round(e.offsetX/e.currentTarget.clientWidth*bar/step)*step)
 }
-function glyph(i){return '<svg viewBox="0 0 28 28"><ellipse cx="10" cy="'+(i?21:15)+'" rx="5" ry="3" transform="rotate(-18 10 '+(i?21:15)+')" fill="'+(i>1?'currentColor':'none')+'"/>'+(i?'<path d="M14.7 20V3"/>':'')+Array.from({length:Math.max(0,i-2)},(_,j)=>'<path d="M15 '+(3+4*j)+'q9 4 6 9"/>').join('')+'</svg>'}
+// Note value icon; dots are drawn beside the notehead like in printed notation.
+function glyph(i,dots=0){const y=i?21:15,x=i?18.5:18;return '<svg viewBox="0 0 28 28"><ellipse cx="10" cy="'+y+'" rx="5" ry="3" transform="rotate(-18 10 '+y+')" fill="'+(i>1?'currentColor':'none')+'"/>'+(i?'<path d="M14.7 20V3"/>':'')+Array.from({length:Math.max(0,i-2)},(_,j)=>'<path d="M15 '+(3+4*j)+'q9 4 6 9"/>').join('')+Array.from({length:dots},(_,j)=>'<circle class=dot cx="'+(x+4*j)+'" cy="'+(y+1.5)+'" r="1.6"/>').join('')+'</svg>'}
+// Rhythm icons in the style of tab editor toolbars: quarter notes with dots, or a beamed group under a tuplet number.
+function rhythmIcon(r){
+  if(r<3)return '<svg viewBox="0 0 28 28"><ellipse cx="'+(9-2*r)+'" cy="20" rx="5" ry="3" transform="rotate(-18 '+(9-2*r)+' 20)" fill="currentColor"/><path d="M'+(13.7-2*r)+' 19V4"/>'+Array.from({length:r},(_,j)=>'<circle class=dot cx="'+(17.5-2*r+4.5*j)+'" cy="21.5" r="1.7"/>').join('')+'</svg>'
+  const n=rhythms[r][3],heads=[5,14,23]
+  return '<svg viewBox="0 0 28 28"><path d="M3 7V4.5h7M18 4.5h7V7"/><text x="14" y="8.2" text-anchor="middle">'+n+'</text>'+heads.map(x=>'<ellipse cx="'+x+'" cy="23" rx="3.4" ry="2.3" transform="rotate(-18 '+x+' 23)" fill="currentColor"/><path d="M'+(x+3)+' 22.5V12"/>').join('')+'<path class=beam d="M8 12H26"/></svg>'
+}
 // Each note uses a fixed-size SVG at the same percentage offset as its grid cell.
 const spellings=new Map()
 sizes.forEach((v,i)=>rhythms.forEach(([name,key,a,b],r)=>{
@@ -821,12 +834,12 @@ function draw(){
   const grid=$('grid')
   grid.style.setProperty('--accents','linear-gradient(90deg,'+groups.map(({start,end},i)=>(i%2?'transparent':'#344c5910')+' '+start*percent+'% '+end*percent+'%').join(',')+')')
   grid.style.setProperty('--cell',w*percent+'%')
-  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<option value="'+i+'"'+(rhythm===i?' selected':'')+'>'+name+'</option>').join('')
+  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<button title="'+name+' ('+key.toUpperCase()+')" aria-label="'+name+'" aria-pressed="'+(rhythm===i)+'" class="'+(rhythm===i?'on':'')+'" onclick="selectRhythm('+i+')">'+rhythmIcon(i)+'</button>').join('')
   $('filter').textContent=allLanes?'Active only':'Show all'
   $('title').textContent='Bar '+String(idx+1).padStart(2,'0')
   updateClock(u)
   $('dur').textContent=lengthLabel(w)
-  $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i)+(rhythm?'<sup>'+['','•','••','3','5','7'][rhythm]+'</sup>':'')+'</button>').join('')
+  $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i,rhythm<3?rhythm:0)+(rhythm>=3?'<sup>'+rhythms[rhythm][3]+'</sup>':'')+'</button>').join('')
   const played=notes().reduce((b,v)=>b|v.b,0n),visible=played|mask
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
   $('selection').textContent=which(mask).map(i=>lanes[i].name).join(', ')||'Choose lanes'

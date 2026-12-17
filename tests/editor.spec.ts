@@ -158,3 +158,30 @@ test('exports a valid MIDI file', async ({ page }) => {
   // The starter hi-hat (lane 4, MIDI 42) as a full note-on on the drum channel.
   expect(bytes.indexOf(Buffer.from([0x99, 42, 100]))).toBeGreaterThan(0);
 });
+
+test('rhythm icon buttons switch between straight, dotted and tuplets', async ({ page }) => {
+  const rhythm = page.getByRole('group', { name: 'Rhythm' });
+  const straight = rhythm.getByRole('button', { name: 'Straight' });
+  const dotted = rhythm.getByRole('button', { name: 'Dotted', exact: true });
+  const triplet = rhythm.getByRole('button', { name: 'Triplet' });
+  await expect(rhythm.getByRole('button')).toHaveCount(6);
+  await expect(straight).toHaveAttribute('aria-pressed', 'true');
+
+  // Default note value is an eighth (1680 ticks); dotted makes it 2520.
+  await page.getByRole('button', { name: 'Clear bar' }).click();
+  await dotted.click();
+  await expect(dotted).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lengths .on circle.dot')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  expect((await barNotes(page))[0].n).toBe(2520);
+
+  // Triplet eighth is 1120 ticks, and the duration buttons show the tuplet number.
+  await triplet.click();
+  await expect(page.locator('#lengths .on sup')).toHaveText('3');
+  await page.keyboard.press('Enter');
+  expect((await barNotes(page))[1].n).toBe(1120);
+
+  // Clicking the active rhythm returns to straight, like its shortcut.
+  await triplet.click();
+  await expect(straight).toHaveAttribute('aria-pressed', 'true');
+});
