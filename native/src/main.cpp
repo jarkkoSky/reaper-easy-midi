@@ -14,6 +14,8 @@
 namespace {
 
 int g_command = 0;
+int (*g_register)(const char *, void *) = nullptr;
+void onTimer() { easymidi::transport::onTimer(); }
 
 // file:// URL of the page that ReaPack or the zip installs into REAPER's resource folder.
 std::string pagePath() { return std::string(GetResourcePath()) + "/Data/easy_midi/index.html"; }
@@ -57,6 +59,8 @@ int toggleState(int command) { return command == g_command ? (easymidi::editor::
 
 extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_HINSTANCE, reaper_plugin_info_t *rec) {
   if (!rec) {
+    if (g_register) g_register("-timer", (void *)onTimer);
+    easymidi::transport::restoreNow();
     easymidi::editor::destroy();
     return 0;
   }
@@ -74,6 +78,7 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (!g_command) return 0;
   rec->Register("hookcommand2", (void *)onCommand);
   rec->Register("toggleaction", (void *)toggleState);
-  rec->Register("timer", (void *)+[] { easymidi::transport::onTimer(); });
+  g_register = rec->Register;
+  rec->Register("timer", (void *)onTimer);
   return 1;
 }

@@ -521,7 +521,12 @@ async function pollTransport(){
   if(following||typeof window.easyMidiTransport!=='function')return
   following=true
   for(;;){
-    try{followReaper(await window.easyMidiTransport(...meters.map(m=>barLength(m)/beat)))}catch{}
+    const asked=JSON.stringify(meters)
+    try{
+      const next=await window.easyMidiTransport(...meters.map(m=>barLength(m)/beat))
+      // Bars that moved meanwhile (undo, a new bar) were looked up at the wrong places: ask again.
+      if(JSON.stringify(meters)===asked)followReaper(next)
+    }catch{}
     await new Promise(done=>setTimeout(done,50))
   }
 }
@@ -536,15 +541,20 @@ function followReaper(next){
   }
   follow=next
   let redraw=first
-  // REAPER's time signature at each bar, unless the bar's notes don't fit in it.
+  // Following REAPER isn't an edit: before anything was written, it doesn't create an item.
+  const untouched=!wroteOnce&&synced===syncKey()
+  // REAPER's time signature at each bar, unless the bar's notes don't fit in it. Once a bar
+  // changes, the bars after it start elsewhere, so they wait for the next answer.
   const clashes=[]
-  next.meters.forEach(([num,den],j)=>{
-    const m=meters[j]
-    if(!m||m[0]===num&&m[1]===den)return
-    if(!(num>=1&&num<=32&&[1,2,4,8,16,32].includes(den)))return clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, which Easy Midi can’t show.')
-    if(barEvents(j).some(v=>v.start+v.n>num*4*beat/den))return clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but its notes run past that. Shorten them to fit.')
+  for(let j=0;j<next.meters.length&&j<meters.length;j++){
+    const [num,den]=next.meters[j],m=meters[j]
+    if(m[0]===num&&m[1]===den)continue
+    if(!(num>=1&&num<=32&&[1,2,4,8,16,32].includes(den))){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, which Easy Midi can’t show.');continue}
+    if(barEvents(j).some(v=>v.start+v.n>num*4*beat/den)){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but its notes run past that. Shorten them to fit.');continue}
     meters[j]=[num,den];redraw=true
-  })
+    break
+  }
+  if(untouched)synced=syncKey()
   follow.clash=clashes.join(' ')
   if(follow.clash!==(was?.clash??''))redraw=true
   const bpm=String(Math.round(next.bpm*100)/100)
@@ -555,6 +565,8 @@ function followReaper(next){
   if(next.pos!=null&&next.pos>=0){
     const t=next.pos*beat
     for(j=0;j<meters.length&&at+barLength(meters[j])<=t;j++)at+=barLength(meters[j])
+    // A looped bar's last moment can round to its end: stay in the bar instead of flicking on.
+    if(j>0&&j===followBar+1&&t-at<1)at-=barLength(meters[--j])
     if(j>=meters.length)j=-1
   }
   if(next.state&1&&j>=0&&j!==followBar&&j!==idx&&!drag){idx=j;cursorTick=null;warning='';redraw=true}
@@ -922,9 +934,9 @@ function alignTracks(){
 if(typeof window!=='undefined')window.addEventListener('resize',alignTracks)
 let panel=0
 function updateClock(t,j=idx){
-  const n=t/(compound?unit*3:unit)
+  const [num,den]=meters[j]??[numerator,denominator],u=beat*4/den,n=t/(den>=8&&num>=6&&num%3===0?u*3:u)
   $('clock').textContent=(j+1)+'.'+(1+Math.floor(n))+'.'+String(Math.floor(n%1*100)).padStart(2,'0')+'　'+(t/beat*60/tempo()).toFixed(3)+' s'
-  $('status').textContent=timer||follow?.state&1?'[Playing]':t===bar?'End of bar':'[Stopped]'
+  $('status').textContent=timer||follow?.state&1?'[Playing]':j===idx&&t===bar?'End of bar':'[Stopped]'
 }
 function audible(i){return !lanes[i].mute&&(!lanes.some(v=>v.solo)||lanes[i].solo)}
 function mix(i,key){

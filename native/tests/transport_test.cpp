@@ -19,16 +19,16 @@ int main() {
   s.timeSigs = {{0, 4, 4}, {8, 3, 4}, {11, 7, 8}};
   CHECK(anchorQN() == 4);
   std::string json = transport::state({4, 4, 3, 3.5});
-  CHECK(json == "{\"state\":0,\"pos\":null,\"bpm\":120.000000,\"meters\":[[4,4],[3,4],[7,8],[7,8]]}");
-  CHECK(transport::state({}) == "{\"state\":0,\"pos\":null,\"bpm\":120.000000,\"meters\":[]}");
+  CHECK(json == "{\"state\":0,\"pos\":null,\"bpm\":120,\"meters\":[[4,4],[3,4],[7,8],[7,8]]}");
+  CHECK(transport::state({}) == "{\"state\":0,\"pos\":null,\"bpm\":120,\"meters\":[]}");
 
   // Playing: the position is in quarter notes from the editor's bar 1.
   s.playState = 1;
   s.playPosition = 3.25; // quarter note 6.5
-  CHECK(transport::state({4}).find("\"pos\":2.500000,") != std::string::npos);
+  CHECK(transport::state({4}).find("\"pos\":2.5,") != std::string::npos);
   // Paused counts too; stopped doesn't.
   s.playState = 2;
-  CHECK(transport::state({4}).find("\"pos\":2.500000,") != std::string::npos);
+  CHECK(transport::state({4}).find("\"pos\":2.5,") != std::string::npos);
 
   // Play while REAPER plays: stop.
   s.playState = 1;
@@ -67,7 +67,38 @@ int main() {
   transport::onTimer();
   CHECK(s.repeat == 0 && s.cursor == 30);
 
+  // Pausing Easy Midi's loop keeps it; Play while paused starts the bar again, not where it paused.
+  s.loopStart = 1; s.loopEnd = 3; s.repeat = 0;
+  CHECK(transport::toggleLoop(0, 4) == "playing");
+  s.playState = 2;
+  s.playPosition = 3.9;
+  transport::onTimer();
+  CHECK(s.repeat == 1 && s.loopStart == 3);
+  CHECK(transport::toggleLoop(0, 4) == "playing" && s.stops == 2 && s.playPosition == 3);
+  transport::onTimer();
+  s.playState = 0;
+  transport::onTimer();
+  CHECK(s.repeat == 0 && s.loopStart == 1 && s.cursor == 30);
+
+  // A loop still active in another project tab is put back there before one starts in this
+  // tab, and the cursor held for that tab doesn't move bar 1 here. (The mock has one transport.)
+  s.items[0]->deleted = true; // unlinked: bar 1 at the edit cursor
+  s.cursor = 10; s.loopStart = 1; s.loopEnd = 3; s.repeat = 0;
+  CHECK(transport::toggleLoop(4, 4) == "playing" && s.loopStart == 12 && s.cursor == 12);
+  transport::onTimer();
+  s.project = 2;
+  CHECK(anchorQN() == 24); // tab 2's own edit cursor, not tab 1's held one
+  s.playState = 0;
+  CHECK(transport::toggleLoop(0, 4) == "playing");
+  // Tab 1 was put back (cursor 10 s), then the loop starts at the bar from there.
+  CHECK(s.loopStart == 10 && s.loopEnd == 12 && s.repeat == 1 && s.cursor == 10);
+  transport::onTimer();
+  s.playState = 0;
+  transport::onTimer();
+  CHECK(s.loopStart == 1 && s.loopEnd == 3 && s.repeat == 0 && s.cursor == 10);
+  s.project = 1;
+
   // Nonsense lengths don't start anything.
-  CHECK(transport::toggleLoop(0, 0) == "stopped" && s.plays == 2);
+  CHECK(transport::toggleLoop(0, 0) == "stopped" && s.plays == 6);
   std::puts("transport tests passed");
 }

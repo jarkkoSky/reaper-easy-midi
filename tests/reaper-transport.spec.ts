@@ -13,19 +13,21 @@ type Fake = {
   state: number; pos: number | null; bpm: number;
   sigs: [number, number, number][]; // [quarter note, num, den], sorted, the first at 0
   plays: number[][];
+  writes: number;
 };
 
 const fake = (page: Page) => ({
   set: (values: Partial<Fake>) => page.evaluate(v => Object.assign((window as unknown as { reaper: Fake }).reaper, v), values),
   plays: () => page.evaluate(() => (window as unknown as { reaper: Fake }).reaper.plays),
+  writes: () => page.evaluate(() => (window as unknown as { reaper: Fake }).reaper.writes),
 });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown> & { reaper: Fake };
-    w.reaper = { state: 0, pos: null, bpm: 120, sigs: [[0, 4, 4]], plays: [] };
-    w.easyMidiSync = async () => 'Drums · 1 notes';
-    w.easyMidiNewItem = async () => 'Drums · 1 notes';
+    // A test can set REAPER's time signatures for the next load in sessionStorage.fakeSigs.
+    w.reaper = { state: 0, pos: null, bpm: 120, sigs: JSON.parse(sessionStorage.fakeSigs ?? '[[0,4,4]]'), plays: [], writes: 0 };
+    w.easyMidiSync = w.easyMidiNewItem = async () => { w.reaper.writes++; return 'Drums · 1 notes'; };
     w.easyMidiTransport = async (...lengths: number[]) => {
       const r = w.reaper, meters: [number, number][] = [];
       let qn = 0;
@@ -101,4 +103,54 @@ test('Play loops the current bar in REAPER, not with the built-in sounds', async
   await page.keyboard.press(' ');
   await expect.poll(() => fake(page).plays()).toEqual([[4, 3], [4, 3]]);
   await expect(page.locator('#play')).toHaveText('▶');
+});
+
+test('opening the editor in a project that isn\'t in 4/4 writes nothing to REAPER', async ({ page }) => {
+  await page.evaluate(() => { sessionStorage.fakeSigs = '[[0,3,4]]'; });
+  await page.reload();
+  await expect(page.locator('#top')).toHaveValue('3');
+  await page.waitForTimeout(500);
+  expect(await fake(page).writes()).toBe(0);
+  // A real change still goes (on bar 2: the starter bar fills 3/4).
+  await page.getByRole('button', { name: 'Next bar' }).click();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => fake(page).writes()).toBe(1);
+  // Once written, REAPER changing the time signature rewrites the item to the new length.
+  await fake(page).set({ sigs: [[0, 2, 4], [2, 4, 4]] }); // bar 1 can't shrink, bar 2 can grow
+  await expect.poll(() => fake(page).writes()).toBe(2);
+  await expect(page.locator('#meterError')).toContainText('Bar 1 is 2/4 in REAPER');
+});
+
+test('bars after a changed one wait for REAPER\'s next answer, so each gets the meter at its own start', async ({ page }) => {
+  // Editor: three bars of 3/4. REAPER: 4/4, 3/4 from quarter note 4, 6/8 from quarter note 7.
+  await fake(page).set({ sigs: [[0, 3, 4]] });
+  await page.evaluate(() => { change(1); change(1); change(-2); });
+  await expect.poll(() => page.evaluate(() => meters)).toEqual([[3, 4], [3, 4], [3, 4]]);
+  await fake(page).set({ sigs: [[0, 4, 4], [4, 3, 4], [7, 6, 8]] });
+  await expect.poll(() => page.evaluate(() => meters)).toEqual([[4, 4], [3, 4], [6, 8]]);
+});
+
+test('the clock counts the playing bar\'s own beats while you look at another bar', async ({ page }) => {
+  // Bar 1 in 4/4, bar 2 in 6/8 (two dotted-quarter beats); REAPER plays bar 2 at 1.5 quarter notes in.
+  await fake(page).set({ sigs: [[0, 4, 4], [4, 6, 8]] });
+  await page.evaluate(() => change(1));
+  await expect(page.locator('#bottom')).toHaveValue('8');
+  await page.getByRole('button', { name: 'Previous bar' }).click();
+  await fake(page).set({ state: 1, pos: 5.5 });
+  await expect(page.locator('#title')).toHaveText('Bar 02');
+  await page.getByRole('button', { name: 'Previous bar' }).click();
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  await expect(page.locator('#clock')).toContainText('2.2.00');
+});
+
+test('a looped bar\'s end rounding up doesn\'t flick the view to the next bar', async ({ page }) => {
+  await page.evaluate(() => { change(1); change(-1); });
+  await fake(page).set({ state: 1, pos: 2 });
+  await expect(page.locator('#play')).toHaveText('■');
+  await fake(page).set({ pos: 4 }); // the loop's last moment, rounded to bar 2's start
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  await fake(page).set({ pos: 4.01 }); // really in bar 2
+  await expect(page.locator('#title')).toHaveText('Bar 02');
 });

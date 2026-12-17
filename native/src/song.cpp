@@ -49,8 +49,11 @@ MediaItem *g_item = nullptr;
 ReaProject *g_project = nullptr;
 std::string g_guid;
 double g_heldCursor = -1;
+ReaProject *g_heldProject = nullptr;
 
-double cursorTime() { return g_heldCursor >= 0 ? g_heldCursor : GetCursorPosition(); }
+double cursorTime() {
+  return g_heldCursor >= 0 && EnumProjects(-1, nullptr, 0) == g_heldProject ? g_heldCursor : GetCursorPosition();
+}
 
 std::string guidOf(MediaItem *item) {
   char guid[64] = "";
@@ -133,6 +136,9 @@ double anchorQN() {
   return TimeMap2_timeToQN(nullptr, cursorTime());
 }
 
-void holdCursor(double time) { g_heldCursor = time; }
+void holdCursor(double time) {
+  g_heldCursor = time;
+  g_heldProject = EnumProjects(-1, nullptr, 0);
+}
 
 } // namespace easymidi

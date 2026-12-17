@@ -1,7 +1,7 @@
 #include "transport.h"
 
+#include <charconv>
 #include <cmath>
-#include <cstdio>
 
 #include "reaper_api.h"
 #include "song.h"
@@ -19,10 +19,11 @@ struct Saved {
 
 ReaProject *current() { return EnumProjects(-1, nullptr, 0); }
 
+// Independent of the process locale, which may use decimal commas.
 std::string number(double v) {
-  char text[32];
-  std::snprintf(text, sizeof(text), "%.6f", std::isfinite(v) ? v : 0.0);
-  return text;
+  char text[64];
+  auto [end, error] = std::to_chars(text, text + sizeof(text), std::isfinite(v) ? std::round(v * 1e6) / 1e6 : 0.0);
+  return error == std::errc() ? std::string(text, end) : "0";
 }
 
 void restore() {
@@ -61,11 +62,16 @@ std::string state(const std::vector<double> &barLengthsQN) {
 
 std::string toggleLoop(double startQN, double lengthQN) {
   ReaProject *project = current();
-  if (GetPlayStateEx(project) & 1) {
+  const int playState = GetPlayStateEx(project);
+  if (playState & 1) {
     OnStopButtonEx(project);
     return "stopped";
   }
   if (!(lengthQN > 0) || !std::isfinite(startQN) || !std::isfinite(lengthQN)) return "stopped";
+  // Paused: stop first, or Play would resume where it paused instead of at the bar.
+  if (playState & 2) OnStopButtonEx(project);
+  // A loop still going in another project tab is put back there before this one starts.
+  if (g_saved.active && g_saved.project != project) restore();
   const double anchor = anchorQN();
   if (!g_saved.active) {
     Saved s;
@@ -93,10 +99,14 @@ void onTimer() {
   if (!g_saved.active) return;
   ReaProject *project = g_saved.project;
   const bool valid = ValidatePtr2(nullptr, project, "ReaProject*");
-  const bool playing = valid && (GetPlayStateEx(project) & 1);
+  const bool playing = valid && (GetPlayStateEx(project) & 3); // paused still loops on resume
   if (playing) g_saved.sawPlaying = true;
   // Give playback a moment to start before taking "not playing" as stopped.
   else if (!valid || g_saved.sawPlaying || ++g_saved.waited > 60) restore();
+}
+
+void restoreNow() {
+  if (g_saved.active) restore();
 }
 
 } // namespace easymidi::transport

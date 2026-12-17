@@ -11,12 +11,15 @@ namespace easymidi::transport {
 // start of each bar, the bars laid end to end with the given lengths in quarter notes.
 std::string state(const std::vector<double> &barLengthsQN);
 
-// Stops REAPER if it is playing. Otherwise loops startQN..startQN+lengthQN (from bar 1) in REAPER:
+// Stops REAPER if it is playing. Otherwise (also when paused) loops startQN..startQN+lengthQN (from bar 1) in REAPER:
 // sets the loop points, turns repeat on and starts playback there. Returns "playing" or "stopped".
 std::string toggleLoop(double startQN, double lengthQN);
 
 // Called from REAPER's timer: once a loop started by toggleLoop() stops, by any means, puts the
 // loop points, time selection, repeat and edit cursor back as they were.
 void onTimer();
+
+// Puts back what a loop started by toggleLoop() changed, now (when the extension unloads).
+void restoreNow();
 
 } // namespace easymidi::transport

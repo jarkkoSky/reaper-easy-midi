@@ -32,8 +32,8 @@ void unlink();
 // with none, the edit cursor (where the first sync will create one).
 double anchorQN();
 
-// Keeps anchorQN() and new items at this time (seconds) while Easy Midi has moved the edit
-// cursor to loop a bar. A negative time releases it.
+// Keeps anchorQN() and new items at this time (seconds) in the current project while Easy Midi
+// has moved its edit cursor to loop a bar. A negative time releases it.
 void holdCursor(double time);
 
 } // namespace easymidi

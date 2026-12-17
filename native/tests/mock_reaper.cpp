@@ -54,7 +54,7 @@ void install() {
   UpdateArrange = []() {};
   GetResourcePath = []() { return state.resourcePath.c_str(); };
   ValidatePtr2 = [](ReaProject *, void *p, const char *type) {
-    if (!strcmp(type, "ReaProject*")) return p == reinterpret_cast<void *>((intptr_t)state.project);
+    if (!strcmp(type, "ReaProject*")) return p == reinterpret_cast<void *>(1) || p == reinterpret_cast<void *>(2); // two open tabs
     for (auto *i : state.items) if (i == p && !i->deleted) return true;
     return false;
   };

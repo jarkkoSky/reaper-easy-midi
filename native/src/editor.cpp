@@ -1,6 +1,8 @@
 #include "editor.h"
 
 #include <algorithm>
+#include <charconv>
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 #include <stdexcept>
@@ -45,15 +47,20 @@ void bindFunction(const char *name, bool newItem) {
       newItem ? g_view : nullptr);
 }
 
-// The numbers of a call's JSON argument list, e.g. "[4,3.5,4]".
+// The numbers of a call's JSON argument list, e.g. "[4,3.5,4]". Anything else (null) is NaN,
+// so the arguments keep their places. Independent of the process locale.
 std::vector<double> numbers(const std::string &request) {
   std::vector<double> found;
-  for (const char *p = request.c_str(); *p;) {
-    char *end = nullptr;
-    const double v = std::strtod(p, &end);
-    if (end == p) { p++; continue; }
+  const char *p = request.c_str(), *end = p + request.size();
+  if (p < end && *p == '[') p++;
+  while (p < end && *p != ']') {
+    while (p < end && *p == ' ') p++;
+    double v = NAN;
+    auto result = std::from_chars(p, end, v);
+    if (result.ec != std::errc()) v = NAN;
     found.push_back(v);
-    p = end;
+    while (p < end && *p != ',' && *p != ']') p++;
+    if (p < end && *p == ',') p++;
   }
   return found;
 }
