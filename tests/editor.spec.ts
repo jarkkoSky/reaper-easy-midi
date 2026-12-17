@@ -439,3 +439,88 @@ test.describe('a new editor', () => {
     await expect(tracks(page)).toHaveCount(9);
   });
 });
+
+test.describe('chords from a note', () => {
+  const laneNames = (page: Page) => page.locator('.laneName span').allTextContents();
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Keyboard' }).click(); // C5 B4 A4 G4 F4 E4 D4 C4
+    // Select only C4 (lane 8) and write an eighth note at the start.
+    await page.keyboard.press('8');
+    await page.keyboard.press('1');
+    await page.keyboard.press('Enter');
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [7] }]);
+  });
+
+  test('Chord > Minor adds the chord notes and a lane for the missing pitch', async ({ page }) => {
+    await track(page, 7).locator('.note:not(.ghost)').click({ button: 'right' });
+    const menu = page.getByRole('menu', { name: 'Note' });
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainText('Root C4');
+    await menu.getByRole('menuitem', { name: 'Chord' }).hover();
+    const chords = page.getByRole('menu', { name: 'Chord' });
+    await chords.getByRole('menuitem', { name: 'Minor C D♯ G', exact: true }).click();
+    await expect(menu).toBeHidden();
+
+    expect(await laneNames(page)).toEqual(['C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D♯4', 'D4', 'C4']);
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [3, 6, 8] }]);
+
+    // One undo takes back the notes and the new lane.
+    await page.keyboard.press('Backspace');
+    expect(await laneNames(page)).toEqual(['C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']);
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [7] }]);
+  });
+
+  test('chord notes keep the root note\'s accent', async ({ page }) => {
+    await track(page, 7).locator('.note:not(.ghost)').click({ modifiers: ['Shift'] });
+    await track(page, 7).locator('.note:not(.ghost)').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Chord' }).click();
+    await page.getByRole('menuitem', { name: 'Major 7 C E G B' }).click();
+    // C E G B are all lanes already.
+    expect(await laneNames(page)).toHaveLength(8);
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [1, 3, 5, 7] }]);
+    await expect(page.locator('.note.acc')).toHaveCount(4);
+  });
+
+  test('works from the keyboard; a blocked chord note is left out', async ({ page }) => {
+    // A quarter-note G4 at the start overlaps the eighth-note chord.
+    await page.getByTitle('Quarter', { exact: true }).click();
+    await track(page, 3).click({ position: { x: 5, y: 10 } });
+    await track(page, 7).locator('.note:not(.ghost)').click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Chord' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('menuitem', { name: 'Major C E G', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu', { name: 'Chord' })).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter'); // Major
+    expect(await barNotes(page)).toEqual([
+      { start: 0, n: 1680, lanes: [5, 7] },
+      { start: 0, n: 3360, lanes: [3] },
+    ]);
+    await expect(page.locator('#guide')).toHaveText('Left out G4: another note is in the way.');
+  });
+
+  test('Escape and clicking elsewhere close the menu without changes', async ({ page }) => {
+    const note = track(page, 7).locator('.note:not(.ghost)');
+    await note.click({ button: 'right' });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
+    await note.click({ button: 'right' });
+    await page.locator('.brand').click();
+    await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
+    // A click on the grid only closes the menu: it writes no note.
+    await note.click({ button: 'right' });
+    await track(page, 2).click({ position: { x: 5, y: 10 } });
+    await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [7] }]);
+  });
+
+  test('drum notes have no chord menu', async ({ page }) => {
+    await loadStarter(page);
+    const note = page.locator('.note:not(.ghost)').first();
+    await note.click({ button: 'right' });
+    await expect(page.getByRole('menu', { name: 'Note' })).toBeHidden();
+  });
+});
