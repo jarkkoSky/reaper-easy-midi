@@ -59,7 +59,7 @@ summary::-webkit-details-marker{display:none}
 footer{padding:0 4px 20px;gap:20px;flex-wrap:wrap}
 .scroll{overflow:auto;padding-top:15px}
 .grid{display:grid;grid-template-columns:163px minmax(0,1fr);margin:0 3%;align-items:center}
-.grid>.lane,.grid>.clef,.grid>.ticks:not(.ruler),.resizeLabel{position:sticky;left:0;z-index:3;background:var(--paper)}
+.grid>.lane,.grid>.clef,.grid>.ticks:not(.ruler){position:sticky;left:0;z-index:3;background:var(--paper)}
 .ticks{position:relative;display:flex;align-items:center;height:32px}
 .ticks span{flex:1;font-size:12px;color:#817e72;padding-left:3px}
 .ticks .beat{font-weight:bold;font-size:14px;color:var(--ink)}
@@ -71,9 +71,6 @@ footer{padding:0 4px 20px;gap:20px;flex-wrap:wrap}
 .tuplet{position:absolute;top:11px;text-align:center;border:1px solid #9a998c;border-bottom:0;height:6px;transform:scaleX(.95)}
 .tuplet b{position:relative;top:-11px;color:var(--green);background:var(--paper);padding:0 4px;font:italic bold 14px serif}
 .beam{position:absolute;height:3.5px;background:#302f29;pointer-events:none}
-.resizeLabel{font-size:12px;color:var(--dim)}
-.stepLengths{display:flex}
-.stepLengths button{flex:none;padding:3px 0;color:var(--dim);font-size:11px}
 .laneHead{grid-column:1/-1;margin:20px 0 11px;border-top:1px solid var(--line);padding-top:12px;gap:6px}
 .laneHead button{padding:7px 10px;color:var(--green);font-size:13px}
 .laneHead .plus{border:1px solid #c9d8cd}
@@ -183,8 +180,6 @@ svg .dot{fill:currentColor;stroke:none}
 .list button{width:100%;justify-content:start}
 .list input{accent-color:var(--green)}
 .clef small{left:18px;font-size:14px;font-weight:bold}
-.resizeLabel{padding-left:18px}
-.stepLengths button{border-radius:0}
 #guide{padding:4px 16px;font-size:12px}
 .transport{margin-top:0;min-height:54px;justify-content:center;gap:13px;padding-block:7px;position:sticky;bottom:0;z-index:4}
 #play{background:#99e5b7;color:#243037;width:36px;height:36px}
@@ -196,8 +191,8 @@ select option{background:white;color:var(--ink)}
 .transport button[aria-label$=bar]{font-size:19px;padding:4px 8px}
 @media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
 .grid{grid-template-columns:var(--tracks) var(--gutter,0px);margin-right:2px}.pointer{max-width:100%;margin-left:0;left:min(var(--pos),calc(100% - 6px))}
-.grid>:is(.ruler,.staff,.stepLengths){grid-column:2}
-.grid>:is(.lane,.clef,.resizeLabel,.ticks:not(.ruler)){grid-column:1}
+.grid>:is(.ruler,.staff){grid-column:2}
+.grid>:is(.lane,.clef,.ticks:not(.ruler)){grid-column:1}
 
 .actions button:first-of-type{background:transparent}
 .actions button:nth-child(2){background:#526064}
@@ -235,7 +230,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. To change an existing step, choose a duration and rhythm, then click its length beneath the staff. Later steps move with it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note. In a single sequence, click a length below the staff to resize a step.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="kit/TimGM6mb.sf2" download>Soundfont</a> · <a style="color:var(--green)" href="kit/render.py" download>Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="kit/TimGM6mb.sf2" download>Soundfont</a> · <a style="color:var(--green)" href="kit/render.py" download>Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>
@@ -424,22 +419,6 @@ function undo(){
 function clearBar(){save();bars[idx]=[];layers[idx]=[];cursorTick=0;draw()}
 function change(x){stopLoop();cursorTick=null;idx=Math.max(0,idx+x);bars[idx]??=[];meters[idx]??=[...meters[idx-1]];warning='';draw()}
 function duration(i){l=Math.max(0,Math.min(5,i));warning='';draw()}
-function resizeStep(index){
-  const step=steps()[index],next=size()
-  if(!step||step[0]===next)return
-  if(used()-step[0]+next>bar){
-    warning='That length would exceed this bar.'
-  }else if(timedSteps(steps()).some(e=>{
-    const start=e.start+(e.index>index?next-step[0]:0)
-    return intersectsLayer(start,e.index===index?next:e.n,e.b)
-  })){
-    warning='That change would overlap another hit on this row.'
-  }else{
-    save()
-    step[0]=next
-  }
-  draw()
-}
 function lengthLabel(n){
   const {i,r}=spellings.get(n)
   return '1/'+(32/sizes[i])+['','.','..','T','Q','H'][r]
@@ -817,7 +796,6 @@ function draw(){
     const margin='margin-top:'+Math.max(3,37-Math.min(...rows))+'px;margin-bottom:'+Math.max(3,Math.max(...rows)-95)+'px'
     html+=`<div class=clef style="${margin}" id=clef${k}></div><div class=staff style="${margin}" id=staff${k} role=img onclick="edit(event,null,${k})" onpointermove="preview(event,null,${k})" onpointerleave="this.lastElementChild.hidden=true"></div>`
   }
-  if(!hits().length&&steps().length)html+='<div class=resizeLabel>Note lengths</div><div class=stepLengths>'+steps().map(([n,b],j)=>`<button style="width:${n*percent}%" title="Change step ${j+1} to ${lengthLabel(w)}" onclick="resizeStep(${j})">${lengthLabel(n)}</button>`).join('')+'</div>'
   const staffMarkup=html
   html=head+'<div id=tracks>'
   if(!lanes.length)html+='<p style="grid-column:1/-1">Add a lane to start writing.</p>'
