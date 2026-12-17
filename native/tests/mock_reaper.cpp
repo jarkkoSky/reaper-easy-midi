@@ -78,6 +78,5 @@ void install() {
   GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };
   ShowConsoleMsg = [](const char *m) { state.console += m; };
   GetMainHwnd = []() -> HWND { return nullptr; };
-  AddExtensionsMainMenu = []() { state.extensionsMenu = true; return true; };
 }
 } // namespace mock

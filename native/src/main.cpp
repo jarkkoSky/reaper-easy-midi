@@ -96,6 +96,9 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (!g_command) return 0;
   rec->Register("hookcommand2", (void *)onCommand);
   rec->Register("toggleaction", (void *)toggleState);
-  if (AddExtensionsMainMenu && AddExtensionsMainMenu()) rec->Register("hookcustommenu", (void *)menuHook);
+  // Optional, so that a REAPER without it still loads the action. Another extension may already
+  // have added the Extensions menu, so its answer doesn't matter: the hook adds our item either way.
+  rec->Register("hookcustommenu", (void *)menuHook);
+  if (auto addExtensionsMenu = (bool (*)())rec->GetFunc("AddExtensionsMainMenu")) addExtensionsMenu();
   return 1;
 }
