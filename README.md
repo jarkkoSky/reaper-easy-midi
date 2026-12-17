@@ -15,6 +15,10 @@ Run **Easy Midi: Show/hide step editor** from the Actions list, or put it on a t
 
 The page can also run in REAPER's built-in web interface, with a Lua script doing the inserting. It needs no compiled code, so it also works on macOS. In Preferences › Control/OSC/web, add a **Web browser interface** on port 8080. Then install **Easy Midi (web interface script)** from ReaPack, or unzip the output of `python3 tools/package_reaper.py` into the resource folder and load `Scripts/Easy Midi/Easy Midi.lua` as a ReaScript. Running the **Easy Midi** action opens the editor in your browser.
 
+## Try it online
+
+The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. The online copy is for trying the editor in a browser. Send to REAPER doesn't appear there, because an https page can't reach REAPER. Use the extension inside REAPER.
+
 ## Develop
 
 ### Run the page locally
