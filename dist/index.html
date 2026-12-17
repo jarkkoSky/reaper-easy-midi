@@ -91,6 +91,12 @@ i.swatch{display:inline-block;width:8px;height:8px;flex:none;border-radius:50%;b
 .track{position:relative;background:repeating-linear-gradient(90deg,#f1eee5 0 calc(var(--cell) - 2px),transparent calc(var(--cell) - 2px) var(--cell));height:39px}
 .track:before{content:'';position:absolute;inset:0;background:var(--accents);pointer-events:none}
 .note{position:absolute;height:100%;border:1px solid var(--paper);border-radius:5px;background:var(--c);color:white}
+.note:not(.ghost){cursor:grab;touch-action:none}
+.note.dragging{pointer-events:none!important;cursor:grabbing;z-index:3;box-shadow:0 2px 8px #0005}
+.note .grip{position:absolute;right:-1px;top:0;bottom:0;width:7px;cursor:ew-resize;border-radius:0 3px 3px 0}
+.note:hover .grip{background:#ffffff60}
+body.dragging,body.dragging *{cursor:grabbing!important}
+body.resizing,body.resizing *{cursor:ew-resize!important}
 .note .value{display:block;font:10px monospace;text-align:center;position:absolute;top:50%;width:100%;transform:translateY(-50%)}
 .ghost{background:color-mix(in srgb,var(--c) 12%,transparent);border:1px dashed var(--c)}
 .cursor,.needle{position:absolute;inset-block:0;pointer-events:none;border-left:2px solid var(--green)}
@@ -234,7 +240,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. To change an existing step, choose a duration and rhythm, then click its length beneath the staff. Later steps move with it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note. In a single sequence, click a length below the staff to resize a step.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats. Share with ChatGPT copies all bars and settings so you can paste them into a chat.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. To change an existing step, choose a duration and rhythm, then click its length beneath the staff. Later steps move with it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note. In a single sequence, click a length below the staff to resize a step.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats. Share with ChatGPT copies all bars and settings so you can paste them into a chat.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 <div id=confirmation role=status></div>
 <dialog id=manualCopy aria-labelledby=copyTitle>
 <h2 id=copyTitle>Share with ChatGPT</h2>
@@ -577,9 +583,11 @@ function add(rest,gap=0,bits=mask,at=cursorTickNow()+gap){
   draw()
 }
 function targetNote(e,i,kind){
-  const p=Math.max(0,Math.min(bar-1,Math.floor(e.offsetX/e.currentTarget.clientWidth*bar)))
+  // Measure from the row itself: the pointer may be over a note block inside it.
+  const box=e.currentTarget.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
+  const p=Math.max(0,Math.min(bar-1,Math.floor(x/box.width*bar)))
   if(i==null){
-    const distance=j=>Math.abs(e.offsetY-staffY(lanes[j]))-(mask&flag(j)?0.2:0)
+    const distance=j=>Math.abs(y-staffY(lanes[j]))-(mask&flag(j)?0.2:0)
     i=which(bitsFor(v=>v.kind===kind)).reduce((best,j)=>distance(j)<distance(best)?j:best)
   }
   const bit=flag(i)
@@ -593,7 +601,7 @@ function targetNote(e,i,kind){
 function preview(e,i,kind){
   const note=targetNote(e,i,kind)
   const block=e.currentTarget.querySelector('.preview')
-  block.hidden=note.start+note.n>bar
+  block.hidden=note.start+note.n>bar||!!drag||!!e.target.closest?.('.grip')
   block.style.left=note.start*percent+'%'
   block.style.width=note.n*percent+'%'
   block.className='preview '+(note.existing?'erase':'')
@@ -611,6 +619,79 @@ function edit(e,i,kind){
   if(existing.index!=null)steps()[existing.index][1]&=~bit
   else existing.b&=~bit
   finishEdit(start,resume)
+}
+// Drag a note block to move it in time or to another lane; drag its right edge to change its length.
+let drag=null,swallowClick=false
+function grabNote(e,i,start,n){
+  if(e.button)return
+  const el=e.currentTarget,track=el.parentElement
+  drag={el,i,start,n,lane:i,to:start,len:n,x:e.clientX,y:e.clientY,moved:false,
+    resize:!!e.target.closest('.grip'),scale:bar/track.clientWidth}
+  addEventListener('pointermove',dragNote)
+  addEventListener('pointerup',dropNote)
+  addEventListener('pointercancel',cancelDrag)
+}
+function lengthsNear(start){
+  return [...spellings].filter(([n,{r}])=>(r<3||r===rhythm)&&start+n<=bar).map(([n])=>n)
+}
+function dragNote(e){
+  const d=drag,dx=e.clientX-d.x
+  if(!d.moved){
+    if(Math.hypot(dx,e.clientY-d.y)<4)return
+    d.moved=true
+    d.el.classList.add('dragging')
+    document.body.classList.add(d.resize?'resizing':'dragging')
+    document.querySelectorAll('.preview').forEach(v=>v.hidden=true)
+  }
+  const ticks=dx*d.scale
+  if(d.resize){
+    const want=Math.max(1,d.n+ticks)
+    d.len=lengthsNear(d.start).reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a,d.n)
+  }else{
+    const step=unit/divisions()
+    d.to=Math.max(0,Math.min(bar-d.n,d.start+Math.round(ticks/step)*step))
+    const track=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.track[data-lane]')
+    if(track){d.lane=+track.dataset.lane;if(d.el.parentElement!==track)track.append(d.el)}
+  }
+  d.el.style.left=d.to*percent+'%'
+  d.el.style.width=d.len*percent+'%'
+  const value=d.el.querySelector('.value')
+  if(value)value.textContent=lengthLabel(d.len).slice(2)
+}
+function endDrag(){
+  removeEventListener('pointermove',dragNote)
+  removeEventListener('pointerup',dropNote)
+  removeEventListener('pointercancel',cancelDrag)
+  document.body.classList.remove('dragging','resizing')
+  const d=drag
+  drag=null
+  return d
+}
+function cancelDrag(){endDrag();draw()}
+function dropNote(){
+  const d=endDrag()
+  if(!d.moved)return // a plain click removes the note through the row's click handler
+  swallowClick=true
+  setTimeout(()=>swallowClick=false)
+  moveNote(d.i,d.start,d.lane,d.to,d.len)
+}
+addEventListener('click',e=>{if(swallowClick){swallowClick=false;e.stopPropagation();e.preventDefault()}},true)
+function moveNote(i,start,lane,to,n){
+  const bit=flag(i),target=flag(lane)
+  const all=notes(),source=all.find(v=>v.b&bit&&v.start===start)
+  if(!source||lane===i&&to===start&&n===source.n)return draw()
+  if(to+n>bar)warning='That note would run past the end of the bar.'
+  else if(all.some(v=>(v.b&target)&&!(v===source&&lane===i)&&v.start<to+n&&v.start+v.n>to))
+    warning='Another note on that row is in the way.'
+  else{
+    save()
+    if(source.index!=null)steps()[source.index][1]&=~bit
+    else source.b&=~bit
+    placeHit(to,n,target)
+    layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
+    sound(lane,Math.min(.5,n/beat*60/tempo()))
+  }
+  draw()
 }
 function seekRuler(e){
   const step=unit/divisions()
@@ -817,11 +898,12 @@ function draw(){
   lanes.forEach(({name,p,kind},i)=>{
     if(!allLanes&&visible&&!(visible&flag(i)))return
     const active=!!(mask&flag(i)),c='style="--c:'+laneColor(i)+'"'
-    html+=`<div class=lane ${c}><button title="${esc(name)} · ${pitchName(p)} · Channel ${kind?1:10}" class="laneName ${active?'active':''}" aria-pressed="${active}" onclick="pick(${i})"><kbd>${i<8?i+1:''}</kbd><i class=swatch></i><span>${esc(name)}</span></button><button class=mapping aria-label="Edit ${esc(name)}, MIDI ${p}" title="Edit lane · MIDI ${p} · ${pitchName(p)}" onclick="openLane(${i})">${p}⌄</button>${['mute','solo'].map(key=>`<button title="${key} ${esc(name)}" class="${key}" aria-pressed="${!!lanes[i][key]}" onclick="mix(${i},'${key}')">${key[0].toUpperCase()}</button>`).join('')}</div><div ${c} class="track ${audible(i)?'':'silent'}" onpointermove="preview(event,${i})" onpointerleave="this.querySelector('.preview').hidden=true" onclick="edit(event,${i})"><i class=preview hidden></i>`
+    html+=`<div class=lane ${c}><button title="${esc(name)} · ${pitchName(p)} · Channel ${kind?1:10}" class="laneName ${active?'active':''}" aria-pressed="${active}" onclick="pick(${i})"><kbd>${i<8?i+1:''}</kbd><i class=swatch></i><span>${esc(name)}</span></button><button class=mapping aria-label="Edit ${esc(name)}, MIDI ${p}" title="Edit lane · MIDI ${p} · ${pitchName(p)}" onclick="openLane(${i})">${p}⌄</button>${['mute','solo'].map(key=>`<button title="${key} ${esc(name)}" class="${key}" aria-pressed="${!!lanes[i][key]}" onclick="mix(${i},'${key}')">${key[0].toUpperCase()}</button>`).join('')}</div><div ${c} class="track ${audible(i)?'':'silent'}" data-lane=${i} onpointermove="preview(event,${i})" onpointerleave="this.querySelector('.preview').hidden=true" onclick="edit(event,${i})"><i class=preview hidden></i>`
     for(const {n,b,start,ghost} of sequence){
       if(!(b&flag(i))||start+n>bar||ghost&&actual.some(v=>v.b&flag(i)&&v.start<start+n&&v.start+v.n>start))continue
       const text=!ghost&&hits().length?'<span class=value>'+lengthLabel(n).slice(2)+'</span>':''
-      html+=`<div class="note ${ghost?'ghost':''}" style="pointer-events:none;left:${start*percent}%;width:${n*percent}%">${text}</div>`
+      html+=ghost?`<div class="note ghost" style="pointer-events:none;left:${start*percent}%;width:${n*percent}%"></div>`
+        :`<div class=note title="Drag to move, drag the right edge to change length, click to remove" onpointerdown="grabNote(event,${i},${start},${n})" style="left:${start*percent}%;width:${n*percent}%">${text}<b class=grip></b></div>`
     }
     html+='<div class=cursor style="left:'+u*percent+'%"></div><div class=needle></div></div>'
   })
