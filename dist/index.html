@@ -148,8 +148,7 @@ sup{top:0;right:1px}
 svg .dot{fill:currentColor;stroke:none}
 .scroll{padding:0;background:var(--paper)}
 .grid,#tracks{grid-template-columns:var(--tracks);margin:0}
-#tracks{display:grid;grid-column:1/-1;grid-auto-rows:minmax(var(--minrow),var(--row));align-content:start;overflow-y:auto;contain:size;min-height:calc(3 * var(--minrow))}
-#tracks{align-self:stretch}
+#tracks{display:grid;grid-column:1/-1;grid-auto-rows:minmax(var(--minrow),var(--row));align-content:start;overflow-y:auto;height:0;min-height:100%}
 #tracks:has(.presets){grid-auto-rows:auto}
 .grid>.ticks:not(.ruler){padding:0 9px;background:#d7dedf;border-right:1px solid var(--line)}
 .ticks button{font-size:12px;padding:4px 10px}
@@ -231,7 +230,7 @@ header{flex:none}
 main{flex:1 0 auto}
 main>*{flex:none}
 main>.scroll{flex:1 0 auto;display:flex;flex-direction:column;overflow:auto hidden}
-.grid{flex:1;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+.grid{flex:1;grid-template-rows:auto minmax(calc(3 * var(--minrow)),1fr);align-content:stretch}
 .list{height:min(190px,25dvh)}
 html,#tracks,.list,dialog{scrollbar-width:none}
 html::-webkit-scrollbar,#tracks::-webkit-scrollbar,.list::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
