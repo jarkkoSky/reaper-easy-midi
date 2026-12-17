@@ -4,7 +4,7 @@ A browser-based MIDI step editor for composing drum and pitched parts on one tim
 
 ## Try it online
 
-The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. Send to REAPER doesn't work from the online copy, because an https page can't reach REAPER's local web interface.
+The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. The online copy is for trying the editor in a browser. An https page can't talk to REAPER's local web interface, so inside REAPER the editor has to be loaded from REAPER itself.
 
 ## Run locally
 
