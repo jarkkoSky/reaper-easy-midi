@@ -558,6 +558,9 @@ function followReaper(next){
     $('bpm').readOnly=true
     $('bpm').title='REAPER’s tempo where the item starts'
     $('play').title='Loop current bar in REAPER (Space)'
+    // REAPER plays the loop, so the volume only reaches the previews while you write.
+    $('mute').title='Mute the editor’s previews (V)'
+    $('volume').title='Volume of the editor’s previews. REAPER plays at its own level.'
   }
   follow=next
   let redraw=first
