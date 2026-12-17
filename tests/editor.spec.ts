@@ -251,6 +251,50 @@ declare function song(): { notes: { at: number; p: number; vel: number }[] };
 const velocities = (page: Page) =>
   page.evaluate(() => song().notes.map(v => ({ at: v.at, p: v.p, vel: v.vel })));
 
+test.describe('layout', () => {
+  // Elements that would show a vertical scroll bar: they overflow vertically and don't hide the bar.
+  // (Headless Chromium never draws scroll bars, so their width can't be measured.)
+  const verticalBars = (page: Page) =>
+    page.evaluate(() => {
+      const out: string[] = [];
+      const root = document.documentElement;
+      const shows = (e: Element) => getComputedStyle(e).scrollbarWidth !== 'none';
+      if (root.scrollHeight > innerHeight && shows(root)) out.push('page');
+      for (const e of document.querySelectorAll<HTMLElement>('body *')) {
+        const style = getComputedStyle(e);
+        if (/auto|scroll/.test(style.overflowY) && e.scrollHeight > e.clientHeight + 1 && shows(e)) out.push(e.id || e.className);
+      }
+      return out;
+    });
+
+  for (const [width, height, panel] of [[1280, 800, 'Notation'], [1000, 500, 'Event list'], [800, 400, 'Velocity']] as const) {
+    test(`no vertical scroll bars at ${width}x${height} with ${panel}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.getByRole('button', { name: panel }).click();
+      await page.getByRole('button', { name: '＋ Add lane' }).click();
+      await page.locator('#apply').click(); // a 17th lane: more than fit at the smaller sizes
+      await expect(tracks(page)).toHaveCount(17);
+      expect(await verticalBars(page)).toEqual([]);
+      // The last lane can still be reached (with the wheel; the bar is only hidden).
+      await track(page, 16).scrollIntoViewIfNeeded();
+      await expect(track(page, 16)).toBeInViewport();
+      // The transport stays in the window.
+      const transport = await page.locator('.transport').boundingBox();
+      expect(transport!.y + transport!.height).toBeLessThanOrEqual(height + 1);
+    });
+  }
+
+  test('the lanes fill the room above the panel', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    const box = (q: string) => page.locator(q).first().boundingBox();
+    const [lanes, dock, row] = [await box('#tracks'), await box('.dock'), await box('.track')];
+    expect(Math.abs(lanes!.y + lanes!.height - dock!.y)).toBeLessThan(1);
+    expect(row!.height).toBeGreaterThan(36); // 16 lanes share the room, so rows grow
+    // The page fits the window: no page scrolling.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1000);
+  });
+});
+
 test.describe('velocity and accents', () => {
   test.beforeEach(async ({ page }) => {
     await page.getByRole('button', { name: 'Clear bar' }).click();

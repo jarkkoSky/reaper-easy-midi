@@ -118,7 +118,7 @@ dialog a{color:var(--green)}
 #impact{overflow-wrap:anywhere}
 .laneHead{position:sticky;left:0;width:min(100%,90vw)}
 @media(max-width:600px){.laneHead{max-width:85vw}.lane .laneName{font-size:11px}.actions{gap:0}.summary button{padding:6px}.signature select{width:29px}}
-:root{--ink:#243035;--green:#116e62;--sage:#d6eae2;--line:#c3ccce;--dim:#516167;--paper:#fafbfa;--row:clamp(32px,4.6dvh,42px);--tracks:236px minmax(0,1fr)}
+:root{--ink:#243035;--green:#116e62;--sage:#d6eae2;--line:#c3ccce;--dim:#516167;--paper:#fafbfa;--row:42px;--minrow:26px;--tracks:236px minmax(0,1fr)}
 body{background:#e2e6e7;font-size:13px}
 header,main{width:100%;margin:0}
 main{display:flex;flex-direction:column;align-items:stretch;gap:0;min-height:0}
@@ -148,7 +148,8 @@ sup{top:0;right:1px}
 svg .dot{fill:currentColor;stroke:none}
 .scroll{padding:0;background:var(--paper)}
 .grid,#tracks{grid-template-columns:var(--tracks);margin:0}
-#tracks{display:grid;grid-column:1/-1;max-height:calc(8 * var(--row));overflow-y:auto;scrollbar-width:thin}
+#tracks{display:grid;grid-column:1/-1;grid-auto-rows:minmax(var(--minrow),var(--row));align-content:start;overflow-y:auto;height:0;min-height:100%}
+#tracks:has(.presets){grid-auto-rows:auto}
 .grid>.ticks:not(.ruler){padding:0 9px;background:#d7dedf;border-right:1px solid var(--line)}
 .ticks button{font-size:12px;padding:4px 10px}
 .ticks small{font-weight:bold;font-size:11px}
@@ -156,7 +157,7 @@ svg .dot{fill:currentColor;stroke:none}
 .ticks span{color:#aab8bc;border-left:1px solid #626d70;font-size:11px}
 .ticks .beat{color:white;font:13px monospace}
 .pointer{top:-5px;color:#ff6257;z-index:2}
-.lane,.track{height:var(--row);border-bottom:1px solid #cbd2d4}
+.lane,.track{height:auto;border-bottom:1px solid #cbd2d4}
 .lane{background:#dce1e2;border-left:5px solid var(--c);border-right:1px solid #b1bdbf;gap:4px}
 .lane:has(.active){background:var(--sage)}
 .lane .laneName{font-size:13px;background:transparent;height:100%;gap:10px}
@@ -217,7 +218,7 @@ select option{background:white;color:var(--ink)}
 #dynamics text{font:700 11px system-ui,sans-serif;fill:currentColor;stroke:none}
 .note.acc{filter:brightness(.82) saturate(1.25);box-shadow:inset 0 4px #0008}
 .note.acc:after{content:'>';position:absolute;right:9px;top:50%;transform:translateY(-50%);font:bold 12px monospace}
-.note.soft{opacity:.5;top:9px;height:calc(100% - 18px)}
+.note.soft{opacity:.5;top:22%;height:56%}
 .note.soft:before{display:none}
 .menu{position:fixed;z-index:20;display:flex;flex-direction:column;min-width:190px;padding:5px;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #2a281f2e}
 .menu[hidden]{display:none}
@@ -228,6 +229,17 @@ select option{background:white;color:var(--ink)}
 .silent .note.soft{opacity:.15}
 .levels p{margin:2px 0 0;color:var(--dim);font-size:12px}
 .list .levels{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+/* The editor fills the window and shows no vertical scroll bars. The lanes share the room left
+   over (rows shrink to --minrow); more lanes than fit, or a window too short, still scroll with the wheel. */
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{flex:none}
+main{flex:1 0 auto}
+main>*{flex:none}
+main>.scroll{flex:1 0 auto;display:flex;flex-direction:column;overflow:auto hidden}
+.grid{flex:1;grid-template-rows:auto minmax(calc(3 * var(--minrow)),1fr);align-content:stretch}
+.list{height:min(190px,25dvh)}
+html,#tracks,.list,dialog{scrollbar-width:none}
+html::-webkit-scrollbar,#tracks::-webkit-scrollbar,.list::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
 </style>
 <!-- Noto Music outlines, see NotoMusic-license.txt -->
 <svg style="position:absolute;width:0;height:0"><defs><path id="music0" transform="translate(-391.5 -445.0)" d="M50 488V512H733V488H573V378H210V488Z"/><path id="music1" transform="translate(-391.5 -311.0)" d="M50 244V268H210V378H573V268H733V244Z"/><path id="music2" transform="translate(-179.0 -500.5)" d="M147 878 307 683Q257 624 230.0 581.0Q203 538 203 494Q203 457 227.0 416.5Q251 376 303 314L287 292Q243 320 205 320Q177 320 163.0 301.5Q149 283 149 257Q149 225 162.5 196.5Q176 168 199 142L186 123Q117 173 84.0 214.0Q51 255 51 303Q51 346 78.0 366.0Q105 386 143 386Q173 386 221 363V365L67 570Q168 659 168 736Q168 797 104 878Z"/><path id="music3" transform="translate(-181.0 -499.5)" d="M155 269 251 609Q230 590 203.5 582.0Q177 574 151 574Q108 574 79.0 597.0Q50 620 50 663Q50 691 70.0 710.5Q90 730 121 730Q150 730 168.5 711.5Q187 693 187 662Q187 640 177 623Q177 617 189 617Q244 617 294 703H312L191 269Z"/><path id="music4" transform="translate(-215.0 -499.5)" d="M155 147 251 487Q230 468 203.5 460.0Q177 452 151 452Q108 452 79.0 475.0Q50 498 50 541Q50 569 69.5 588.5Q89 608 121 608Q150 608 168.5 589.5Q187 571 187 540Q187 518 177 501Q177 495 189 495Q230 495 267 541L319 731Q298 712 271.5 704.0Q245 696 219 696Q176 696 147.0 719.0Q118 742 118 785Q118 813 138.0 832.5Q158 852 189 852Q219 852 237.0 833.0Q255 814 255 784Q255 774 252.0 763.5Q249 753 245 745Q245 739 257 739Q312 739 362 825H380L191 147Z"/><path id="music5" transform="translate(-250.5 -475.5)" d="M155 -4 251 336Q230 317 203.5 309.0Q177 301 151 301Q108 301 79.0 324.0Q50 347 50 390Q50 417 70.0 437.0Q90 457 121 457Q150 457 168.5 438.5Q187 420 187 389Q187 367 177 350Q177 344 189 344Q230 344 267 390L319 580Q298 561 271.5 553.0Q245 545 219 545Q176 545 147.0 568.0Q118 591 118 634Q118 663 138.0 682.0Q158 701 189 701Q219 701 237.0 682.0Q255 663 255 633Q255 623 252.0 612.5Q249 602 245 594Q245 588 257 588Q298 588 334 633L390 834Q369 815 342.5 807.0Q316 799 290 799Q247 799 218.0 822.0Q189 845 189 888Q189 917 209.0 936.0Q229 955 260 955Q290 955 308.0 936.0Q326 917 326 887Q326 877 323.0 866.5Q320 856 316 848Q316 842 328 842Q382 842 433 928H451L191 -4Z"/><path id="music6" transform="translate(-355.5 -468.0)" d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z"/></defs></svg>
