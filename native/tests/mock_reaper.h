@@ -18,6 +18,7 @@ struct State {
   std::vector<std::vector<int>> timeSigs{{0, 4, 4}};
   int playState = 0, repeat = 0, plays = 0, stops = 0;
   double playPosition = 0, loopStart = 0, loopEnd = 0, selStart = 0, selEnd = 0;
+  bool extensionsMenu = false; // AddExtensionsMainMenu was called
 };
 extern State state;
 void install(); // points the REAPER API function pointers at the mock

@@ -3,7 +3,7 @@
   <category name="Extensions">
     <reapack name="reaper_easymidi.ext" type="extension" desc="Easy Midi: step editor (native extension)">
       <metadata>
-        <description><![CDATA[Adds the action "Easy Midi: Show/hide step editor". It opens the Easy Midi step editor in its own window, and every change you make goes straight into a MIDI item in the project. Windows needs the Microsoft Edge WebView2 Runtime. Linux needs WebKitGTK (libwebkit2gtk-4.1).]]></description>
+        <description><![CDATA[Adds Extensions › Easy Midi to the menu bar, and the action "Easy Midi: Show/hide step editor". It opens the Easy Midi step editor in its own window, and every change you make goes straight into a MIDI item in the project. Windows needs the Microsoft Edge WebView2 Runtime. Linux needs WebKitGTK (libwebkit2gtk-4.1).]]></description>
         <link rel="website">https://github.com/jarkkoSky/reaper-easy-midi</link>
       </metadata>
       <version name="0.2.0" author="jarkkoSky" time="2026-12-17T11:43:13Z">

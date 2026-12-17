@@ -1,9 +1,11 @@
-// Easy Midi REAPER extension entry point. Registers the "Easy Midi: Show/hide step editor" action.
+// Easy Midi REAPER extension entry point. Registers the "Easy Midi: Show/hide step editor" action
+// and an "Easy Midi" item for it in the Extensions menu.
 #define REAPERAPI_IMPLEMENT
 #include "reaper_api.h"
 
 #include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <string>
@@ -55,6 +57,27 @@ bool onCommand(KbdSectionInfo *, int command, int, int, int, HWND) {
 
 int toggleState(int command) { return command == g_command ? (easymidi::editor::isVisible() ? 1 : 0) : -1; }
 
+// Puts "Easy Midi" in REAPER's Extensions menu, so the editor opens without the action list.
+// Added once, when REAPER first builds the menu; REAPER then shows its check mark from toggleState.
+void menuHook(const char *menuId, HMENU menu, int flag) {
+  if (flag != 0 || !menu || !menuId || strcmp(menuId, "Main extensions") != 0) return;
+#ifdef _WIN32
+  MENUITEMINFOA item{}; // the narrow version, whether or not UNICODE is defined
+#else
+  MENUITEMINFO item{};
+#endif
+  item.cbSize = sizeof(item);
+  item.fMask = MIIM_TYPE | MIIM_ID;
+  item.fType = MFT_STRING;
+  item.wID = g_command;
+  item.dwTypeData = (char *)"Easy Midi";
+#ifdef _WIN32
+  InsertMenuItemA(menu, GetMenuItemCount(menu), TRUE, &item);
+#else
+  InsertMenuItem(menu, GetMenuItemCount(menu), TRUE, &item);
+#endif
+}
+
 } // namespace
 
 extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_HINSTANCE, reaper_plugin_info_t *rec) {
@@ -80,5 +103,9 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   rec->Register("toggleaction", (void *)toggleState);
   g_register = rec->Register;
   rec->Register("timer", (void *)onTimer);
+  // Optional, so that a REAPER without it still loads the action. Another extension may already
+  // have added the Extensions menu, so its answer doesn't matter: the hook adds our item either way.
+  rec->Register("hookcustommenu", (void *)menuHook);
+  if (auto addExtensionsMenu = (bool (*)())rec->GetFunc("AddExtensionsMainMenu")) addExtensionsMenu();
   return 1;
 }
