@@ -210,6 +210,8 @@ select option{background:white;color:var(--ink)}
 .note.acc:after{content:'>';position:absolute;right:9px;top:50%;transform:translateY(-50%);font:bold 12px monospace}
 .note.soft{opacity:.5;top:9px;height:calc(100% - 18px)}
 .note.soft:before{display:none}
+.silent .note.soft{opacity:.15}
+.levels p{margin:2px 0 0;color:var(--dim);font-size:12px}
 .list .levels{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
 </style>
 <!-- Noto Music outlines, see NotoMusic-license.txt -->
@@ -245,7 +247,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Accents show a › in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -528,11 +530,13 @@ function used(){return steps().reduce((s,a)=>s+a[0],0)}
 function save(){
   stopLoop()
   historyList.push(structuredClone([bars,idx,meters,layers,cursorTick,lanes,mask,dynamics]))
+  lastWrite=null
   warning=''
 }
 function undo(){
   stopLoop()
   if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics]=historyList.pop()
+  lastWrite=null
   warning='';draw()
 }
 function clearBar(){save();bars[idx]=[];layers[idx]=[];cursorTick=0;draw()}
@@ -563,7 +567,7 @@ function timedSteps(seq){
 function notes(){return [...timedSteps(steps()),...hits()].filter(v=>v.b)}
 // Per-note dynamics. Beside its lane mask b, each step ([n,b,a,g]) or layered hit ({start,n,b,a,g})
 // keeps an accent mask a and a ghost mask g. Level 1 is an accent, -1 a ghost note, 0 normal.
-let dyn=0,dynamics={accent:127,ghost:45}
+let dyn=0,dynamics={accent:127,ghost:45},lastWrite=null
 const levelNames={1:'Accent','-1':'Ghost'}
 function levelOf(e,bit){return (e.a??0n)&bit?1:(e.g??0n)&bit?-1:0}
 // e is an event from notes() or timedSteps() of the current bar, or a layered hit itself.
@@ -578,18 +582,21 @@ function velocity(i,d=0){
   return d>0?Math.max(base,dynamics.accent):d<0?Math.min(base,dynamics.ghost):base
 }
 function selectDynamic(d){dyn=dyn===d?0:d;warning='';draw()}
-// Shift+A / Shift+G: the selected lanes' notes at the cursor, or else the ones that end there
-// (what Enter just wrote). Pressing again when they all have that level makes them normal.
+// Shift+A / Shift+G: the notes just written, while the cursor still sits at their end; otherwise
+// the selected lanes' notes at the cursor, or else the ones that end there. Pressing again when
+// they all have that level makes them normal.
 function markAtCursor(d){
-  const at=cursorTickNow(),all=notes().filter(v=>v.b&mask)
-  let targets=all.filter(v=>v.start===at)
+  const at=cursorTickNow(),just=lastWrite?.bar===idx&&lastWrite.end===at?lastWrite:null
+  const bits=just?just.b:mask,all=notes().filter(v=>v.b&bits)
+  let targets=just?all.filter(v=>v.start===just.start&&v.n===just.n):all.filter(v=>v.start===at)
   if(!targets.length)targets=all.filter(v=>v.start+v.n===at)
   if(!targets.length){warning='No note of the selected lanes is at the cursor.';return draw()}
-  const next=targets.every(v=>which(v.b&mask).every(i=>levelOf(v,flag(i))===d))?0:d
+  const next=targets.every(v=>which(v.b&bits).every(i=>levelOf(v,flag(i))===d))?0:d
   const resume=timer?loopPosition():null
   save()
-  for(const v of targets)setLevel(v,v.b&mask,next)
-  if(resume==null)for(const v of targets)for(const i of which(v.b&mask))sound(i,Math.min(.5,v.n/beat*60/tempo()),undefined,next)
+  lastWrite=just
+  for(const v of targets)setLevel(v,v.b&bits,next)
+  if(resume==null)for(const v of targets)for(const i of which(v.b&bits))sound(i,Math.min(.5,v.n/beat*60/tempo()),undefined,next)
   draw()
   if(resume!=null)toggle(resume)
 }
@@ -624,6 +631,7 @@ function add(rest,gap=0,bits=mask,at=cursorTickNow()+gap){
     }else if(!hits().some(v=>v.start===at&&v.n===n)){
       (layerBank()[idx]??=[]).push({start:at,n,b:0n,rest:true})
     }
+    if(b)lastWrite={bar:idx,start:at,n,b,end}
     if(b&&resume==null)chord(b,n/beat*60/tempo(),undefined,{a:dyn>0?b:0n,g:dyn<0?b:0n})
     finishEdit(end,resume)
     return
@@ -893,8 +901,9 @@ function drawScore(m){
         glyph+=dot(shift?30:21,y%10===8?y-5:y)
       }
       // One accent mark on the notehead side, away from the stem.
+      // With two voices on the staff the mark goes beyond the stem tip, so it can't read as the other voice's.
       if(b&a){
-        const y=down?Math.min(high,48)-12:Math.max(low,88)+12
+        const y=direction!==undefined?tip+(down?10:-10):down?Math.min(high,48)-12:Math.max(low,88)+12
         glyph+=`<path class=accent d="M7 ${y-3.5}L17 ${y}L7 ${y+3.5}" fill="none" stroke="${ink}" stroke-width="1.5"/>`
       }
     }
@@ -992,7 +1001,7 @@ function draw(){
   })
   html+='</div><div class=dock>'+['Notation','Velocity','Event list'].map((name,i)=>`<button class="${panel===i?'chosen':''}" onclick="panel=${i};draw()">${name}</button>`).join('')+'</div>'
   if(panel===0)html+=staffMarkup
-  if(panel===1)html+='<div class=list><div class=levels>'+[['accent','Accents'],['ghost','Ghost notes']].map(([key,name])=>`<label>${name}<input type=range min=1 max=127 aria-label="${name} velocity" value="${dynamics[key]}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();dynamics.${key}=+this.value;draw()"><output>${dynamics[key]}</output></label>`).join('')+'</div>'+lanes.map((v,i)=>`<label>${esc(v.name)}<input type=range min=1 max=127 value="${v.velocity??100}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();lanes[${i}].velocity=+this.value;draw()"><output>${v.velocity??100}</output></label>`).join('')+'</div>'
+  if(panel===1)html+='<div class=list><div class=levels>'+[['accent','Accents'],['ghost','Ghost notes']].map(([key,name])=>`<label>${name}<input type=range min=1 max=127 aria-label="${name} velocity" value="${dynamics[key]}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();dynamics.${key}=+this.value;draw()"><output>${dynamics[key]}</output></label>`).join('')+'<p>Accents are never softer, and ghost notes never louder, than a lane’s own velocity below.</p></div>'+lanes.map((v,i)=>`<label>${esc(v.name)}<input type=range min=1 max=127 value="${v.velocity??100}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();lanes[${i}].velocity=+this.value;draw()"><output>${v.velocity??100}</output></label>`).join('')+'</div>'
   if(panel===2)html+='<div class=list>'+(barEvents(idx).map(v=>`<button onclick="seek(${v.start})">Tick ${v.start}　·　${lengthLabel(v.n)}　·　${which(v.b).map(i=>esc(lanes[i].name)+(levelNames[levelOf(v,flag(i))]?' ('+levelNames[levelOf(v,flag(i))].toLowerCase()+')':'')).join(', ')||'Rest'}</button>`).join('')||'Empty bar')+'</div>'
   grid.innerHTML=html
   if(panel&&grid.querySelector)grid.querySelector(".list").scrollTop=listTop
@@ -1090,7 +1099,9 @@ function tick(){
 }
 tick();timer=setInterval(tick,20)}
 onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
-let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,g:()=>selectDynamic(-1),a:()=>selectDynamic(1),G:()=>markAtCursor(-1),A:()=>markAtCursor(1)}[e.key]
+let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,}[e.key]
+const level={a:1,g:-1}[e.key.toLowerCase()]
+if(level)a=()=>e.shiftKey?markAtCursor(level):selectDynamic(level)
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)

@@ -197,6 +197,8 @@ test('a focused rhythm button responds to Enter and keeps focus', async ({ page 
 });
 
 // Per-note dynamics: velocities of the current song as sent to REAPER and MIDI export.
+declare function seek(t: number): void;
+declare function reaperPayload(): string;
 declare function song(): { notes: { at: number; p: number; vel: number }[] };
 const velocities = (page: Page) =>
   page.evaluate(() => song().notes.map(v => ({ at: v.at, p: v.p, vel: v.vel })));
@@ -285,6 +287,59 @@ test.describe('velocity and accents', () => {
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(chunk);
     expect(Buffer.concat(chunks).indexOf(Buffer.from([0x99, 42, 120]))).toBeGreaterThan(0);
+  });
+
+  test('Shift+A after a write mid-bar accents the new note, not the next one', async ({ page }) => {
+    await page.keyboard.press('Enter'); // hat at 0
+    await page.evaluate(() => seek(5040));
+    await page.keyboard.press('Enter'); // hat at 5040
+    await page.evaluate(() => seek(3360));
+    await page.keyboard.press('Enter'); // hat at 3360; the cursor ends at 5040, where the next hat starts
+    await page.keyboard.press('Shift+A');
+    expect(await velocities(page)).toEqual([
+      { at: 0, p: 42, vel: 100 },
+      { at: 3360, p: 42, vel: 127 },
+      { at: 5040, p: 42, vel: 100 },
+    ]);
+    // Pressing again returns it to normal; elsewhere the notes at the cursor change.
+    await page.keyboard.press('Shift+A');
+    expect((await velocities(page))[1].vel).toBe(100);
+    await page.evaluate(() => seek(0));
+    await page.keyboard.press('Shift+G');
+    expect((await velocities(page))[0].vel).toBe(45);
+  });
+
+  test('a removed accent does not come back on a new note in its place', async ({ page }) => {
+    await page.keyboard.press('a');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('a');
+    await track(page, 3).locator('.note:not(.ghost)').click({ position: { x: 4, y: 10 } });
+    expect(await velocities(page)).toEqual([]);
+    await page.keyboard.press('Home');
+    await page.keyboard.press('Enter');
+    expect(await velocities(page)).toEqual([{ at: 0, p: 42, vel: 100 }]);
+  });
+
+  test('off-grid notes keep their own levels', async ({ page }) => {
+    await page.keyboard.press('Enter'); // hat at 0, an eighth
+    await page.getByTitle('16th', { exact: true }).click();
+    await page.keyboard.press('g');
+    await page.evaluate(() => seek(840 * 3)); // a ghost sixteenth beside the grid steps
+    await page.keyboard.press('8');
+    await page.keyboard.press('Enter');
+    expect(await velocities(page)).toEqual([
+      { at: 0, p: 42, vel: 100 },
+      { at: 2520, p: 42, vel: 45 },
+      { at: 2520, p: 36, vel: 45 },
+    ]);
+    await track(page, 7).locator('.note:not(.ghost)').click({ modifiers: ['Shift'], position: { x: 4, y: 10 } });
+    expect((await velocities(page)).find(v => v.p === 36)!.vel).toBe(100);
+  });
+
+  test('the REAPER payload carries the level velocities', async ({ page }) => {
+    await page.keyboard.press('g');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => reaperPayload())).toContain('note 0 1680 9 42 45');
   });
 
   test('deleting a lane keeps the levels of the other lanes', async ({ page }) => {
