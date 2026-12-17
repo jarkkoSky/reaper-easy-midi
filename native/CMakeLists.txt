@@ -32,7 +32,7 @@ set(WEBVIEW_INSTALL_TARGETS OFF CACHE BOOL "" FORCE)
 set(WEBVIEW_ENABLE_PACKAGING OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(reaper_sdk webview)
 
-add_library(easymidi_core STATIC src/song.cpp src/transport.cpp)
+add_library(easymidi_core STATIC src/song.cpp src/transport.cpp src/lanes.cpp)
 target_include_directories(easymidi_core PUBLIC src ${reaper_sdk_SOURCE_DIR}/sdk)
 target_compile_definitions(easymidi_core PUBLIC NOMINMAX WDL_NO_DEFINE_MINMAX)
 

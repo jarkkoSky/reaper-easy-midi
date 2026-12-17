@@ -7,6 +7,7 @@
 #include <vector>
 #include <stdexcept>
 
+#include "lanes.h"
 #include "song.h"
 #include "transport.h"
 #include "webview/webview.h"
@@ -84,6 +85,31 @@ void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
   bindTransport();
+  // Drum maps per track, see lanes.h. easyMidiTrack() answers "guid\nname\nlanes" for the
+  // selected track; easyMidiSaveLanes("guid lanes") saves the lanes with that track.
+  g_view->bind(
+      "easyMidiTrack",
+      [](const std::string &id, const std::string &, void *) {
+        if (!g_view) return;
+        try {
+          g_view->resolve(id, 0, webview::detail::json_escape(selectedTrackLanes()));
+        } catch (const std::exception &error) {
+          g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
+        }
+      },
+      nullptr);
+  g_view->bind(
+      "easyMidiSaveLanes",
+      [](const std::string &id, const std::string &request, void *) {
+        if (!g_view) return;
+        try {
+          saveLanes(webview::detail::json_parse(request, "", 0));
+          g_view->resolve(id, 0, "null");
+        } catch (const std::exception &error) {
+          g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
+        }
+      },
+      nullptr);
 }
 
 #ifdef _WIN32

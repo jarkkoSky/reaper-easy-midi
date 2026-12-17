@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace mock {
@@ -25,10 +26,35 @@ void install() {
   };
   GetTrack = [](ReaProject *, int i) { return MT(state.tracks.at(i)); };
   SetOnlyTrackSelected = [](MediaTrack *t) { for (auto *v : state.tracks) v->selected = v == T(t); };
-  GetSetMediaTrackInfo_String = [](MediaTrack *t, const char *, char *value, bool set) {
-    if (set) T(t)->name = value;
-    else strcpy(value, T(t)->name.c_str());
+  GetSetMediaTrackInfo_String = [](MediaTrack *t, const char *key, char *value, bool set) {
+    const std::string k = key;
+    if (k == "GUID") {
+      if (!set) strcpy(value, ("{track-" + std::to_string(T(t)->number) + "}").c_str());
+      return !set;
+    }
+    std::string *field = k == "P_NAME" ? &T(t)->name : nullptr;
+    if (k.rfind("P_EXT:", 0) == 0) {
+      if (!set && !T(t)->ext.count(k.substr(6))) return false;
+      field = &T(t)->ext[k.substr(6)];
+    }
+    if (!field) return false;
+    if (set) *field = value;
+    else strcpy(value, field->c_str());
     return true;
+  };
+  TrackFX_GetInstrument = [](MediaTrack *t) { return T(t)->instrument.empty() ? -1 : 0; };
+  TrackFX_GetFXName = [](MediaTrack *t, int fx, char *buf, int size) {
+    if (fx != 0 || T(t)->instrument.empty()) return false;
+    snprintf(buf, size, "%s", T(t)->instrument.c_str());
+    return true;
+  };
+  MarkProjectDirty = [](ReaProject *) { state.dirty++; };
+  SetExtState = [](const char *section, const char *key, const char *value, bool persist) {
+    if (persist) state.extState[std::string(section) + "/" + key] = value;
+  };
+  GetExtState = [](const char *section, const char *key) {
+    auto it = state.extState.find(std::string(section) + "/" + key);
+    return it == state.extState.end() ? "" : it->second.c_str();
   };
   GetMediaTrackInfo_Value = [](MediaTrack *t, const char *) { return (double)T(t)->number; };
   GetCursorPosition = []() { return state.cursor; };
