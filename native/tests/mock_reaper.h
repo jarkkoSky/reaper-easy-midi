@@ -14,6 +14,7 @@ struct State {
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
   int project = 1; // pretend ReaProject* of the active tab
+  bool extensionsMenu = false; // AddExtensionsMainMenu was called
 };
 extern State state;
 void install(); // points the REAPER API function pointers at the mock
