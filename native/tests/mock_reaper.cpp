@@ -53,7 +53,8 @@ void install() {
   Undo_EndBlock2 = [](ReaProject *, const char *name, int) { state.undo.push_back(name); };
   UpdateArrange = []() {};
   GetResourcePath = []() { return state.resourcePath.c_str(); };
-  ValidatePtr2 = [](ReaProject *, void *p, const char *) {
+  ValidatePtr2 = [](ReaProject *, void *p, const char *type) {
+    if (!strcmp(type, "ReaProject*")) return p == reinterpret_cast<void *>((intptr_t)state.project);
     for (auto *i : state.items) if (i == p && !i->deleted) return true;
     return false;
   };
@@ -78,5 +79,20 @@ void install() {
   GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };
   ShowConsoleMsg = [](const char *m) { state.console += m; };
   GetMainHwnd = []() -> HWND { return nullptr; };
+  GetPlayStateEx = [](ReaProject *) { return state.playState; };
+  GetPlayPositionEx = [](ReaProject *) { return state.playPosition; };
+  TimeMap2_QNToTime = [](ReaProject *, double qn) { return qn / 2; };
+  TimeMap_GetTimeSigAtTime = [](ReaProject *, double t, int *num, int *den, double *bpm) {
+    for (auto &m : state.timeSigs) if (m[0] <= t * 2) { *num = m[1]; *den = m[2]; }
+    *bpm = 120;
+  };
+  GetSet_LoopTimeRange2 = [](ReaProject *, bool set, bool loop, double *s, double *e, bool) {
+    double &start = loop ? state.loopStart : state.selStart, &end = loop ? state.loopEnd : state.selEnd;
+    if (set) { start = *s; end = *e; } else { *s = start; *e = end; }
+  };
+  GetSetRepeatEx = [](ReaProject *, int v) { if (v >= 0) state.repeat = v; return state.repeat; };
+  SetEditCurPos2 = [](ReaProject *, double t, bool, bool) { state.cursor = t; };
+  OnPlayButtonEx = [](ReaProject *) { state.playState = 1; state.playPosition = state.cursor; state.plays++; };
+  OnStopButtonEx = [](ReaProject *) { state.playState = 0; state.stops++; };
 }
 } // namespace mock

@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "song.h"
+#include "transport.h"
 #include "webview/webview.h"
 
 #ifdef _WIN32
@@ -44,9 +45,38 @@ void bindFunction(const char *name, bool newItem) {
       newItem ? g_view : nullptr);
 }
 
+// The numbers of a call's JSON argument list, e.g. "[4,3.5,4]".
+std::vector<double> numbers(const std::string &request) {
+  std::vector<double> found;
+  for (const char *p = request.c_str(); *p;) {
+    char *end = nullptr;
+    const double v = std::strtod(p, &end);
+    if (end == p) { p++; continue; }
+    found.push_back(v);
+    p = end;
+  }
+  return found;
+}
+
+// The page polls window.easyMidiTransport(...barLengthsQN) to follow REAPER's tempo, time
+// signatures and play cursor, and calls window.easyMidiPlay(startQN, lengthQN) for its play button.
+void bindTransport() {
+  g_view->bind("easyMidiTransport", [](const std::string &id, const std::string &request, void *) {
+    if (!g_view) return;
+    g_view->resolve(id, 0, transport::state(numbers(request)));
+  }, nullptr);
+  g_view->bind("easyMidiPlay", [](const std::string &id, const std::string &request, void *) {
+    if (!g_view) return;
+    const std::vector<double> args = numbers(request);
+    const std::string result = args.size() >= 2 ? transport::toggleLoop(args[0], args[1]) : transport::toggleLoop(0, 0);
+    g_view->resolve(id, 0, webview::detail::json_escape(result));
+  }, nullptr);
+}
+
 void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
+  bindTransport();
 }
 
 #ifdef _WIN32

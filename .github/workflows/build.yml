@@ -30,6 +30,7 @@ jobs:
           lua5.4 tests/bridge_test.lua
           python3 tests/release_version_test.py
           build/native/song_test
+          build/native/transport_test
           xvfb-run -a build/native/plugin_test
           xvfb-run -a build/native/editor_test
       - run: |
@@ -49,6 +50,7 @@ jobs:
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release
       - run: build/native/Release/song_test.exe
+      - run: build/native/Release/transport_test.exe
       - run: python tools/package_reaper.py --extension build/native/Release/reaper_easymidi-x64.dll
       - uses: actions/upload-artifact@v4
         with:

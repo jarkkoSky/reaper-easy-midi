@@ -9,6 +9,7 @@
 #include <string>
 
 #include "editor.h"
+#include "transport.h"
 
 namespace {
 
@@ -73,5 +74,6 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (!g_command) return 0;
   rec->Register("hookcommand2", (void *)onCommand);
   rec->Register("toggleaction", (void *)toggleState);
+  rec->Register("timer", (void *)+[] { easymidi::transport::onTimer(); });
   return 1;
 }

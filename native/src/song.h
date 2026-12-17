@@ -28,4 +28,12 @@ std::string syncSong(const Song &song);
 // The next sync creates a new item instead of rewriting the linked one.
 void unlink();
 
+// Where bar 1 of the editor is in REAPER, in quarter notes: the start of the linked item, or
+// with none, the edit cursor (where the first sync will create one).
+double anchorQN();
+
+// Keeps anchorQN() and new items at this time (seconds) while Easy Midi has moved the edit
+// cursor to loop a bar. A negative time releases it.
+void holdCursor(double time);
+
 } // namespace easymidi

@@ -14,6 +14,10 @@ struct State {
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
   int project = 1; // pretend ReaProject* of the active tab
+  // Transport. Time signature markers as {quarter note, num, den}, sorted, the first at 0.
+  std::vector<std::vector<int>> timeSigs{{0, 4, 4}};
+  int playState = 0, repeat = 0, plays = 0, stops = 0;
+  double playPosition = 0, loopStart = 0, loopEnd = 0, selStart = 0, selEnd = 0;
 };
 extern State state;
 void install(); // points the REAPER API function pointers at the mock

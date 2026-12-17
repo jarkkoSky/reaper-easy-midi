@@ -48,6 +48,9 @@ namespace {
 MediaItem *g_item = nullptr;
 ReaProject *g_project = nullptr;
 std::string g_guid;
+double g_heldCursor = -1;
+
+double cursorTime() { return g_heldCursor >= 0 ? g_heldCursor : GetCursorPosition(); }
 
 std::string guidOf(MediaItem *item) {
   char guid[64] = "";
@@ -87,7 +90,7 @@ MediaItem *createItem(const Song &song) {
     GetSetMediaTrackInfo_String(track, "P_NAME", name, true);
     SetOnlyTrackSelected(track);
   }
-  const double startQN = TimeMap2_timeToQN(proj, GetCursorPosition());
+  const double startQN = TimeMap2_timeToQN(proj, cursorTime());
   const bool inQN = true;
   MediaItem *item = CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, &inQN);
   MediaItem_Take *take = item ? GetActiveTake(item) : nullptr;
@@ -124,5 +127,12 @@ std::string syncSong(const Song &song) {
 }
 
 void unlink() { g_item = nullptr; }
+
+double anchorQN() {
+  if (linkedTake()) return TimeMap2_timeToQN(nullptr, GetMediaItemInfo_Value(g_item, "D_POSITION"));
+  return TimeMap2_timeToQN(nullptr, cursorTime());
+}
+
+void holdCursor(double time) { g_heldCursor = time; }
 
 } // namespace easymidi
