@@ -41,7 +41,7 @@ int main() {
   CHECK(mock::state.items.size() == 1 && item->startQN == 4 && item->endQN == 12 && item->notes.size() == 1);
   CHECK(mock::state.undo.back() == "Easy Midi: edit");
 
-  // After unlink(), the next sync creates an item at the cursor on the selected track.
+  // After unlink(), the next sync creates an item at the cursor's bar on the selected track.
   unlink();
   CHECK(syncSong(one) == "Drums · 2 notes");
   CHECK(mock::state.items.size() == 2 && mock::state.items[1]->startQN == 20);
@@ -57,6 +57,29 @@ int main() {
   // Another project tab is active: a new item there, not a write into the other tab.
   mock::state.project = 2;
   CHECK(syncSong(two) == "Drums · 1 note" && mock::state.items.size() == 5 && mock::state.items[3]->notes.size() == 2);
+  mock::state.project = 1;
+
+  // A cursor in the middle of a bar starts the item at that bar's start (2.75 s = QN 5.5, bar 4..8).
+  for (auto *t : mock::state.tracks) t->selected = false;
+  mock::state.tracks.push_back(new mock::Track{"Bass", 3, true});
+  unlink();
+  mock::state.cursor = 2.75;
+  CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 4 && mock::state.items.back()->endQN == 8);
+  // New item with the cursor unmoved: the old item is in the way, so it goes after the last item.
+  unlink();
+  CHECK(syncSong(two) == "Bass · 1 note" && mock::state.items.back()->startQN == 8 && mock::state.items.back()->endQN == 16);
+  // The last item ends mid-bar (QN 18): the next one starts on the following bar line.
+  mock::state.items.back()->endQN = 18;
+  unlink();
+  CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 20);
+  // A cursor past every item on the track: the item goes at the cursor's bar, not after the last.
+  unlink();
+  mock::state.cursor = 31; // QN 62, bar 60..64
+  CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 60);
+  // A cursor before every item, with room for the pattern there: the item goes at the cursor's bar.
+  unlink();
+  mock::state.cursor = 0;
+  CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 0);
 
   CHECK(errorOf("easymidi 2|ppq 3360|length 10") == "This version of the editor needs a newer Easy Midi extension.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 0") == "The pattern is empty.");

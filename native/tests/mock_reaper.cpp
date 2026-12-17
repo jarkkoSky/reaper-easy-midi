@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 
 namespace mock {
@@ -58,7 +59,23 @@ void install() {
     return false;
   };
   TakeIsMIDI = [](MediaItem_Take *) { return true; };
-  GetMediaItemInfo_Value = [](MediaItem *i, const char *) { return reinterpret_cast<Item *>(i)->startQN / 2; };
+  GetMediaItemInfo_Value = [](MediaItem *i, const char *what) {
+    auto *item = reinterpret_cast<Item *>(i);
+    return std::strcmp(what, "D_LENGTH") ? item->startQN / 2 : (item->endQN - item->startQN) / 2;
+  };
+  CountTrackMediaItems = [](MediaTrack *t) {
+    return (int)std::count_if(state.items.begin(), state.items.end(), [t](Item *i) { return i->track == T(t) && !i->deleted; });
+  };
+  GetTrackMediaItem = [](MediaTrack *t, int n) -> MediaItem * {
+    for (auto *i : state.items) if (i->track == T(t) && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
+    return nullptr;
+  };
+  TimeMap_QNToMeasures = [](ReaProject *, double qn, double *start, double *end) {
+    const int bar = (int)std::floor(qn / 4);
+    if (start) *start = bar * 4.0;
+    if (end) *end = bar * 4.0 + 4;
+    return bar;
+  };
   MIDI_SetItemExtents = [](MediaItem *i, double s, double e) {
     reinterpret_cast<Item *>(i)->startQN = s;
     reinterpret_cast<Item *>(i)->endQN = e;

@@ -1,5 +1,5 @@
 #pragma once
-// A stand-in for the REAPER API: tempo 120 everywhere (1 quarter note = 0.5 s), take PPQ 960.
+// A stand-in for the REAPER API: tempo 120 and 4/4 everywhere (1 quarter note = 0.5 s, a bar = 4 quarter notes), take PPQ 960.
 #include <string>
 #include <vector>
 
