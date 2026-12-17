@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { loadStarter } from './starter';
 
 // Inside the native extension the editor follows REAPER's transport: tempo, time signatures and
 // the play cursor come from window.easyMidiTransport(...barLengthsQN), and Play calls
@@ -47,6 +48,8 @@ test.beforeEach(async ({ page }) => {
     };
   });
   await page.goto('/');
+  await expect(page.locator('#reaperStatus')).toHaveText('Changes go to REAPER');
+  await loadStarter(page);
 });
 
 test('tempo and time signature come from REAPER', async ({ page }) => {
@@ -108,6 +111,8 @@ test('Play loops the current bar in REAPER, not with the built-in sounds', async
 test('opening the editor in a project that isn\'t in 4/4 writes nothing to REAPER', async ({ page }) => {
   await page.evaluate(() => { sessionStorage.fakeSigs = '[[0,3,4]]'; });
   await page.reload();
+  await expect(page.locator('#reaperStatus')).toHaveText('Changes go to REAPER');
+  await loadStarter(page);
   await expect(page.locator('#top')).toHaveValue('3');
   await page.waitForTimeout(500);
   expect(await fake(page).writes()).toBe(0);

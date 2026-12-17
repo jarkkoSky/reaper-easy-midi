@@ -45,5 +45,10 @@
 #define REAPERAPI_WANT_CountTrackMediaItems
 #define REAPERAPI_WANT_GetTrackMediaItem
 #define REAPERAPI_WANT_TimeMap_QNToMeasures
+#define REAPERAPI_WANT_GetExtState
+#define REAPERAPI_WANT_MarkProjectDirty
+#define REAPERAPI_WANT_SetExtState
+#define REAPERAPI_WANT_TrackFX_GetInstrument
+#define REAPERAPI_WANT_TrackFX_GetFXName
 #include <reaper_plugin.h>
 #include <reaper_plugin_functions.h>

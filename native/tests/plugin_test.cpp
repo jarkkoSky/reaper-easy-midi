@@ -36,6 +36,7 @@ int main() {
   API(GetSet_LoopTimeRange2); API(GetSetRepeatEx); API(SetEditCurPos2); API(OnPlayButtonEx); API(OnStopButtonEx);
   api["AddExtensionsMainMenu"] = (void *)+[]() { mock::state.extensionsMenu = true; return false; }; // false: already there
   API(CountTrackMediaItems); API(GetTrackMediaItem); API(TimeMap_QNToMeasures);
+  API(GetExtState); API(SetExtState); API(TrackFX_GetInstrument); API(TrackFX_GetFXName); API(MarkProjectDirty);
 
   // A resource folder with a space in its path, like "REAPER Media".
   fs::path root = fs::temp_directory_path() / "easy midi resource";

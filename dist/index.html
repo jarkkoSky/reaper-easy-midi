@@ -205,6 +205,9 @@ select option{background:white;color:var(--ink)}
 #mute [hidden]{display:none}
 #mute[aria-pressed=true]{color:#ffb39e;background:transparent}
 #volume{width:84px;accent-color:#98e6b6}
+.presets{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:18px 16px}
+.presets b{font-size:12px;color:var(--dim);margin-right:4px}
+.grid>.ticks:not(.ruler) button{white-space:nowrap;padding:4px 7px}
 #reaperStatus{font-size:12px;color:#c6ebd9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #reaperStatus.warn{color:#ffb39e}
 #dynamics{display:flex;gap:3px;padding:0 0 0 10px;border-left:1px solid var(--line)}
@@ -253,6 +256,7 @@ select option{background:white;color:var(--ink)}
 <div class=formActions><button type=button id=remove class=danger onclick="askDelete()">Delete</button><button type=button class=push onclick="$('laneDialog').close()">Cancel</button><button class=green id=apply>Save</button></div>
 </form>
 </dialog>
+<dialog id=presetDialog aria-labelledby=presetTitle><h2 id=presetTitle>Lane presets</h2><p>Replaces the lanes. Lanes that have notes stay, after the preset's. You can undo this.</p><div class=presets role=group aria-label="Presets"></div><div class=formActions><button class=push onclick="$('presetDialog').close()">Cancel</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
 <dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
@@ -323,13 +327,26 @@ let rhythm=0
 function selectRhythm(i){rhythm=rhythm===i?0:i;warning='';draw()}
 function size(){let [,,a,b]=rhythms[rhythm];return sizes[l]*(beat/8)*a/b}
 
-let bars=[[[beat/2,136n],[beat/2,8n],[beat/2,72n],[beat/2,8n],[beat/2,136n],[beat/2,8n]]],idx=0,mask=8n,l=3,historyList=[],warning='',timer,ctx,position=-1
+let bars=[[]],idx=0,mask=0n,l=3,historyList=[],warning='',timer,ctx,position=-1
 const gm='Bass drum|Kick|Side stick|Snare|Hand clap|Electric snare|Floor tom|Closed hat|High floor tom|Pedal hat|Low tom|Open hat|Low mid tom|High mid tom|Crash|High tom|Ride|China cymbal|Ride bell|Tambourine|Splash|Cowbell|Crash 2|Vibraslap|Ride 2|High bongo|Low bongo|Mute high conga|Open high conga|Low conga|High timbale|Low timbale|High agogô|Low agogô|Cabasa|Maracas|Short whistle|Long whistle|Short güiro|Long güiro|Claves|High wood block|Low wood block|Mute cuíca|Open cuíca|Mute triangle|Open triangle'.split('|')
 const pitchName=p=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][p%12]+(Math.floor(p/12)-1)
 const defaultName=(kind,p)=>kind?pitchName(p):gm[p-35]||'Drum '+p
 const flag=i=>1n<<BigInt(i)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let lanes=[49,51,46,42,50,41,38,36,72,71,69,67,65,64,62,60].map((p,i)=>({kind:+(i>=8),p,name:defaultName(+(i>=8),p)}))
+// A new editor has no lanes: pick a preset or add your own. A REAPER track's saved map replaces this.
+const presets=[['Drums',0,[49,51,46,42,50,41,38,36]],['Keyboard',1,[72,71,69,67,65,64,62,60]]]
+let lanes=[]
+// Picking again replaces the lanes; lanes that have notes stay, after the preset's. -1 is Empty.
+const presetButtons=()=>presets.map(([name],i)=>`<button onclick="usePreset(${i})">${name}</button>`).join('')
+function usePreset(i){
+  const [,kind,pitches]=presets[i]??[,0,[]]
+  save()
+  ;[layers,lanes,mask]=remapLanes(pitches.map(p=>({kind,p,name:defaultName(kind,p)})),[bars,layers,lanes,mask])
+  if(!lanes.length)mask=0n
+  laneEdit()
+  $('presetDialog').close()
+  draw()
+}
 const laneColor=i=>{
   const {kind,p}=lanes[i]
   return kind?'#70638b':[35,36].includes(p)?'#527aa3':[38,40].includes(p)?'#cd7650':[42,44,46].includes(p)?'#338774':['#856a48','#667a86','#9a5363','#687450'][i%4]
@@ -374,9 +391,9 @@ function applyLane(){
   const kind=+$('kind').value,p=+$('pitch').value,name=$('laneName').value.trim()||defaultName(kind,p)
   const conflict=lanes.find((v,i)=>i!==editing&&v.kind===kind&&v.p===p)
   if(conflict){$('problem').textContent='MIDI '+p+' is already assigned to '+conflict.name+' on this channel.';return}
-  save()
+  save();laneEdit()
   const i=editing<0?lanes.length:editing
-  lanes[i]={...lanes[i],kind,p,name}
+  lanes[i]={...lanes[i],kind,p,name,carried:false}
   mask=flag(i)
   $('laneDialog').close()
   draw()
@@ -389,7 +406,7 @@ function askDelete(){
   $('confirmDelete').showModal()
 }
 function deleteLane(){
-  save()
+  save();laneEdit()
   const f=flag(editing),remove=b=>(b&(f-1n))|((b&~(2n*f-1n))>>1n)
   for(const seq of bars)for(const step of seq){step[1]=remove(step[1]);if(step.length>2){step[2]=remove(step[2]??0n);step[3]=remove(step[3]??0n)}}
   layers=layers.map(seq=>seq?.map(v=>({...v,b:remove(v.b),a:remove(v.a??0n),g:remove(v.g??0n)})).filter(v=>v.b||v.rest))
@@ -489,13 +506,15 @@ function linkReaper(kind){
   synced??=syncKey()
   reaperStatus(synced===syncKey()?'Changes go to REAPER':'')
   queueSync()
+  // The lanes follow the track you select in REAPER, and your lane changes are saved with it.
+  if(kind==='native'&&!laneTimer){followTrack();laneTimer=setInterval(()=>{if(!syncing)followTrack()},1000)}
 }
 function reaperStatus(text,warn=false){$('reaperStatus').textContent=text;$('reaperStatus').classList.toggle('warn',warn);$('reaperStatus').title=text}
 function queueSync(){if(reaperLink){clearTimeout(syncTimer);syncTimer=setTimeout(syncReaper,120)}}
 async function syncReaper(newItem=false){
   if(!reaperLink)return
   if(syncing){syncAgain=true;wantNew||=newItem;return}
-  const payload=reaperPayload(),key=syncKey()
+  let payload=reaperPayload(),key=syncKey()
   if(!newItem&&key===synced)return
   // Nothing is created in REAPER until there is a note to put in it.
   if(!wroteOnce&&!song().notes.length){synced=key;return}
@@ -504,6 +523,8 @@ async function syncReaper(newItem=false){
   // After a request that could make a new item went unanswered, the next one asks for a new
   // item unless the script did handle it: a later request may have replaced the unread one.
   const mode=newItem||!wroteOnce?'new':lateIds.length?'unless '+lateIds.join(','):''
+  // A new item goes to the selected track: show that track's lanes before saving ours over them.
+  if(mode==='new'&&reaperLink==='native'){await followTrack();payload=reaperPayload();key=syncKey()}
   try{reaperStatus('In REAPER: '+await reaperWrite(payload,mode));synced=key;wroteOnce=true;lateIds=[]}
   catch(error){
     reaperStatus('REAPER: '+(error?.message??error),true)
@@ -605,6 +626,89 @@ function playInReaper(){
   readMeter()
   window.easyMidiPlay(barStart(idx)/beat,bar/beat).catch(()=>{})
 }
+// Drum maps per track. The lanes on screen belong to the track selected in REAPER (laneTrack).
+// window.easyMidiTrack() answers "guid\nname\nlanes" for the selected track, with the lanes
+// saved for it or its instrument; window.easyMidiSaveLanes("guid lanes") saves them. Lanes go
+// over as percent-encoded JSON. Saving touches no MIDI item and adds no undo point in REAPER.
+let laneTrack=null,laneTimer,lanesChanged=false
+// Marks the undo step save() just made as a lane change (add, edit or delete a lane).
+function laneEdit(){historyList.at(-1).laneEdit=true;lanesChanged=true}
+const lanesText=(list=lanes)=>encodeURIComponent(JSON.stringify(list.map(({kind,p,name})=>({kind,p,name}))))
+let pickingTrack=false
+async function followTrack(){
+  if(typeof window.easyMidiTrack!=='function'||pickingTrack)return
+  pickingTrack=true
+  try{await pickUpTrack()}finally{pickingTrack=false}
+}
+async function pickUpTrack(){
+  let answer
+  try{answer=String(await window.easyMidiTrack())}catch{return}
+  // Not while a lane is being edited or a note dragged: try again on the next poll.
+  if($('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className))return
+  const [guid,name,saved]=answer.split('\n')
+  if(!guid)return
+  if(guid===laneTrack)return storeLanes()
+  await storeLanes() // what you changed on the track you leave stays with it
+  // Lanes set up before any track was known belong to the first one: keep them and save them there.
+  if(laneTrack===null&&lanesChanged){laneTrack=guid;return storeLanes()}
+  laneTrack=guid
+  lanesChanged=false
+  const stored=readLanes(saved)
+  if(stored&&adoptLanes(stored))reaperStatus('Lanes of '+(name||'this track'))
+}
+// Saves the lanes with the track they belong to once you add, edit or delete a lane (or undo
+// that). Selecting a track, writing notes or undoing a note edit saves nothing.
+async function storeLanes(){
+  if(!lanesChanged||!laneTrack||typeof window.easyMidiSaveLanes!=='function')return
+  // Lanes carried over for their notes aren't part of the map. No lanes is no map: keep the
+  // track's and its instrument's.
+  const own=lanes.filter(v=>!v.carried)
+  lanesChanged=false
+  if(!own.length)return
+  try{await window.easyMidiSaveLanes(laneTrack+' '+lanesText(own))}catch{lanesChanged=true}
+}
+function readLanes(text){
+  try{
+    const list=JSON.parse(decodeURIComponent(text||''))
+    if(!Array.isArray(list))return null
+    const out=[]
+    for(const v of list.slice(0,128)){
+      const kind=v?.kind,p=v?.p
+      if(![0,1].includes(kind)||!Number.isInteger(p)||p<0||p>127||out.some(o=>o.kind===kind&&o.p===p))continue
+      out.push({kind,p,name:String(v.name??'').trim().slice(0,36)||defaultName(kind,p)})
+    }
+    return out.length?out:null
+  }catch{return null}
+}
+// Shows the stored lanes. Lanes with notes that the stored map lacks stay, after it, so no note
+// is lost or changes sound. The undo history moves to the new lanes too, so an undo never
+// brings back another track's lanes. Not an edit: it writes nothing to REAPER by itself.
+function remapLanes(stored,[bars,layers,lanes,mask]){
+  const same=(a,b)=>a.kind===b.kind&&a.p===b.p,on=(b,i)=>b&flag(i)
+  let usedBits=0n
+  for(const seq of bars)for(const step of seq??[])usedBits|=step[1]
+  for(const seq of layers)for(const v of seq??[])usedBits|=v.b
+  // Kept lanes are marked carried: they belong to the notes, not to this track's map.
+  const next=[...stored.map(s=>({...lanes.find(v=>same(v,s)),...s,carried:false})),...lanes.filter((v,i)=>on(usedBits,i)&&!stored.some(s=>same(s,v))).map(v=>({...v,carried:true}))]
+  const to=lanes.map(v=>next.findIndex(n=>same(n,v)))
+  const remap=b=>lanes.reduce((r,v,i)=>on(b,i)&&to[i]>=0?r|flag(to[i]):r,0n)
+  // Steps are [length, lanes, accented lanes, ghost lanes]; layers carry the same as b, a and g.
+  for(const seq of bars)for(const step of seq??[]){step[1]=remap(step[1]);if(step.length>2){step[2]=remap(step[2]??0n);step[3]=remap(step[3]??0n)}}
+  return [layers.map(seq=>seq?.map(v=>({...v,b:remap(v.b),...v.a!=null&&{a:remap(v.a)},...v.g!=null&&{g:remap(v.g)}}))),next,remap(mask)||1n]
+}
+function adoptLanes(stored){
+  // Same lanes and the same carried marks: nothing to do.
+  const key=list=>lanesText(list)+list.map(v=>+!!v.carried).join('')
+  if(key(lanes)===key(remapLanes(stored,structuredClone([bars,layers,lanes,mask]))[1]))return false
+  const before=syncKey()
+  ;[layers,lanes,mask]=remapLanes(stored,[bars,layers,lanes,mask])
+  // Undoing a lane change made on the track you left must not save it on this one.
+  for(const entry of historyList){[entry[3],entry[5],entry[6]]=remapLanes(stored,[entry[0],entry[3],entry[5],entry[6]]);delete entry.laneEdit}
+  lastWrite=null // its lane bits are the old ones
+  if(synced===before)synced=syncKey()
+  draw()
+  return true
+}
 function downloadMidi(){
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([midiFile()],{type:'audio/midi'}))
@@ -620,6 +724,7 @@ function save(){
 }
 function undo(){
   stopLoop()
+  if(historyList.at(-1)?.laneEdit)lanesChanged=true // undoing a lane change is one too
   if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics]=historyList.pop()
   lastWrite=null
   warning='';draw()
@@ -1057,7 +1162,7 @@ function draw(){
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
   const listTop=$('grid').querySelector?.('.list')?.scrollTop||0
   const lastScroll=$('tracks')?.scrollTop||0
-  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
+  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="$(\'presetDialog\').showModal()">Presets</button><button onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
   let head=html
   html=''
   for(const k of parts){
@@ -1067,7 +1172,7 @@ function draw(){
   }
   const staffMarkup=html
   html=head+'<div id=tracks>'
-  if(!lanes.length)html+='<p style="grid-column:1/-1">Add a lane to start writing.</p>'
+  if(!lanes.length)html+='<div class=presets role=group aria-label="Start with"><b>Start with</b>'+presetButtons()+'<button onclick="openLane()">Empty · add lanes yourself</button></div>'
   const actual=notes()
   const sequence=[...actual,{n:w,b:mask,start:u,ghost:true,a:dyn>0?mask:0n,g:dyn<0?mask:0n}]
   lanes.forEach(({name,p,kind},i)=>{
@@ -1204,7 +1309,7 @@ function tick(){
   showNeedle(position)
 }
 tick();timer=setInterval(tick,20)}
-onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics,#mute')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
+onkeydown=e=>{if($('laneDialog').open||$('presetDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics,#mute')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
 let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),v:toggleMute,V:toggleMute,Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,}[e.key]
 const level={a:1,g:-1}[e.key.toLowerCase()]
 if(level)a=()=>e.shiftKey?markAtCursor(level):selectDynamic(level)
@@ -1212,6 +1317,7 @@ const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)
 if(a){e.preventDefault();if(!e.repeat||e.key==='ArrowLeft'||e.key==='ArrowRight')a()}}
+document.querySelector('#presetDialog .presets').innerHTML=presetButtons()+'<button onclick="usePreset(-1)">Empty</button>'
 draw()
 showVolume()
 checkReaper()

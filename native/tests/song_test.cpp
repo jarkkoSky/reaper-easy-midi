@@ -6,6 +6,7 @@
 #include <string>
 
 #include "mock_reaper.h"
+#include "lanes.h"
 #include "song.h"
 
 using namespace easymidi;
@@ -93,6 +94,38 @@ int main() {
   unlink();
   CHECK(syncSong(one) == "Bass · 2 notes" && std::abs(mock::state.items.back()->startQN - 104) < 1e-6);
   mock::state.qnError = 0;
+
+  // Drum maps: the page saves lanes with a track by GUID; the track's own map comes first,
+  // then the one saved for its instrument.
+  const std::string kick = "%5B%7B%22kind%22%3A0%2C%22p%22%3A36%2C%22name%22%3A%22Kick%22%7D%5D";
+  const std::string snare = "%5B%7B%22kind%22%3A0%2C%22p%22%3A38%2C%22name%22%3A%22Snare%22%7D%5D";
+  for (auto *t : mock::state.tracks) t->selected = false;
+  CHECK(selectedTrackLanes() == "");
+  mock::state.tracks.push_back(new mock::Track{"", 30, true});
+  auto *drums = mock::state.tracks.back();
+  drums->instrument = "VSTi: Drum Kit (Maker)";
+  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n");
+  const size_t itemsBefore = mock::state.items.size(), undoBefore = mock::state.undo.size();
+  saveLanes("{track-30} " + kick);
+  CHECK(drums->ext["easymidi_lanes"] == kick && drums->name.empty() && mock::state.dirty == 1);
+  CHECK(mock::state.extState["EasyMidi/lanes VSTi__Drum_Kit__Maker_"] == kick);
+  CHECK(mock::state.items.size() == itemsBefore && mock::state.undo.size() == undoBefore);
+  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n" + kick);
+  // Another track with the same instrument starts from that map until it has its own.
+  drums->selected = false;
+  mock::state.tracks.push_back(new mock::Track{"Drums 2", 40, true});
+  auto *drums2 = mock::state.tracks.back();
+  drums2->instrument = drums->instrument;
+  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + kick);
+  saveLanes("{track-40} " + snare);
+  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + snare && drums->ext["easymidi_lanes"] == kick);
+  // A track that is gone saves nothing; text the page can't have sent is refused.
+  saveLanes("{track-99} " + kick);
+  CHECK(mock::state.dirty == 2);
+  bool refused = false;
+  try { saveLanes("{track-30} {\"x\":1}"); } catch (const std::runtime_error &) { refused = true; }
+  CHECK(refused && drums->ext["easymidi_lanes"] == kick);
+  CHECK(!validLanes(std::string(60001, 'a')) && validLanes(kick) && !validLanes(""));
 
   CHECK(errorOf("easymidi 2|ppq 3360|length 10") == "This version of the editor needs a newer Easy Midi extension.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 0") == "The pattern is empty.");

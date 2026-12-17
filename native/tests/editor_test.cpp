@@ -13,6 +13,9 @@
 
 int main() {
   mock::install();
+  // The selected track has a drum map from an earlier session: the page must show it.
+  mock::state.tracks.push_back(new mock::Track{"Easy Midi", 1, true});
+  mock::state.tracks[0]->ext["easymidi_lanes"] = "%5B%7B%22kind%22%3A0%2C%22p%22%3A36%2C%22name%22%3A%22Big%20kick%22%7D%5D";
   gtk_init(nullptr, nullptr);
   easymidi::editor::toggle(std::string("file://") + EASYMIDI_PAGE_DIR + "/index.html");
   auto *view = static_cast<webview::webview *>(easymidi::editor::view());
@@ -31,8 +34,9 @@ int main() {
              "document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));"
              "for(let i=0;i<50&&!$('reaperStatus').textContent.startsWith('In REAPER');i++)await new Promise(r=>setTimeout(r,100));"
              "for(let i=0;i<50&&$('bpm').value!=='120';i++)await new Promise(r=>setTimeout(r,100));"
+             "const shown=lanes[0].name;openLane(0);$('laneName').value='Kick in';applyLane();await new Promise(r=>setTimeout(r,1500));"
              "toggle();await new Promise(r=>setTimeout(r,300));"
-             "testReport(song().notes.length+' / '+$('reaperStatus').textContent+' / '+$('bpm').value+' '+$('top').disabled+' '+$('play').textContent)}"
+             "testReport(shown+' / '+song().notes.length+' / '+$('reaperStatus').textContent+' / '+$('bpm').value+' '+$('top').disabled+' '+$('play').textContent)}"
              "catch(e){testReport('error '+e)}})()");
   pump(15, [&] { return !report.empty(); });
   std::printf("page: %s\n", report.c_str());
@@ -41,7 +45,14 @@ int main() {
   easymidi::editor::toggle("");
   const bool hidden = !easymidi::editor::isVisible();
   easymidi::editor::destroy();
-  const std::string want = std::to_string(inserted) + " / In REAPER: Easy Midi · " + std::to_string(inserted) + " notes / 120 true ■";
+  const std::string saved = mock::state.tracks[0]->ext["easymidi_lanes"];
+  std::printf("saved lanes: %.60s...\n", saved.c_str());
+  // Renaming the lane saves it with the track, without another write to the item.
+  if (saved.rfind("%5B%7B%22kind%22%3A0%2C%22p%22%3A36%2C%22name%22%3A%22Kick%20in%22%7D", 0) != 0 || mock::state.items.size() != 1) {
+    std::puts("editor test FAILED: lanes not saved with the track");
+    return 1;
+  }
+  const std::string want = "Big kick / " + std::to_string(inserted) + " / In REAPER: Easy Midi · " + std::to_string(inserted) + (inserted == 1 ? " note" : " notes") + " / 120 true ■";
   std::printf("REAPER plays: %d, repeat %d, loop %g..%g s\n", mock::state.plays, mock::state.repeat, mock::state.loopStart, mock::state.loopEnd);
   if (inserted == 0 || report != want || !hidden || mock::state.plays != 1 || mock::state.repeat != 1 || mock::state.loopEnd != 2) { std::puts("editor test FAILED"); return 1; }
   std::puts("editor test passed");

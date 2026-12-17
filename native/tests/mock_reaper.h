@@ -1,11 +1,16 @@
 #pragma once
 // A stand-in for the REAPER API: tempo 120 and 4/4 everywhere (1 quarter note = 0.5 s, a bar = 4 quarter notes), take PPQ 960.
+#include <map>
 #include <string>
 #include <vector>
 
 namespace mock {
 struct Note { double s, e; int chan, pitch, vel; };
-struct Track { std::string name; int number; bool selected = false; };
+struct Track {
+  std::string name; int number; bool selected = false;
+  std::string instrument; // first instrument FX name, empty for none
+  std::map<std::string, std::string> ext; // P_EXT:... values
+};
 struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; std::string guid; };
 struct State {
   std::vector<Track *> tracks;
@@ -14,6 +19,8 @@ struct State {
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
   double qnError = 0; // subtracted from every time-to-QN conversion, like rounding error
+  std::map<std::string, std::string> extState; // "section/key", persisted ones only
+  int dirty = 0; // MarkProjectDirty calls
   int project = 1; // pretend ReaProject* of the active tab
   // Transport. Time signature markers as {quarter note, num, den}, sorted, the first at 0.
   std::vector<std::vector<int>> timeSigs{{0, 4, 4}};

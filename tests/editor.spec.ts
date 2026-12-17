@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { loadStarter } from './starter';
 
 type Note = { start: number; n: number; lanes: number[] };
 
@@ -22,6 +23,7 @@ const track = (page: Page, lane: number) => page.locator(`.track[data-lane="${la
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle(/Easy Midi/);
+  await loadStarter(page);
 });
 
 test('loads the default kit and starter groove', async ({ page }) => {
@@ -396,5 +398,44 @@ test.describe('velocity and accents', () => {
     await page.locator('#laneDialog').getByRole('button', { name: 'Delete' }).click();
     await page.getByRole('button', { name: 'Delete lane' }).click();
     expect(await velocities(page)).toEqual([{ at: 0, p: 42, vel: 45 }]);
+  });
+});
+
+test.describe('a new editor', () => {
+  test.beforeEach(async ({ page }) => {
+    // Undo the starter set up by the file's beforeEach: start from a fresh page.
+    await page.goto('/');
+  });
+
+  test('starts with no lanes and offers presets', async ({ page }) => {
+    await expect(tracks(page)).toHaveCount(0);
+    const start = page.getByRole('group', { name: 'Start with' });
+    await expect(start.getByRole('button')).toHaveText(['Drums', 'Keyboard', 'Empty · add lanes yourself']);
+    await start.getByRole('button', { name: 'Drums' }).click();
+    await expect(tracks(page)).toHaveCount(8);
+    await expect(page.locator('.laneName').first()).toContainText('Crash');
+    await expect(start).toHaveCount(0);
+  });
+
+  test('Empty opens the Add lane dialog', async ({ page }) => {
+    await page.getByRole('button', { name: 'Empty · add lanes yourself' }).click();
+    await expect(page.locator('#laneDialog')).toBeVisible();
+  });
+
+  test('the presets can be picked again; lanes with notes stay', async ({ page }) => {
+    await page.getByRole('button', { name: 'Drums' }).click();
+    await page.keyboard.press('Enter'); // a note on the first lane, Crash
+    await page.getByRole('button', { name: 'Presets' }).click();
+    await page.locator('#presetDialog').getByRole('button', { name: 'Keyboard' }).click();
+    await expect(page.locator('#presetDialog')).toBeHidden();
+    await expect(tracks(page)).toHaveCount(9);
+    await expect(page.locator('.laneName').last()).toContainText('Crash');
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [8] }]);
+
+    await page.getByRole('button', { name: 'Presets' }).click();
+    await page.locator('#presetDialog').getByRole('button', { name: 'Empty' }).click();
+    await expect(tracks(page)).toHaveCount(1);
+    await page.keyboard.press('Backspace');
+    await expect(tracks(page)).toHaveCount(9);
   });
 });
