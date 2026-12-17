@@ -424,9 +424,6 @@ function lengthLabel(n){
   return '1/'+(32/sizes[i])+['','.','..','T','Q','H'][r]
 }
 function pick(i){if(!lanes[i])return;mask^=flag(i);if(mask&flag(i))sound(i,.3);warning='';draw()}
-function intersectsLayer(start,n,b){
-  return hits().some(v=>(v.b&b)&&v.start<start+n&&v.start+v.n>start)
-}
 let layers=[],cursorTick=null
 function layerBank(){return layers}
 function hits(){return layerBank()[idx]??[]}
