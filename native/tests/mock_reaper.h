@@ -13,6 +13,7 @@ struct State {
   double cursor = 0;
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
+  double qnError = 0; // subtracted from every time-to-QN conversion, like rounding error
   int project = 1; // pretend ReaProject* of the active tab
   bool extensionsMenu = false; // AddExtensionsMainMenu was called
 };

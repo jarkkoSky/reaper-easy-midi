@@ -76,18 +76,19 @@ MediaItem_Take *linkedTake() {
   return take && TakeIsMIDI(take) ? take : nullptr;
 }
 
-// The start of the bar at or after qn.
-double barAtOrAfter(ReaProject *proj, double qn) {
+// The start of the bar qn is in (atOrAfter false) or the first bar line at or after qn (true).
+// A qn within rounding error of a bar line counts as on it.
+double barLine(ReaProject *proj, double qn, bool atOrAfter) {
   double start = qn, end = qn;
   TimeMap_QNToMeasures(proj, qn, &start, &end);
-  return qn - start < 1e-6 ? start : end;
+  if (end - qn < 1e-6) return end;
+  return atOrAfter && qn - start > 1e-6 ? end : start;
 }
 
 // Where a new item goes on track: the start of the bar the edit cursor is in, unless an item
 // on the track is in the way there, then the first bar line after the track's last item.
 double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
-  double start = TimeMap2_timeToQN(proj, GetCursorPosition()), end = start;
-  TimeMap_QNToMeasures(proj, start, &start, &end);
+  const double start = barLine(proj, TimeMap2_timeToQN(proj, GetCursorPosition()), false);
   bool blocked = false;
   double lastEnd = 0;
   for (int i = 0, n = CountTrackMediaItems(track); i < n; ++i) {
@@ -98,7 +99,7 @@ double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
     if (s < start + lengthQN - 1e-6 && e > start + 1e-6) blocked = true;
     lastEnd = std::max(lastEnd, e);
   }
-  return blocked ? barAtOrAfter(proj, lastEnd) : start;
+  return blocked ? barLine(proj, lastEnd, true) : start;
 }
 
 MediaItem *createItem(const Song &song) {

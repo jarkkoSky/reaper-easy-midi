@@ -1,4 +1,5 @@
 // Parses patterns and syncs them into REAPER through the mock API.
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
@@ -80,6 +81,18 @@ int main() {
   unlink();
   mock::state.cursor = 0;
   CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 0);
+  // A cursor on a bar line starts the item right there, also with rounding error just below it.
+  unlink();
+  mock::state.cursor = 40; // QN 80
+  CHECK(syncSong(one) == "Bass · 2 notes" && mock::state.items.back()->startQN == 80);
+  unlink();
+  mock::state.cursor = 50; // QN 100
+  mock::state.qnError = 1e-9;
+  CHECK(syncSong(one) == "Bass · 2 notes" && std::abs(mock::state.items.back()->startQN - 100) < 1e-6);
+  // An item ending on a bar line (QN 104, again just below): the next item starts on that line.
+  unlink();
+  CHECK(syncSong(one) == "Bass · 2 notes" && std::abs(mock::state.items.back()->startQN - 104) < 1e-6);
+  mock::state.qnError = 0;
 
   CHECK(errorOf("easymidi 2|ppq 3360|length 10") == "This version of the editor needs a newer Easy Midi extension.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 0") == "The pattern is empty.");

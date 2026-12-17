@@ -32,7 +32,7 @@ void install() {
   };
   GetMediaTrackInfo_Value = [](MediaTrack *t, const char *) { return (double)T(t)->number; };
   GetCursorPosition = []() { return state.cursor; };
-  TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2; };
+  TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2 - state.qnError; };
   CreateNewMIDIItemInProj = [](MediaTrack *t, double s, double e, const bool *qn) -> MediaItem * {
     if (!qn || !*qn) return nullptr;
     state.items.push_back(new Item{T(t), s, e});
