@@ -10,6 +10,20 @@ Click a lane name to select it, choose a note value and rhythm, then press Enter
 
 Export your work before reloading. The editor keeps the composition in memory.
 
+## Tests
+
+End-to-end tests use [Playwright](https://playwright.dev/) with TypeScript and live in `tests/`. They start the same local server automatically.
+
+```sh
+npm install
+npx playwright install chromium
+npm test            # run the tests headless
+npm run test:ui     # open the Playwright UI
+npm run typecheck   # type-check the specs and config
+```
+
+GitHub Actions runs the type check and tests on every pull request.
+
 ## Assets
 
 See the [drum kit credits](dist/kit/credits.txt), [GPL-2 license](dist/kit/COPYING.txt), [sample rendering script](dist/kit/render.py) and [Noto Music license](dist/NotoMusic-license.txt).

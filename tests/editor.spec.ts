@@ -1,0 +1,156 @@
+import { test, expect, type Page } from '@playwright/test';
+
+type Note = { start: number; n: number; lanes: number[] };
+
+// Globals defined by the editor's inline script (dist/index.html).
+declare function notes(): { start: number; n: number; b: bigint }[];
+declare function which(b: bigint): number[];
+
+// The editor keeps its state in top-level script variables. This reads the
+// current bar's notes as plain numbers: { start, n (ticks), lanes: [ids] }.
+const barNotes = (page: Page): Promise<Note[]> =>
+  page.evaluate(() =>
+    notes().map(v => ({ start: v.start, n: v.n, lanes: which(v.b) }))
+  );
+
+const tracks = (page: Page) => page.locator('.track[data-lane]');
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(/Easy Midi/);
+});
+
+test('loads the default kit and starter groove', async ({ page }) => {
+  await expect(tracks(page)).toHaveCount(16);
+  await expect(page.locator('.laneName').first()).toContainText(/\S/);
+  const notes = await barNotes(page);
+  expect(notes.length).toBeGreaterThan(0);
+  // The starter bar is six eighth notes (beat = 3360 ticks per quarter).
+  expect(notes.every(v => v.n === 1680)).toBe(true);
+});
+
+test('Enter inserts the selected lane, Backspace undoes it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Clear bar' }).click();
+  expect(await barNotes(page)).toEqual([]);
+
+  // Lane 4 is selected by default; select lane 1 as well.
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [0, 3] }]);
+
+  // R writes a rest and advances, the next insert lands after it.
+  await page.keyboard.press('r');
+  await page.keyboard.press('Enter');
+  expect(await barNotes(page)).toEqual([
+    { start: 0, n: 1680, lanes: [0, 3] },
+    { start: 3360, n: 1680, lanes: [0, 3] },
+  ]);
+  await expect(tracks(page).nth(0).locator('.note:not(.ghost)')).toHaveCount(2);
+
+  await page.keyboard.press('Backspace');
+  expect(await barNotes(page)).toHaveLength(1);
+});
+
+test('duration buttons change the inserted length', async ({ page }) => {
+  await page.getByRole('button', { name: 'Clear bar' }).click();
+  await page.getByTitle('Quarter', { exact: true }).click();
+  await page.keyboard.press('Enter');
+  expect(await barNotes(page)).toEqual([{ start: 0, n: 3360, lanes: [3] }]);
+});
+
+test('clicking a note removes it', async ({ page }) => {
+  const before = await barNotes(page);
+  const note = page.locator('.note:not(.ghost)').first();
+  await note.click({ position: { x: 4, y: 10 } });
+  const after = await barNotes(page);
+  const count = (list: Note[]) => list.reduce((s, v) => s + v.lanes.length, 0);
+  expect(count(after)).toBe(count(before) - 1);
+});
+
+test('dragging a note moves it to another lane and time', async ({ page }) => {
+  await page.getByRole('button', { name: 'Clear bar' }).click();
+  await page.keyboard.press('Enter'); // lane 4 at tick 0
+  const note = tracks(page).nth(3).locator('.note:not(.ghost)');
+  await expect(note).toHaveCount(1);
+
+  const from = await note.boundingBox();
+  const target = await tracks(page).nth(4).boundingBox();
+  if (!from || !target) throw new Error('missing layout');
+  const quarter = target.width / 4; // 4/4 bar
+  await page.mouse.move(from.x + 6, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 6 + quarter / 2, target.y + target.height / 2, { steps: 5 });
+  await page.mouse.move(from.x + 6 + quarter, target.y + target.height / 2, { steps: 5 });
+  await page.mouse.up();
+
+  expect(await barNotes(page)).toEqual([{ start: 3360, n: 1680, lanes: [4] }]);
+});
+
+test('dragging a note edge stretches it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Clear bar' }).click();
+  await page.keyboard.press('Enter'); // eighth note on lane 4
+  const grip = tracks(page).nth(3).locator('.note:not(.ghost) .grip');
+  const box = await grip.boundingBox();
+  const track = await tracks(page).nth(3).boundingBox();
+  if (!box || !track) throw new Error('missing layout');
+  const eighth = track.width / 8;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + eighth / 2, y, { steps: 5 });
+  await page.mouse.move(box.x + box.width / 2 + eighth, y, { steps: 5 });
+  await page.mouse.up();
+
+  expect(await barNotes(page)).toEqual([{ start: 0, n: 3360, lanes: [3] }]);
+});
+
+test('adds a pitched lane through the dialog', async ({ page }) => {
+  await page.getByRole('button', { name: '＋ Add lane' }).click();
+  const dialog = page.locator('#laneDialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Sound').selectOption('1');
+  await dialog.getByLabel('MIDI note').selectOption('74');
+  await dialog.getByLabel('Lane name').fill('Lead');
+  await dialog.getByRole('button', { name: 'Add lane' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tracks(page)).toHaveCount(17);
+  await expect(page.locator('.laneName', { hasText: 'Lead' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('rejects a lane that reuses a MIDI note on the same channel', async ({ page }) => {
+  await page.getByRole('button', { name: '＋ Add lane' }).click();
+  const dialog = page.locator('#laneDialog');
+  await dialog.getByLabel('Sound').selectOption('1');
+  await dialog.getByLabel('MIDI note').selectOption('60');
+  await dialog.getByRole('button', { name: 'Add lane' }).click();
+  await expect(dialog.locator('#problem')).toContainText('MIDI 60 is already assigned');
+  await expect(tracks(page)).toHaveCount(16);
+});
+
+test('changes the time signature', async ({ page }) => {
+  await page.getByLabel('Time signature numerator').selectOption('3');
+  await expect(page.locator('.ruler .beat')).toHaveCount(3);
+});
+
+test('exports a valid MIDI file', async ({ page }) => {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Export|MIDI/ }).first().click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('Easy-Midi.mid');
+
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  const bytes = Buffer.concat(chunks);
+
+  expect(bytes.subarray(0, 4).toString('ascii')).toBe('MThd');
+  expect(bytes.readUInt32BE(4)).toBe(6); // header length
+  expect(bytes.readUInt16BE(8)).toBe(0); // format 0
+  expect(bytes.readUInt16BE(12)).toBe(3360); // ticks per quarter
+  expect(bytes.subarray(14, 18).toString('ascii')).toBe('MTrk');
+  expect(bytes.readUInt32BE(18)).toBe(bytes.length - 22);
+  // Ends with the end-of-track meta event.
+  expect([...bytes.subarray(-3)]).toEqual([0xff, 0x2f, 0x00]);
+  // Contains note-on events on the drum channel (0x99).
+  expect(bytes.includes(0x99)).toBe(true);
+});
