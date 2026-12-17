@@ -1,0 +1,59 @@
+name: Release
+
+# Run from the Actions tab: Release → Run workflow, then pick how big a step the version takes.
+# It sets the new version in index.xml, the Lua script and CMake, commits that to main, tags it,
+# and starts the Build workflow on the tag, which tests both platforms and publishes the release.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version step from the latest tag (patch 0.2.0 → 0.2.1, minor → 0.3.0, major → 1.0.0)'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      notes:
+        description: 'What changed, shown in ReaPack (optional; the GitHub release lists the merged PRs either way)'
+        type: string
+        required: false
+
+concurrency: release
+
+permissions:
+  contents: write  # commit the version and push the tag
+  actions: write   # start the Build workflow on the tag
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Set the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          python3 tests/release_version_test.py
+          version=$(python3 tools/release_version.py "$BUMP" --notes "$NOTES")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$version" >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit and tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "Release v$VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"
+      # A tag pushed with the workflow's own token doesn't start other workflows, so start Build here.
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "v$VERSION"
+          echo "Build started for v$VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build.yml" >> "$GITHUB_STEP_SUMMARY"

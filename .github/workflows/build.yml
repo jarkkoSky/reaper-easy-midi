@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:  # the Release workflow starts this on the new tag
 
 permissions:
   contents: read
@@ -21,6 +22,7 @@ jobs:
       - name: Test
         run: |
           lua5.4 tests/bridge_test.lua
+          python3 tests/release_version_test.py
           build/native/song_test
           xvfb-run -a build/native/plugin_test
           xvfb-run -a build/native/editor_test
@@ -46,7 +48,8 @@ jobs:
           path: build/*.zip
 
   release:
-    # Push a tag such as v0.2.0 to publish the zips and the binaries that index.xml points to.
+    # Runs on a tag: the Release workflow makes one (or push a tag such as v0.2.0 yourself).
+    # It publishes the zips and the binaries that index.xml points to.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
     runs-on: ubuntu-latest
