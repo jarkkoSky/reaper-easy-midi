@@ -405,7 +405,7 @@ function applyLane(){
   mask=flag(i)
   $('laneDialog').close()
   draw()
-  if($('tracks')?.children)$('tracks').children[2*(allLanes?i:0)]?.scrollIntoView({block:'nearest'})
+  $('tracks')?.querySelectorAll(':scope>.lane')[allLanes?i:0]?.scrollIntoView({block:'nearest'})
 }
 function askDelete(){
   let count=0
@@ -425,7 +425,7 @@ function deleteLane(){
   else if(!notes().length)cursorTick=0
   $('confirmDelete').close();$('laneDialog').close()
   draw()
-  if($('tracks')?.children)$('tracks').children[2*(allLanes?i:0)]?.scrollIntoView({block:'nearest'})
+  $('tracks')?.querySelectorAll(':scope>.lane')[allLanes?Math.min(editing,lanes.length-1):0]?.scrollIntoView({block:'nearest'})
 }
 function barEvents(j){return [...timedSteps(bars[j]),...(layers[j]??[])].sort((a,b)=>a.start-b.start)}
 function which(b){return lanes.flatMap((v,i)=>b&flag(i)?[i]:[])}
@@ -684,8 +684,10 @@ async function pickUpTrack(){
   if(laneTrack===null&&lanesChanged){laneTrack=guid;return storeLanes()}
   laneTrack=guid
   lanesChanged=false
+  // A track with no map shows only the lanes its notes need (carried), never the lanes of the
+  // track before, and offers the presets.
   const stored=readLanes(saved)
-  if(stored&&adoptLanes(stored))reaperStatus('Lanes of '+(name||'this track'))
+  if(adoptLanes(stored??[])&&stored)reaperStatus('Lanes of '+(name||'this track'))
 }
 // Saves the lanes with the track they belong to once you add, edit or delete a lane (or undo
 // that). Selecting a track, writing notes or undoing a note edit saves nothing.
@@ -725,7 +727,7 @@ function remapLanes(stored,[bars,layers,lanes,mask]){
   const remap=b=>lanes.reduce((r,v,i)=>on(b,i)&&to[i]>=0?r|flag(to[i]):r,0n)
   // Steps are [length, lanes, accented lanes, ghost lanes]; layers carry the same as b, a and g.
   for(const seq of bars)for(const step of seq??[]){step[1]=remap(step[1]);if(step.length>2){step[2]=remap(step[2]??0n);step[3]=remap(step[3]??0n)}}
-  return [layers.map(seq=>seq?.map(v=>({...v,b:remap(v.b),...v.a!=null&&{a:remap(v.a)},...v.g!=null&&{g:remap(v.g)}}))),next,remap(mask)||1n]
+  return [layers.map(seq=>seq?.map(v=>({...v,b:remap(v.b),...v.a!=null&&{a:remap(v.a)},...v.g!=null&&{g:remap(v.g)}}))),next,remap(mask)||(next.length?1n:0n)]
 }
 function adoptLanes(stored){
   // Same lanes and the same carried marks: nothing to do.
@@ -808,8 +810,9 @@ function loadItem(text){
   const barLength=j=>newMeters[j][0]*4*beat/newMeters[j][1],shortest=Math.min(...spellings.keys())
   // The track's own lanes stay. Pitches they lack get lanes marked carried, which belong to these
   // notes and are never saved as the track's map.
-  // A track without lanes of its own keeps the ones on screen, so there is always something to write with.
-  const own=lanes.filter(v=>!v.carried),newLanes=(own.length?own:lanes).map(v=>({...v})),byLane=new Map()
+  // Lanes carried for the notes of the item before are left behind. followTrack() then shows the
+  // map of the item's track.
+  const newLanes=lanes.filter(v=>!v.carried).map(v=>({...v})),byLane=new Map()
   for(const [at,n,ch,p,vel] of found.sort((a,b)=>a[0]-b[0])){
     const kind=ch===9?0:1
     if(kind&&ch!==0)moved++
@@ -1444,7 +1447,8 @@ function draw(){
   }
   const staffMarkup=html
   html=head+'<div id=tracks>'
-  if(!lanes.length)html+='<div class=presets role=group aria-label="Start with"><b>Start with</b>'+presetButtons()+'<button onclick="openLane()">Empty · add lanes yourself</button></div>'
+  // No lanes, or only lanes carried for notes: the track has no map yet.
+  if(!lanes.some(v=>!v.carried))html+='<div class=presets role=group aria-label="Start with"><b>Start with</b>'+presetButtons()+'<button onclick="openLane()">Empty · add lanes yourself</button></div>'
   const actual=notes()
   const sequence=[...actual,{n:w,b:mask,start:u,ghost:true,a:dyn>0?mask:0n,g:dyn<0?mask:0n}]
   lanes.forEach(({name,p,kind},i)=>{

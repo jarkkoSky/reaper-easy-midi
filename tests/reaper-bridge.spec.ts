@@ -196,10 +196,12 @@ test.describe('native extension', () => {
       await expect(status(page)).toHaveText(/^In REAPER: Drums · /);
       await select(page, '{bass}');
       await expect.poll(async () => (await laneNames(page))[0]).toBe('Low E');
-      // A track with no map keeps what is on screen, and selecting it saves nothing.
+      // A track with no map shows only the lanes its notes need, never the bass map, offers the
+      // presets, and selecting it saves nothing.
       await select(page, '{keys}');
+      await expect.poll(() => laneNames(page)).toEqual(['Big kick']);
+      await expect(page.getByRole('group', { name: 'Start with' })).toBeVisible();
       await polls(page, 2);
-      expect((await laneNames(page))[0]).toBe('Low E');
       expect((await fake(page)).saves).toBe(0);
       await select(page, '{drums}');
       await expect.poll(async () => (await laneNames(page))[0]).toBe('Big kick');
@@ -504,6 +506,39 @@ test.describe('following REAPER\'s selection', () => {
     await open(page);
     const carried = await page.evaluate(() => (lanes as { p: number; kind: number; carried?: boolean }[]).filter(v => v.carried).map(v => v.p));
     expect(carried.sort()).toEqual([45, 64]);
+  });
+
+  test('switching between items on two tracks never mixes their lanes', async ({ page }) => {
+    // Drums has a saved map; Keys has none. REAPER answers for the track of the item opened.
+    const drums = encodeURIComponent(JSON.stringify([{ kind: 0, p: 36, name: 'Kick' }, { kind: 0, p: 38, name: 'Snare' }, { kind: 0, p: 42, name: 'Hat' }]));
+    await page.addInitScript(drums => {
+      const w = window as unknown as Record<string, unknown>;
+      w.trackAnswer = `{drums}\nDrums\n${drums}`;
+      w.easyMidiTrack = async () => w.trackAnswer;
+    }, drums);
+    await extension('easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 840 9 36 100|note 3360 840 9 38 100|skipped 0|track {drums}|where Drums')({ page });
+    const names = () => page.evaluate(() => (lanes as { name: string }[]).map(l => l.name));
+    const openTrack = async (answer: string, item: string) => {
+      await page.evaluate(([answer, item]) => { const w = window as unknown as Record<string, unknown>; w.trackAnswer = answer; w.opened = item; }, [answer, item]);
+      await open(page);
+    };
+    const keysItem = 'easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 3360 0 60 100|note 3360 3360 0 64 100|skipped 0|track {keys}|where Keys';
+    const drumsItem = 'easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 840 9 36 100|note 3360 840 9 38 100|skipped 0|track {drums}|where Drums';
+    await open(page);
+    expect(await names()).toEqual(['Kick', 'Snare', 'Hat']);
+    // Keys has no map: only the lanes its notes need, none of the drums', and the presets.
+    await openTrack('{keys}\nKeys\n', keysItem);
+    expect(await names()).toEqual(['C4', 'E4']);
+    await expect(page.getByRole('group', { name: 'Start with' })).toBeVisible();
+    await openTrack(`{drums}\nDrums\n${drums}`, drumsItem);
+    expect(await names()).toEqual(['Kick', 'Snare', 'Hat']);
+    await expect(page.getByRole('group', { name: 'Start with' })).toHaveCount(0);
+    await openTrack('{keys}\nKeys\n', keysItem);
+    expect(await names()).toEqual(['C4', 'E4']);
+    expect(await page.evaluate(() => (song().notes as { p: number }[]).map(n => n.p).sort())).toEqual([60, 64]);
+    // Another item on the same track leaves the first item's empty lanes behind.
+    await openTrack('{keys}\nKeys\n', keysItem.replace('note 0 3360 0 60 100|note 3360 3360 0 64 100', 'note 0 3360 0 67 100'));
+    expect(await names()).toEqual(['G4']);
   });
 
   test('an item that ends mid-bar keeps its length', async ({ page }) => {
