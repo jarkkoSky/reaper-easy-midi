@@ -289,7 +289,7 @@ test.describe('layout', () => {
     const box = (q: string) => page.locator(q).first().boundingBox();
     const [lanes, dock, row] = [await box('#tracks'), await box('.dock'), await box('.track')];
     expect(Math.abs(lanes!.y + lanes!.height - dock!.y)).toBeLessThan(1);
-    expect(row!.height).toBeGreaterThan(36); // 16 lanes share the room, so rows grow
+    expect(row!.height).toBeGreaterThan(28); // 16 lanes share the room, so rows grow past --minrow (22px) to --row (32px)
     // The page fits the window: no page scrolling.
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1000);
   });
