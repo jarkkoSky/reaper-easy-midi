@@ -26,10 +26,12 @@ test('in REAPER the window starts fitted to the editor, with no empty room', asy
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   await expect(page.getByRole('group', { name: 'Start with' })).toBeVisible();
   await expect.poll(() => page.viewportSize()!.height).toBeLessThan(400);
-  // The prompt's row ends about where the notation dock starts: no empty lanes area under it.
-  const gap = await page.evaluate(() =>
-    document.querySelector('.dock')!.getBoundingClientRect().top - document.querySelector('.presets')!.getBoundingClientRect().bottom);
-  expect(gap).toBeLessThan(12); // borders and the grid's padding only
+  // Under the prompt, at most the lanes area's own minimum height (three short rows) is left.
+  const { gap, room } = await page.evaluate(() => ({
+    gap: document.querySelector('.dock')!.getBoundingClientRect().top - document.querySelector('#tracks')!.getBoundingClientRect().top,
+    room: 3 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--minrow')),
+  }));
+  expect(gap).toBeLessThanOrEqual(Math.max(room, await page.locator('#tracks .presets').evaluate(e => e.getBoundingClientRect().height)) + 2);
   expect(Math.abs(await emptyRoom(page))).toBeLessThanOrEqual(1);
 });
 
@@ -44,16 +46,17 @@ test('the window grows for lanes and dialogs, and stops fitting once the user si
   const lanes = page.locator('#tracks .lane');
   await expect(lanes).toHaveCount(8);
   const rows = await lanes.evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
-  expect(Math.min(...rows)).toBeGreaterThanOrEqual(40);
+  const fullRow = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--row')));
+  expect(Math.min(...rows)).toBeGreaterThanOrEqual(fullRow - 1);
   await expect(lanes.last()).toBeInViewport({ ratio: 1 });
   const fitted = page.viewportSize()!.height;
   expect(Math.abs(await emptyRoom(page))).toBeLessThanOrEqual(1);
 
-  // Help is long: it scrolls instead of stretching an editor that is already tall enough.
+  // Help is long: the window grows to at most 600 px for it (the rest scrolls), and shrinks back after.
   await page.getByRole('button', { name: 'Help' }).click();
-  await page.waitForTimeout(300);
-  expect(page.viewportSize()!.height).toBe(fitted);
+  await expect.poll(() => page.viewportSize()!.height).toBe(Math.max(fitted, 600));
   await page.keyboard.press('Escape');
+  await expect.poll(() => page.viewportSize()!.height).toBe(fitted);
 
   // Back to no lanes: the window shrinks, and grows again while the Add lane dialog is open.
   await page.evaluate(() => usePreset(-1));
