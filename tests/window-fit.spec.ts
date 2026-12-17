@@ -1,14 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // In REAPER the extension answers window.easyMidiFitHeight(px) by resizing its window. Here the
-// viewport stands in for that window: the mock resizes it and answers the height it got.
+// viewport stands in for that window: like the extension, the mock answers at once and the
+// window resizes a little later.
 declare function usePreset(i: number): void;
 
 const fitWindow = async (page: Page) => {
   const asked: number[] = [];
   await page.exposeFunction('easyMidiFitHeight', async (height: number) => {
     asked.push(height);
-    await page.setViewportSize({ width: 1280, height });
+    setTimeout(() => page.setViewportSize({ width: 1280, height }).catch(() => {}), 60);
     return height;
   });
   await page.setViewportSize({ width: 1280, height: 820 });
@@ -24,7 +25,7 @@ test('in REAPER the window starts fitted to the editor, with no empty room', asy
   const asked = await fitWindow(page);
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   await expect(page.getByRole('group', { name: 'Start with' })).toBeVisible();
-  expect(page.viewportSize()!.height).toBeLessThan(400);
+  await expect.poll(() => page.viewportSize()!.height).toBeLessThan(400);
   // The prompt's row ends about where the notation dock starts: no empty lanes area under it.
   const gap = await page.evaluate(() =>
     document.querySelector('.dock')!.getBoundingClientRect().top - document.querySelector('.presets')!.getBoundingClientRect().bottom);
@@ -34,7 +35,7 @@ test('in REAPER the window starts fitted to the editor, with no empty room', asy
 
 test('the window grows for lanes and dialogs, and stops fitting once the user sizes it', async ({ page }) => {
   const asked = await fitWindow(page);
-  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect.poll(() => page.viewportSize()!.height).toBeLessThan(400);
   const empty = page.viewportSize()!.height;
 
   // Eight drum lanes, all at full height and none hidden.
@@ -63,6 +64,19 @@ test('the window grows for lanes and dialogs, and stops fitting once the user si
   const dialog = page.getByRole('dialog', { name: 'Add lane' });
   expect(await dialog.evaluate(d => d.scrollHeight <= d.clientHeight)).toBe(true); // nothing to scroll
   await page.keyboard.press('Escape');
+  await expect.poll(() => page.viewportSize()!.height).toBe(small);
+  await page.evaluate(() => usePreset(0));
+  await expect.poll(() => page.viewportSize()!.height).toBe(fitted);
+
+  // Two fits in a row (empty, then drums again): the late resize for the first isn't the user's.
+  await page.evaluate(async () => {
+    usePreset(-1);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+    usePreset(0);
+  });
+  await page.waitForTimeout(400);
+  expect(page.viewportSize()!.height).toBe(fitted);
+  await page.evaluate(() => usePreset(-1));
   await expect.poll(() => page.viewportSize()!.height).toBe(small);
   await page.evaluate(() => usePreset(0));
   await expect.poll(() => page.viewportSize()!.height).toBe(fitted);

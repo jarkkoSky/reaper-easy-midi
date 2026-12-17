@@ -191,9 +191,11 @@ bool windowVisible() { return g_window && IsWindowVisible(g_window) && !IsIconic
 
 // Gives the window's page area the height of `css` CSS pixels, as far as the screen's work area
 // allows, moving the window up if its bottom would go off screen. Keeps the width. Answers the
-// height the page got, in CSS pixels, or 0 when the window is maximized or minimized.
+// height the page got, in CSS pixels, 0 when the window is maximized (the user's choice), or -1
+// when it can't be fitted now (minimized).
 int fitHeight(int css) {
-  if (!g_window || IsZoomed(g_window) || IsIconic(g_window)) return 0;
+  if (!g_window || IsIconic(g_window)) return -1;
+  if (IsZoomed(g_window)) return 0;
   const int dpi = webview::detail::get_window_dpi(g_window);
   RECT frame, client;
   if (!GetWindowRect(g_window, &frame) || !GetClientRect(g_window, &client)) return 0;
@@ -270,8 +272,8 @@ void destroyAfterFailedWebview() { destroyWindow(); }
 // As on Windows above. GTK sizes are in the same logical pixels as the page's CSS pixels.
 int fitHeight(int css) {
   GdkWindow *w = g_window ? gtk_widget_get_window(g_window) : nullptr;
-  if (!w || (gdk_window_get_state(w) & (GDK_WINDOW_STATE_MAXIMIZED | GDK_WINDOW_STATE_FULLSCREEN |
-                                        GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_TILED)))
+  if (!w || (gdk_window_get_state(w) & GDK_WINDOW_STATE_ICONIFIED)) return -1;
+  if (gdk_window_get_state(w) & (GDK_WINDOW_STATE_MAXIMIZED | GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_TILED))
     return 0;
   int width = 0, height = 0;
   gtk_window_get_size(GTK_WINDOW(g_window), &width, &height);
