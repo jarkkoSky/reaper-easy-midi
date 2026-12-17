@@ -5,7 +5,11 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
-  workflow_dispatch:  # the Release workflow starts this on the new tag
+  workflow_call:  # the Release workflow builds and publishes its new tag with this
+    inputs:
+      tag:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -16,6 +20,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
       - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev lua5.4 xvfb
       - run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build/native -j4
@@ -38,6 +44,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
       - run: cmake -S native -B build/native -A x64
       - run: cmake --build build/native --config Release
       - run: build/native/Release/song_test.exe
@@ -50,7 +58,7 @@ jobs:
   release:
     # Runs on a tag: the Release workflow makes one (or push a tag such as v0.2.0 yourself).
     # It publishes the zips and the binaries that index.xml points to.
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -65,6 +73,7 @@ jobs:
           cd artifacts
           unzip -jo easy-midi-extension-windows-x64.zip 'UserPlugins/*'
           unzip -jo easy-midi-extension-linux-x86_64.zip 'UserPlugins/*'
-      - run: gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --title "Easy Midi $GITHUB_REF_NAME" --generate-notes
+      - run: gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --title "Easy Midi $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}

@@ -36,9 +36,9 @@ def apply(version, notes, time, base=root):
     # Every file ReaPack installs comes from the tagged release, so all packages match.
     sub(index, r'/releases/download/v[\d.]+/', f'/releases/download/v{v}/', 2)
     sub(index, r'/raw/(?:main|v[\d.]+)/', f'/raw/v{v}/', 11)
-    if notes:
-        cdata = notes.replace(']]>', ']]]]><![CDATA[>')
-        sub(index, r'<changelog><!\[CDATA\[.*?\]\]></changelog>', lambda m: f'<changelog><![CDATA[{cdata}]]></changelog>', 2)
+    notes = notes or f'Version {v}. The GitHub release lists what changed.'
+    cdata = notes.replace(']]>', ']]]]><![CDATA[>')
+    sub(index, r'(?s)<changelog><!\[CDATA\[.*?\]\]></changelog>', lambda m: f'<changelog><![CDATA[{cdata}]]></changelog>', 2)
     sub(base / 'reaper' / 'Easy Midi.lua', r'(?m)^-- @version .*$', f'-- @version {v}', 1)
     sub(base / 'native' / 'CMakeLists.txt', r'(project\(reaper_easymidi VERSION )[\d.]+', lambda m: m[1] + v, 1)
     return v

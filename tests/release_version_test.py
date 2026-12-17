@@ -32,5 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert 'project(reaper_easymidi VERSION 1.2.3 ' in (tmp / 'native/CMakeLists.txt').read_text()
     # Running it again (e.g. a retried release) still finds every place.
     rv.apply((1, 2, 4), '', '2027-01-02T03:04:05Z', tmp)
-    assert (tmp / 'index.xml').read_text().count('/raw/v1.2.4/') == 11
+    index = (tmp / 'index.xml').read_text()
+    assert index.count('/raw/v1.2.4/') == 11
+    assert index.count('<changelog><![CDATA[Version 1.2.4. The GitHub release lists what changed.]]></changelog>') == 2, 'no notes: no stale changelog'
 print('release version tests passed')
