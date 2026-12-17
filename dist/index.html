@@ -644,11 +644,13 @@ async function pickUpTrack(){
   let answer
   try{answer=String(await window.easyMidiTrack())}catch{return}
   // Not while a lane is being edited or a note dragged: try again on the next poll.
-  if($('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className))return
+  const busy=()=>$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
+  if(busy())return
   const [guid,name,saved]=answer.split('\n')
   if(!guid)return
   if(guid===laneTrack)return storeLanes()
   await storeLanes() // what you changed on the track you leave stays with it
+  if(busy())return // a dialog or drag started meanwhile: renumbering lanes now would confuse it
   // Lanes set up before any track was known belong to the first one: keep them and save them there.
   if(laneTrack===null&&lanesChanged){laneTrack=guid;return storeLanes()}
   laneTrack=guid
