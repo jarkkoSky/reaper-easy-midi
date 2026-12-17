@@ -1,5 +1,5 @@
 -- @description Easy Midi: step editor for REAPER
--- @version 0.2.0
+-- @version 0.3.0
 -- @author jarkkoSky
 -- @about
 --   Opens the Easy Midi step editor in a browser through REAPER's web interface.
