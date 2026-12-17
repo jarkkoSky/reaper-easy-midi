@@ -11,7 +11,11 @@ state, inserted = {'EasyMidi/bridge': 'ready'}, []
 
 def run_bridge():
     text = ''.join(f'{k}\t{v}\n' for k, v in state.items())
-    out = subprocess.run([shutil.which('lua5.4') or 'lua', 'tests/handle_once.lua'], input=text, capture_output=True, text=True, cwd=root, check=True).stdout
+    run = subprocess.run([shutil.which('lua5.4') or 'lua', 'tests/handle_once.lua'], input=text, capture_output=True, text=True, cwd=root)
+    if run.returncode:
+        sys.stderr.write(run.stderr)
+        raise RuntimeError('the Lua bridge failed')
+    out = run.stdout
     state.clear()
     for line in out.splitlines():
         kind, *rest = line.split('\t')

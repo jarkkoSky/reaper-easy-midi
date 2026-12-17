@@ -31,6 +31,7 @@ End-to-end tests use [Playwright](https://playwright.dev/) with TypeScript and l
 
 ```sh
 npm install
+sudo apt install lua5.4   # for the REAPER bridge tests
 npx playwright install chromium
 npm test            # run the tests headless
 npm run test:ui     # open the Playwright UI

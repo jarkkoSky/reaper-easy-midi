@@ -16,7 +16,10 @@ declare let mask: bigint;
 const confirmation = (page: Page) => page.locator('#confirmation');
 
 test('the button stays hidden outside REAPER', async ({ page }) => {
+  // Wait for the page's probe of REAPER's web interface to fail before checking.
+  const probe = page.waitForResponse(r => r.url().includes('/_/GET/EXTSTATE/EasyMidi/bridge'));
   await page.goto('/');
+  expect((await probe).status()).toBe(404);
   await expect(page.locator('#reaper')).toBeHidden();
 });
 
@@ -46,17 +49,25 @@ test('an error from the native extension is shown', async ({ page }) => {
 });
 
 test.describe('REAPER web interface', () => {
-  const port = 8731;
+  let port = 0;
   let server: ChildProcess;
   test.beforeAll(async () => {
+    port = 8731 + test.info().parallelIndex; // one server per worker, so repeats can run in parallel
     server = spawn('python3', ['tests/mock_reaper_server.py', String(port)], { stdio: 'inherit' });
-    for (let i = 0; i < 50; i++) {
+    let exited = false;
+    server.on('exit', () => { exited = true; });
+    for (let i = 0; i < 50 && !exited; i++) {
       try { if ((await fetch(`http://127.0.0.1:${port}/easy_midi.html`)).ok) return; } catch {}
       await new Promise(r => setTimeout(r, 100));
     }
-    throw new Error('mock REAPER server did not start');
+    throw new Error(`mock REAPER server did not start on port ${port}`);
   });
-  test.afterAll(() => { server.kill(); });
+  test.afterAll(async () => {
+    if (server.exitCode !== null) return;
+    const gone = new Promise(r => server.once('exit', r));
+    server.kill();
+    await gone;
+  });
   test.describe.configure({ mode: 'serial' });
   const inserted = async () => (await (await fetch(`http://127.0.0.1:${port}/inserted`)).json()) as number[][];
 
