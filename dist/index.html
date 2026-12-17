@@ -201,6 +201,18 @@ select option{background:white;color:var(--ink)}
 #reaper[hidden]{display:none}
 #reaperStatus{font-size:12px;color:#c6ebd9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #reaperStatus.warn{color:#ffb39e}
+#dynamics{display:flex;gap:3px;padding:0 0 0 10px;border-left:1px solid var(--line)}
+#dynamics button{min-height:34px;width:36px;padding:2px;justify-content:center;border:1px solid var(--line)}
+#dynamics svg{width:28px;height:28px}
+#dynamics .on{background:var(--green);color:white;border-color:var(--green)}
+#dynamics text{font:700 11px system-ui,sans-serif;fill:currentColor;stroke:none}
+.note.acc{filter:brightness(.82) saturate(1.25);box-shadow:inset 0 4px #0008}
+.note.acc:after{content:'>';position:absolute;right:9px;top:50%;transform:translateY(-50%);font:bold 12px monospace}
+.note.soft{opacity:.5;top:9px;height:calc(100% - 18px)}
+.note.soft:before{display:none}
+.silent .note.soft{opacity:.15}
+.levels p{margin:2px 0 0;color:var(--dim);font-size:12px}
+.list .levels{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
 </style>
 <!-- Noto Music outlines, see NotoMusic-license.txt -->
 <svg style="position:absolute;width:0;height:0"><defs><path id="music0" transform="translate(-391.5 -445.0)" d="M50 488V512H733V488H573V378H210V488Z"/><path id="music1" transform="translate(-391.5 -311.0)" d="M50 244V268H210V378H573V268H733V244Z"/><path id="music2" transform="translate(-179.0 -500.5)" d="M147 878 307 683Q257 624 230.0 581.0Q203 538 203 494Q203 457 227.0 416.5Q251 376 303 314L287 292Q243 320 205 320Q177 320 163.0 301.5Q149 283 149 257Q149 225 162.5 196.5Q176 168 199 142L186 123Q117 173 84.0 214.0Q51 255 51 303Q51 346 78.0 366.0Q105 386 143 386Q173 386 221 363V365L67 570Q168 659 168 736Q168 797 104 878Z"/><path id="music3" transform="translate(-181.0 -499.5)" d="M155 269 251 609Q230 590 203.5 582.0Q177 574 151 574Q108 574 79.0 597.0Q50 620 50 663Q50 691 70.0 710.5Q90 730 121 730Q150 730 168.5 711.5Q187 693 187 662Q187 640 177 623Q177 617 189 617Q244 617 294 703H312L191 269Z"/><path id="music4" transform="translate(-215.0 -499.5)" d="M155 147 251 487Q230 468 203.5 460.0Q177 452 151 452Q108 452 79.0 475.0Q50 498 50 541Q50 569 69.5 588.5Q89 608 121 608Q150 608 168.5 589.5Q187 571 187 540Q187 518 177 501Q177 495 189 495Q230 495 267 541L319 731Q298 712 271.5 704.0Q245 696 219 696Q176 696 147.0 719.0Q118 742 118 785Q118 813 138.0 832.5Q158 852 189 852Q219 852 237.0 833.0Q255 814 255 784Q255 774 252.0 763.5Q249 753 245 745Q245 739 257 739Q312 739 362 825H380L191 147Z"/><path id="music5" transform="translate(-250.5 -475.5)" d="M155 -4 251 336Q230 317 203.5 309.0Q177 301 151 301Q108 301 79.0 324.0Q50 347 50 390Q50 417 70.0 437.0Q90 457 121 457Q150 457 168.5 438.5Q187 420 187 389Q187 367 177 350Q177 344 189 344Q230 344 267 390L319 580Q298 561 271.5 553.0Q245 545 219 545Q176 545 147.0 568.0Q118 591 118 634Q118 663 138.0 682.0Q158 701 189 701Q219 701 237.0 682.0Q255 663 255 633Q255 623 252.0 612.5Q249 602 245 594Q245 588 257 588Q298 588 334 633L390 834Q369 815 342.5 807.0Q316 799 290 799Q247 799 218.0 822.0Q189 845 189 888Q189 917 209.0 936.0Q229 955 260 955Q290 955 308.0 936.0Q326 917 326 887Q326 877 323.0 866.5Q320 856 316 848Q316 842 328 842Q382 842 433 928H451L191 -4Z"/><path id="music6" transform="translate(-355.5 -468.0)" d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z"/></defs></svg>
@@ -211,6 +223,7 @@ select option{background:white;color:var(--ink)}
 <main>
 <div class=tools><b>Note</b><div id=lengths></div><b id=dur></b>
 <div id=rhythm role=group aria-label="Rhythm"></div>
+<div id=dynamics role=group aria-label="Dynamics"></div>
 <button onclick="add(true)">Rest</button></div>
 <div id=meterError role=alert></div><div id=meter></div>
 <div class=scroll><div class=grid id=grid></div></div>
@@ -234,7 +247,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -371,8 +384,8 @@ function askDelete(){
 function deleteLane(){
   save()
   const f=flag(editing),remove=b=>(b&(f-1n))|((b&~(2n*f-1n))>>1n)
-  for(const seq of bars)for(const step of seq)step[1]=remove(step[1])
-  layers=layers.map(seq=>seq?.map(v=>({...v,b:remove(v.b)})).filter(v=>v.b||v.rest))
+  for(const seq of bars)for(const step of seq){step[1]=remove(step[1]);if(step.length>2){step[2]=remove(step[2]??0n);step[3]=remove(step[3]??0n)}}
+  layers=layers.map(seq=>seq?.map(v=>({...v,b:remove(v.b),a:remove(v.a??0n),g:remove(v.g??0n)})).filter(v=>v.b||v.rest))
   lanes.splice(editing,1)
   mask=remove(mask)
   if(!mask&&lanes.length)mask=1n
@@ -391,9 +404,9 @@ function song(){
   bars.forEach((seq,j)=>{
     const [num,den]=meters[j]
     meterChanges.push({at:t,num,den})
-    for(const {start,n,b} of barEvents(j))for(const i of which(b)){
+    for(const e of barEvents(j))for(const i of which(e.b)){
       const {kind,p}=lanes[i]
-      notes.push({at:t+start,n,ch:kind?0:9,p,vel:lanes[i].velocity??100})
+      notes.push({at:t+e.start,n:e.n,ch:kind?0:9,p,vel:velocity(i,levelOf(e,flag(i)))})
     }
     t+=num*4*beat/den
   })
@@ -591,12 +604,14 @@ function steps(){return bars[idx]}
 function used(){return steps().reduce((s,a)=>s+a[0],0)}
 function save(){
   stopLoop()
-  historyList.push(structuredClone([bars,idx,meters,layers,cursorTick,lanes,mask]))
+  historyList.push(structuredClone([bars,idx,meters,layers,cursorTick,lanes,mask,dynamics]))
+  lastWrite=null
   warning=''
 }
 function undo(){
   stopLoop()
-  if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask]=historyList.pop()
+  if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics]=historyList.pop()
+  lastWrite=null
   warning='';draw()
 }
 function clearBar(){save();bars[idx]=[];layers[idx]=[];cursorTick=0;draw()}
@@ -618,19 +633,55 @@ function seek(t){
 }
 function timedSteps(seq){
   let start=0
-  return seq.map(([n,b],index)=>{
-    const event={start,n,b,index}
+  return seq.map(([n,b,a=0n,g=0n],index)=>{
+    const event={start,n,b,a,g,index}
     start+=n
     return event
   })
 }
 function notes(){return [...timedSteps(steps()),...hits()].filter(v=>v.b)}
-function placeHit(start,n,b){
+// Per-note dynamics. Beside its lane mask b, each step ([n,b,a,g]) or layered hit ({start,n,b,a,g})
+// keeps an accent mask a and a ghost mask g. Level 1 is an accent, -1 a ghost note, 0 normal.
+let dyn=0,dynamics={accent:127,ghost:45},lastWrite=null
+const levelNames={1:'Accent','-1':'Ghost'}
+function levelOf(e,bit){return (e.a??0n)&bit?1:(e.g??0n)&bit?-1:0}
+// e is an event from notes() or timedSteps() of the current bar, or a layered hit itself.
+function setLevel(e,bits,d){
+  const t=e.index!=null?steps()[e.index]:e,[ka,kg]=e.index!=null?[2,3]:['a','g']
+  t[ka]=((t[ka]??0n)&~bits)|(d>0?bits:0n)
+  t[kg]=((t[kg]??0n)&~bits)|(d<0?bits:0n)
+}
+// An accent is never softer, and a ghost note never louder, than the lane's normal velocity.
+function velocity(i,d=0){
+  const base=lanes[i].velocity??100
+  return d>0?Math.max(base,dynamics.accent):d<0?Math.min(base,dynamics.ghost):base
+}
+function selectDynamic(d){dyn=dyn===d?0:d;warning='';draw()}
+// Shift+A / Shift+G: the notes just written, while the cursor still sits at their end; otherwise
+// the selected lanes' notes at the cursor, or else the ones that end there. Pressing again when
+// they all have that level makes them normal.
+function markAtCursor(d){
+  const at=cursorTickNow(),just=lastWrite?.bar===idx&&lastWrite.end===at&&(lastWrite.b&mask)?lastWrite:null
+  const bits=just?just.b&mask:mask,all=notes().filter(v=>v.b&bits)
+  let targets=just?all.filter(v=>v.start===just.start&&v.n===just.n):all.filter(v=>v.start===at)
+  if(!targets.length)targets=all.filter(v=>v.start+v.n===at)
+  if(!targets.length){warning='No note of the selected lanes is at the cursor.';return draw()}
+  const next=targets.every(v=>which(v.b&bits).every(i=>levelOf(v,flag(i))===d))?0:d
+  const resume=timer?loopPosition():null
+  save()
+  lastWrite=just
+  for(const v of targets)setLevel(v,v.b&bits,next)
+  if(resume==null)for(const v of targets)for(const i of which(v.b&bits))sound(i,Math.min(.5,v.n/beat*60/tempo()),undefined,next)
+  draw()
+  if(resume!=null)toggle(resume)
+}
+function placeHit(start,n,b,d=dyn){
   const same=timedSteps(steps()).find(v=>v.start===start&&v.n===n)
-  if(same){steps()[same.index][1]|=b;return}
-  const hit=hits().find(v=>v.start===start&&v.n===n)
+  if(same){steps()[same.index][1]|=b;setLevel(same,b,d);return}
+  let hit=hits().find(v=>v.start===start&&v.n===n)
   if(hit){hit.b|=b;delete hit.rest}
-  else (layerBank()[idx]??=[]).push({start,n,b})
+  else (layerBank()[idx]??=[]).push(hit={start,n,b})
+  setLevel(hit,b,d)
 }
 function finishEdit(at,resume){
   layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
@@ -649,13 +700,14 @@ function add(rest,gap=0,bits=mask,at=cursorTickNow()+gap){
     if(at>=used()&&(at-used())%n===0){
       const spaces=(at-used())/n
       for(let j=0;j<spaces;j++)steps().push([n,0n])
-      steps().push([n,b])
+      steps().push([n,b,dyn>0?b:0n,dyn<0?b:0n])
     }else if(!rest){
       placeHit(at,n,b)
     }else if(!hits().some(v=>v.start===at&&v.n===n)){
       (layerBank()[idx]??=[]).push({start:at,n,b:0n,rest:true})
     }
-    if(b&&resume==null)chord(b,n/beat*60/tempo())
+    if(b)lastWrite={bar:idx,start:at,n,b,end}
+    if(b&&resume==null)chord(b,n/beat*60/tempo(),undefined,{a:dyn>0?b:0n,g:dyn<0?b:0n})
     finishEdit(end,resume)
     return
   }
@@ -691,10 +743,20 @@ function preview(e,i,kind){
   }
 }
 function edit(e,i,kind){
-  const {existing,bit,start}=targetNote(e,i,kind)
+  const {existing,bit,start,i:lane}=targetNote(e,i,kind)
   if(!existing)return add(false,0,bit,start)
   const resume=timer?loopPosition():null
   save()
+  if(e.shiftKey){
+    // Shift+click cycles normal → accent → ghost → normal.
+    const next=[1,-1,0][[0,1,-1].indexOf(levelOf(existing,bit))]
+    setLevel(existing,bit,next)
+    if(resume==null)sound(lane,Math.min(.5,existing.n/beat*60/tempo()),undefined,next)
+    draw()
+    if(resume!=null)toggle(resume)
+    return
+  }
+  setLevel(existing,bit,0)
   if(existing.index!=null)steps()[existing.index][1]&=~bit
   else existing.b&=~bit
   finishEdit(start,resume)
@@ -764,11 +826,13 @@ function moveNote(i,start,lane,to,n){
     warning='Another note on that row is in the way.'
   else{
     save()
+    const level=levelOf(source,bit)
+    setLevel(source,bit,0)
     if(source.index!=null)steps()[source.index][1]&=~bit
     else source.b&=~bit
-    placeHit(to,n,target)
+    placeHit(to,n,target,level)
     layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
-    sound(lane,Math.min(.5,n/beat*60/tempo()))
+    sound(lane,Math.min(.5,n/beat*60/tempo()),undefined,level)
   }
   draw()
 }
@@ -783,6 +847,10 @@ function rhythmIcon(r){
   if(r<3)return '<svg viewBox="0 0 28 28"><ellipse cx="'+(9-2*r)+'" cy="20" rx="5" ry="3" transform="rotate(-18 '+(9-2*r)+' 20)" fill="currentColor"/><path d="M'+(13.7-2*r)+' 19V4"/>'+Array.from({length:r},(_,j)=>'<circle class=dot cx="'+(17.5-2*r+4.5*j)+'" cy="21.5" r="1.7"/>').join('')+'</svg>'
   const n=rhythms[r][3],heads=[5,14,23]
   return '<svg viewBox="0 0 28 28"><path d="M3 7V4.5h7M18 4.5h7V7"/><text x="14" y="8.2" text-anchor="middle">'+n+'</text>'+heads.map(x=>'<ellipse cx="'+x+'" cy="23" rx="3.4" ry="2.3" transform="rotate(-18 '+x+' 23)" fill="currentColor"/><path d="M'+(x+3)+' 22.5V12"/>').join('')+'<path class=beam d="M8 12H26"/></svg>'
+}
+function dynamicIcon(d){
+  const head='<ellipse cx="14" cy="18" rx="5" ry="3.4" transform="rotate(-18 14 18)" fill="currentColor"/>'
+  return '<svg viewBox="0 0 28 28">'+head+(d<0?'<text x="3" y="22">(</text><text x="21" y="22">)</text>':d>0?'<path d="M9 5l10 3.5L9 12"/>':'')+'</svg>'
 }
 // Each note uses a fixed-size SVG at the same percentage offset as its grid cell.
 const spellings=new Map()
@@ -802,7 +870,7 @@ function scoreEvents(m){
   const events=[]
   function append(e,b,voice,down){
     const same=events.find(v=>v.voice===voice&&v.start===e.start&&v.n===e.n)
-    if(same){same.b|=b;return}
+    if(same){same.b|=b;same.a=(same.a??0n)|(e.a??0n);same.g=(same.g??0n)|(e.g??0n);return}
     events.push({...e,...spellings.get(e.n),voice,b,down})
   }
   for(const e of combined){
@@ -872,8 +940,8 @@ function drawScore(m){
     for(let t=size();t<bar;t+=size())out+=mark(t,line(0,43,0,93,1,'#5146230b'))
   }
   let groupEnd=0
-  events.forEach(({n,b,start,i,r,label,group,rows,beam,down:direction,voice,extra},index)=>{
-    const chord=which(b).map(j=>lanes[j].name)
+  events.forEach(({n,b,a=0n,g=0n,start,i,r,label,group,rows,beam,down:direction,voice,extra},index)=>{
+    const chord=which(b).map(j=>lanes[j].name+(a&flag(j)?' accent':g&flag(j)?' ghost':''))
     const description=label+' '+(chord.join(' + ')||'rest')
     descriptions.push({start,description})
     let glyph='',dots=r===1?1:r===2?2:0
@@ -903,7 +971,15 @@ function drawScore(m){
           glyph+=line(x-4,y-4,x+4,y+4,2)+line(x-4,y+4,x+4,y-4,2)
           if((y===38&&(b&bitsFor(v=>v.p===46)))||i<2)glyph+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${ink}"/>`
         }else glyph+=`<ellipse cx="${x}" cy="${y}" rx="5.4" ry="3.7" transform="rotate(-18 ${x} ${y})" fill="${i>=2?ink:'#fffef9'}" stroke="${ink}" stroke-width="1.6"/>`
+        // Ghost notes in parentheses.
+        if(which(b&g).some(j=>ys[j]===y))glyph+=`<text class=paren x="${x-12}" y="${y+4.5}" font-size="13">(</text><text class=paren x="${x+7}" y="${y+4.5}" font-size="13">)</text>`
         glyph+=dot(shift?30:21,y%10===8?y-5:y)
+      }
+      // One accent mark on the notehead side, away from the stem.
+      // With two voices on the staff the mark goes beyond the stem tip, so it can't read as the other voice's.
+      if(b&a){
+        const y=direction!==undefined&&i?tip+(down?10:-10):down?Math.min(high,48)-12:Math.max(low,88)+12
+        glyph+=`<path class=accent d="M7 ${y-3.5}L17 ${y}L7 ${y+3.5}" fill="none" stroke="${ink}" stroke-width="1.5"/>`
       }
     }
     out+=mark(start,glyph,description)
@@ -959,6 +1035,9 @@ function draw(){
   const focused=document.activeElement?.matches(':focus-visible')?[...$('rhythm').children].indexOf(document.activeElement):-1
   $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<button title="'+name+' ('+key.toUpperCase()+')" aria-label="'+name+'" aria-keyshortcuts="'+key.toUpperCase()+'" aria-pressed="'+(rhythm===i)+'" class="'+(rhythm===i?'on':'')+'" onclick="selectRhythm('+i+')">'+rhythmIcon(i)+'</button>').join('')
   if(focused>=0)$('rhythm').children[focused].focus()
+  const focusedDyn=document.activeElement?.matches(':focus-visible')?[...$('dynamics').children].indexOf(document.activeElement):-1
+  $('dynamics').innerHTML=[[-1,'Ghost note','G'],[0,'Normal',''],[1,'Accent','A']].map(([d,name,key])=>'<button title="'+name+(key?' ('+key+', Shift+'+key+' changes notes at the cursor)':'')+'" aria-label="'+name+'"'+(key?' aria-keyshortcuts="'+key+'"':'')+' aria-pressed="'+(dyn===d)+'" class="'+(dyn===d?'on':'')+'" onclick="selectDynamic('+d+')">'+dynamicIcon(d)+'</button>').join('')
+  if(focusedDyn>=0)$('dynamics').children[focusedDyn].focus()
   $('filter').textContent=allLanes?'Active only':'Show all'
   $('title').textContent='Bar '+String(idx+1).padStart(2,'0')
   updateClock(u)
@@ -980,23 +1059,25 @@ function draw(){
   html=head+'<div id=tracks>'
   if(!lanes.length)html+='<p style="grid-column:1/-1">Add a lane to start writing.</p>'
   const actual=notes()
-  const sequence=[...actual,{n:w,b:mask,start:u,ghost:true}]
+  const sequence=[...actual,{n:w,b:mask,start:u,ghost:true,a:dyn>0?mask:0n,g:dyn<0?mask:0n}]
   lanes.forEach(({name,p,kind},i)=>{
     if(!allLanes&&visible&&!(visible&flag(i)))return
     const active=!!(mask&flag(i)),c='style="--c:'+laneColor(i)+'"'
     html+=`<div class=lane ${c}><button title="${esc(name)} · ${pitchName(p)} · Channel ${kind?1:10}" class="laneName ${active?'active':''}" aria-pressed="${active}" onclick="pick(${i})"><kbd>${i<8?i+1:''}</kbd><i class=swatch></i><span>${esc(name)}</span></button><button class=mapping aria-label="Edit ${esc(name)}, MIDI ${p}" title="Edit lane · MIDI ${p} · ${pitchName(p)}" onclick="openLane(${i})">${p}⌄</button>${['mute','solo'].map(key=>`<button title="${key} ${esc(name)}" class="${key}" aria-pressed="${!!lanes[i][key]}" onclick="mix(${i},'${key}')">${key[0].toUpperCase()}</button>`).join('')}</div><div ${c} class="track ${audible(i)?'':'silent'}" data-lane=${i} onpointermove="preview(event,${i})" onpointerleave="this.querySelector('.preview').hidden=true" onclick="edit(event,${i})"><i class=preview hidden></i>`
-    for(const {n,b,start,ghost} of sequence){
+    for(const e of sequence){
+      const {n,b,start,ghost}=e
       if(!(b&flag(i))||start+n>bar||ghost&&actual.some(v=>v.b&flag(i)&&v.start<start+n&&v.start+v.n>start))continue
       const text=!ghost&&hits().length?'<span class=value>'+lengthLabel(n).slice(2)+'</span>':''
-      html+=ghost?`<div class="note ghost" style="pointer-events:none;left:${start*percent}%;width:${n*percent}%"></div>`
-        :`<div class=note title="Drag to move, drag the right edge to change length, click to remove" onpointerdown="grabNote(event,${i},${start},${n})" style="left:${start*percent}%;width:${n*percent}%">${text}<b class=grip></b></div>`
+      const level=levelOf(e,flag(i)),levelClass=level>0?' acc':level<0?' soft':''
+      html+=ghost?`<div class="note ghost${levelClass}" style="pointer-events:none;left:${start*percent}%;width:${n*percent}%"></div>`
+        :`<div class="note${levelClass}" data-level="${levelNames[level]?.toLowerCase()??'normal'}" title="${levelNames[level]?levelNames[level]+' · ':''}Drag to move, drag the right edge to change length, click to remove, Shift+click for accent or ghost" onpointerdown="grabNote(event,${i},${start},${n})" style="left:${start*percent}%;width:${n*percent}%">${text}<b class=grip></b></div>`
     }
     html+='<div class=cursor style="left:'+u*percent+'%"></div><div class=needle></div></div>'
   })
   html+='</div><div class=dock>'+['Notation','Velocity','Event list'].map((name,i)=>`<button class="${panel===i?'chosen':''}" onclick="panel=${i};draw()">${name}</button>`).join('')+'</div>'
   if(panel===0)html+=staffMarkup
-  if(panel===1)html+='<div class=list>'+lanes.map((v,i)=>`<label>${esc(v.name)}<input type=range min=1 max=127 value="${v.velocity??100}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();lanes[${i}].velocity=+this.value;draw()"><output>${v.velocity??100}</output></label>`).join('')+'</div>'
-  if(panel===2)html+='<div class=list>'+(barEvents(idx).map(v=>`<button onclick="seek(${v.start})">Tick ${v.start}　·　${lengthLabel(v.n)}　·　${which(v.b).map(i=>esc(lanes[i].name)).join(', ')||'Rest'}</button>`).join('')||'Empty bar')+'</div>'
+  if(panel===1)html+='<div class=list><div class=levels>'+[['accent','Accents'],['ghost','Ghost notes']].map(([key,name])=>`<label>${name}<input type=range min=1 max=127 aria-label="${name} velocity" value="${dynamics[key]}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();dynamics.${key}=+this.value;draw()"><output>${dynamics[key]}</output></label>`).join('')+'<p>Accents are never softer, and ghost notes never louder, than a lane’s own velocity below.</p></div>'+lanes.map((v,i)=>`<label>${esc(v.name)}<input type=range min=1 max=127 value="${v.velocity??100}" oninput="this.nextElementSibling.textContent=this.value" onchange="save();lanes[${i}].velocity=+this.value;draw()"><output>${v.velocity??100}</output></label>`).join('')+'</div>'
+  if(panel===2)html+='<div class=list>'+(barEvents(idx).map(v=>`<button onclick="seek(${v.start})">Tick ${v.start}　·　${lengthLabel(v.n)}　·　${which(v.b).map(i=>esc(lanes[i].name)+(levelNames[levelOf(v,flag(i))]?' ('+levelNames[levelOf(v,flag(i))].toLowerCase()+')':'')).join(', ')||'Rest'}</button>`).join('')||'Empty bar')+'</div>'
   grid.innerHTML=html
   if(panel&&grid.querySelector)grid.querySelector(".list").scrollTop=listTop
   $('tracks').scrollTop=lastScroll
@@ -1053,7 +1134,7 @@ function drumHit(i,t,scheduled,gain){
   source.onended=()=>{pending.delete(source);openHats.delete(hit)}
   source.start(t)
 }
-function sound(i,len,when){if(audible(i))playPitch(lanes[i].kind,lanes[i].p,len,when,(lanes[i].velocity??100)/100)}
+function sound(i,len,when,d=0){if(audible(i))playPitch(lanes[i].kind,lanes[i].p,len,when,velocity(i,d)/100)}
 function playPitch(mode,i,len,when,gain=1){
   ctx??=new AudioContext()
   ctx.resume()
@@ -1069,7 +1150,7 @@ function playPitch(mode,i,len,when,gain=1){
   o.start(t)
   o.stop(t+len)
 }
-function chord(b,n,when){for(const i of which(b))sound(i,n,when)}
+function chord(b,n,when,e={}){for(const i of which(b))sound(i,n,when,levelOf(e,flag(i)))}
 function stopLoop(){clearInterval(timer);for(const node of pending)node.stop();pending.clear();timer=null;position=-1;updateClock(cursorTickNow());$('play').textContent=follow?.state&1?'■':'▶';showNeedle(null)}
 function showNeedle(t){document.querySelectorAll('.needle').forEach(e=>{e.style.display=t==null?'none':'block';if(t!=null)e.style.left=t*percent+'%'})}
 let loopPosition
@@ -1078,14 +1159,14 @@ ctx??=new AudioContext();ctx.resume()
 const seconds=60/tempo()/beat,start=ctx.currentTime+(from?0:.025)-from*seconds,events=[]
 loopPosition=()=>Math.max(0,ctx.currentTime-start)/seconds%bar
 for(const hit of barEvents(idx)){
-  if(hit.b)events.push({b:hit.b,len:hit.n*seconds,next:start+(hit.start<from?hit.start+bar:hit.start)*seconds})
+  if(hit.b)events.push({b:hit.b,a:hit.a,g:hit.g,len:hit.n*seconds,next:start+(hit.start<from?hit.start+bar:hit.start)*seconds})
 }
 events.sort((a,b)=>a.next-b.next)
 function tick(){
   const now=ctx.currentTime
   for(const event of events){
     while(event.next<now+.1){
-      if(event.next>=now-.01)chord(event.b,event.len,event.next)
+      if(event.next>=now-.01)chord(event.b,event.len,event.next,event)
       event.next+=bar*seconds
     }
   }
@@ -1093,8 +1174,10 @@ function tick(){
   showNeedle(position)
 }
 tick();timer=setInterval(tick,20)}
-onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
-let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo}[e.key]
+onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
+let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,}[e.key]
+const level={a:1,g:-1}[e.key.toLowerCase()]
+if(level)a=()=>e.shiftKey?markAtCursor(level):selectDynamic(level)
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)
