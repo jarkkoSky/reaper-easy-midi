@@ -82,7 +82,10 @@ int main() {
 
   // A loop still active in another project tab is put back there before one starts in this
   // tab, and the cursor held for that tab doesn't move bar 1 here. (The mock has one transport.)
-  s.items[0]->deleted = true; // unlinked: bar 1 at the edit cursor
+  s.items[0]->deleted = true; // unlinked: bar 1 where the next item goes, the bar at the edit cursor
+  s.timeSigs = {{0, 4, 4}};
+  s.cursor = 11; // quarter note 22, in the bar from 20
+  CHECK(anchorQN() == 20);
   s.cursor = 10; s.loopStart = 1; s.loopEnd = 3; s.repeat = 0;
   CHECK(transport::toggleLoop(4, 4) == "playing" && s.loopStart == 12 && s.cursor == 12);
   transport::onTimer();

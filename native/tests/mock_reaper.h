@@ -1,5 +1,5 @@
 #pragma once
-// A stand-in for the REAPER API: tempo 120 everywhere (1 quarter note = 0.5 s), take PPQ 960.
+// A stand-in for the REAPER API: tempo 120 and 4/4 everywhere (1 quarter note = 0.5 s, a bar = 4 quarter notes), take PPQ 960.
 #include <string>
 #include <vector>
 
@@ -13,6 +13,7 @@ struct State {
   double cursor = 0;
   std::vector<std::string> undo;
   std::string resourcePath = ".", console;
+  double qnError = 0; // subtracted from every time-to-QN conversion, like rounding error
   int project = 1; // pretend ReaProject* of the active tab
   // Transport. Time signature markers as {quarter note, num, den}, sorted, the first at 0.
   std::vector<std::vector<int>> timeSigs{{0, 4, 4}};

@@ -42,5 +42,8 @@
 #define REAPERAPI_WANT_SetEditCurPos2
 #define REAPERAPI_WANT_OnPlayButtonEx
 #define REAPERAPI_WANT_OnStopButtonEx
+#define REAPERAPI_WANT_CountTrackMediaItems
+#define REAPERAPI_WANT_GetTrackMediaItem
+#define REAPERAPI_WANT_TimeMap_QNToMeasures
 #include <reaper_plugin.h>
 #include <reaper_plugin_functions.h>

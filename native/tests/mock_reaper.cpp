@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 
 namespace mock {
@@ -31,7 +32,7 @@ void install() {
   };
   GetMediaTrackInfo_Value = [](MediaTrack *t, const char *) { return (double)T(t)->number; };
   GetCursorPosition = []() { return state.cursor; };
-  TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2; };
+  TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2 - state.qnError; };
   CreateNewMIDIItemInProj = [](MediaTrack *t, double s, double e, const bool *qn) -> MediaItem * {
     if (!qn || !*qn) return nullptr;
     state.items.push_back(new Item{T(t), s, e});
@@ -59,7 +60,31 @@ void install() {
     return false;
   };
   TakeIsMIDI = [](MediaItem_Take *) { return true; };
-  GetMediaItemInfo_Value = [](MediaItem *i, const char *) { return reinterpret_cast<Item *>(i)->startQN / 2; };
+  GetMediaItemInfo_Value = [](MediaItem *i, const char *what) {
+    auto *item = reinterpret_cast<Item *>(i);
+    return std::strcmp(what, "D_LENGTH") ? item->startQN / 2 : (item->endQN - item->startQN) / 2;
+  };
+  CountTrackMediaItems = [](MediaTrack *t) {
+    return (int)std::count_if(state.items.begin(), state.items.end(), [t](Item *i) { return i->track == T(t) && !i->deleted; });
+  };
+  GetTrackMediaItem = [](MediaTrack *t, int n) -> MediaItem * {
+    for (auto *i : state.items) if (i->track == T(t) && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
+    return nullptr;
+  };
+  // Bars laid out by state.timeSigs (each marker starts a bar).
+  TimeMap_QNToMeasures = [](ReaProject *, double qn, double *start, double *end) {
+    double at = 0, length = 4;
+    int bar = 0;
+    for (;;) {
+      for (auto &m : state.timeSigs) if (m[0] <= at + 1e-9) length = m[1] * 4.0 / m[2];
+      if (qn < at + length - 1e-9) break;
+      at += length;
+      bar++;
+    }
+    if (start) *start = at;
+    if (end) *end = at + length;
+    return bar;
+  };
   MIDI_SetItemExtents = [](MediaItem *i, double s, double e) {
     reinterpret_cast<Item *>(i)->startQN = s;
     reinterpret_cast<Item *>(i)->endQN = e;
