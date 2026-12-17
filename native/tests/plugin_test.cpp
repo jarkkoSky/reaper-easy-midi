@@ -35,6 +35,7 @@ int main() {
   if (!plugin) { std::printf("dlopen: %s\n", dlerror()); return 1; }
   // REAPER hands SWELL's functions to the extension first. Only LOAD_GTK matters here.
   auto swellMain = (int (*)(void *, unsigned int, void *))dlsym(plugin, "SWELL_dllMain");
+  if (!swellMain) { std::puts("SWELL_dllMain is not exported"); return 1; }
   swellMain(nullptr, 1 /* DLL_PROCESS_ATTACH */, (void *)+[](const char *name) -> void * {
     if (strcmp(name, "SWELL_ExtendedAPI")) return nullptr;
     return (void *)+[](const char *key, void *) -> void * { return strcmp(key, "LOAD_GTK") ? nullptr : (void *)"OK"; };
@@ -74,9 +75,11 @@ int main() {
   const int shown = toggle(40000);
   command(nullptr, 40000, 0, 0, 0, nullptr);
   const int hidden = toggle(40000);
-  std::printf("toggle state: %d then %d\n", shown, hidden);
+  command(nullptr, 40000, 0, 0, 0, nullptr);
+  const int again = toggle(40000);
+  std::printf("toggle state: %d, %d, %d\n", shown, hidden, again);
   entry(nullptr, nullptr); // REAPER unloading
   fs::remove_all(root);
-  if (shown != 1 || hidden != 0) { std::puts("plugin test FAILED"); return 1; }
+  if (shown != 1 || hidden != 0 || again != 1) { std::puts("plugin test FAILED"); return 1; }
   std::puts("plugin test passed");
 }

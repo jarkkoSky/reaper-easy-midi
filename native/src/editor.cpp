@@ -76,9 +76,29 @@ void showWindow(bool show) {
   SetForegroundWindow(g_window);
 }
 bool windowVisible() { return g_window && IsWindowVisible(g_window) && !IsIconic(g_window); }
-// Visible and in front: running the action again hides it. Otherwise it is brought to the front.
-bool windowInFront() { return windowVisible() && GetForegroundWindow() == g_window; }
 void destroyWindow() { if (g_window) DestroyWindow(g_window); g_window = nullptr; }
+
+// After the web view's constructor throws, its child and message windows still point at the
+// freed engine. Detach them before destroying anything, so no message reaches freed memory.
+void destroyAfterFailedWebview() {
+  auto detach = [](HWND hwnd) {
+    SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)DefWindowProcW);
+  };
+  if (g_window) EnumChildWindows(g_window, [](HWND child, LPARAM) -> BOOL {
+    SetWindowLongPtrW(child, GWLP_USERDATA, 0);
+    SetWindowLongPtrW(child, GWLP_WNDPROC, (LONG_PTR)DefWindowProcW);
+    return TRUE;
+  }, 0);
+  const DWORD thread = GetCurrentThreadId();
+  for (HWND w = nullptr; (w = FindWindowExW(HWND_MESSAGE, w, L"webview_message", nullptr));) {
+    if (GetWindowThreadProcessId(w, nullptr) != thread) continue;
+    detach(w);
+    DestroyWindow(w);
+    w = nullptr; // the list changed: search from the start
+  }
+  destroyWindow();
+}
 #else
 void createWindow() {
   // In REAPER, SWELL has already initialized GTK (LOAD_GTK in main.cpp); this is a no-op then.
@@ -101,8 +121,8 @@ void showWindow(bool show) {
   else gtk_widget_hide(g_window);
 }
 bool windowVisible() { return g_window && gtk_widget_get_visible(g_window); }
-bool windowInFront() { return windowVisible() && gtk_window_is_active(GTK_WINDOW(g_window)); }
 void destroyWindow() { if (g_window) gtk_widget_destroy(g_window); g_window = nullptr; }
+void destroyAfterFailedWebview() { destroyWindow(); }
 #endif
 
 } // namespace
@@ -118,7 +138,7 @@ void toggle(const std::string &url) {
       g_view = new webview::webview(std::getenv("EASY_MIDI_DEBUG") != nullptr, g_window);
     } catch (const webview::exception &error) {
       creating = false;
-      destroyWindow();
+      destroyAfterFailedWebview();
 #ifdef _WIN32
       // WebView2's start-up loop swallowed REAPER's quit message: post it again.
       if (error.error().code() == WEBVIEW_ERROR_CANCELED) { PostQuitMessage(0); return; }
@@ -126,7 +146,7 @@ void toggle(const std::string &url) {
       throw std::runtime_error(error.error().message().empty() ? "The web view could not start." : error.error().message());
     } catch (...) {
       creating = false;
-      destroyWindow();
+      destroyAfterFailedWebview();
       throw;
     }
     creating = false;
@@ -136,7 +156,7 @@ void toggle(const std::string &url) {
     showWindow(true);
     return;
   }
-  showWindow(!windowInFront());
+  showWindow(!windowVisible());
 }
 
 bool isVisible() { return windowVisible(); }

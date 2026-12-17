@@ -23,7 +23,7 @@ Song parseSong(const std::string &text) {
       Note n;
       if (!(words >> n.start >> n.length >> n.chan >> n.pitch >> n.vel))
         throw std::runtime_error("A note is incomplete.");
-      if (n.chan < 0 || n.chan > 15 || n.pitch < 0 || n.pitch > 127 || n.vel < 1 || n.vel > 127 || n.length <= 0)
+      if (n.start < 0 || !(n.start + n.length < 1e12) || n.chan < 0 || n.chan > 15 || n.pitch < 0 || n.pitch > 127 || n.vel < 1 || n.vel > 127 || n.length <= 0)
         throw std::runtime_error("A note is out of range.");
       song.notes.push_back(n);
     }

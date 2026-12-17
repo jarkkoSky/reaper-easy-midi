@@ -43,5 +43,6 @@ int main() {
   CHECK(errorOf("easymidi 1|ppq 3360|length 0") == "The pattern is empty.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 10|note 0 10 9 36") == "A note is incomplete.");
   CHECK(errorOf("easymidi 1|ppq 3360|length 10|note 0 10 9 200 100") == "A note is out of range.");
+  CHECK(errorOf("easymidi 1|ppq 3360|length 10|note -5 10 9 36 100") == "A note is out of range.");
   std::puts("song tests passed");
 }
