@@ -2,6 +2,10 @@
 
 A browser-based MIDI step editor for composing drum and pitched parts on one timeline. Export a MIDI file to import into REAPER.
 
+## Try it online
+
+The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi](https://jarkkosky.github.io/reaper-easy-midi/) on every push to `main`. The online copy is for trying the editor in a browser. An https page can't talk to REAPER's local web interface, so inside REAPER the editor has to be loaded from REAPER itself.
+
 ## Run locally
 
 From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` and open [Easy Midi](http://127.0.0.1:8000/). No build step is required.
