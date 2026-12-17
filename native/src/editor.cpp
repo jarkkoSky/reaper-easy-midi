@@ -28,6 +28,7 @@ void bindBridge() {
   g_view->bind(
       "easyMidiInsert",
       [](const std::string &id, const std::string &request, void *) {
+        if (!g_view) return;
         try {
           const std::string payload = webview::detail::json_parse(request, "", 0);
           g_view->resolve(id, 0, webview::detail::json_escape(insertSong(parseSong(payload))));
@@ -68,12 +69,24 @@ void createWindow() {
   if (!g_window) throw std::runtime_error("Could not create the Easy Midi window.");
 }
 
-void showWindow(bool show) { ShowWindow(g_window, show ? SW_SHOW : SW_HIDE); if (show) { fitWidget(); SetForegroundWindow(g_window); } }
-bool windowVisible() { return g_window && IsWindowVisible(g_window); }
+void showWindow(bool show) {
+  if (!show) { ShowWindow(g_window, SW_HIDE); return; }
+  ShowWindow(g_window, IsIconic(g_window) ? SW_RESTORE : SW_SHOW);
+  fitWidget();
+  SetForegroundWindow(g_window);
+}
+bool windowVisible() { return g_window && IsWindowVisible(g_window) && !IsIconic(g_window); }
+// Visible and in front: running the action again hides it. Otherwise it is brought to the front.
+bool windowInFront() { return windowVisible() && GetForegroundWindow() == g_window; }
 void destroyWindow() { if (g_window) DestroyWindow(g_window); g_window = nullptr; }
 #else
 void createWindow() {
-  if (!gtk_init_check(nullptr, nullptr)) throw std::runtime_error("GTK is not available.");
+  // In REAPER, SWELL has already initialized GTK (LOAD_GTK in main.cpp); this is a no-op then.
+  // Keep GTK from changing the process locale, which REAPER relies on for number formatting.
+  if (!gdk_display_get_default()) {
+    gtk_disable_setlocale();
+    if (!gtk_init_check(nullptr, nullptr)) throw std::runtime_error("GTK is not available.");
+  }
   g_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
   gtk_window_set_title(GTK_WINDOW(g_window), "Easy Midi");
   gtk_window_set_default_size(GTK_WINDOW(g_window), 1280, 820);
@@ -88,22 +101,42 @@ void showWindow(bool show) {
   else gtk_widget_hide(g_window);
 }
 bool windowVisible() { return g_window && gtk_widget_get_visible(g_window); }
+bool windowInFront() { return windowVisible() && gtk_window_is_active(GTK_WINDOW(g_window)); }
 void destroyWindow() { if (g_window) gtk_widget_destroy(g_window); g_window = nullptr; }
 #endif
 
 } // namespace
 
 void toggle(const std::string &url) {
+  // Creating the web view pumps messages (WebView2 start-up), so the action can run again meanwhile.
+  static bool creating = false;
+  if (creating) return;
   if (!g_view) {
-    createWindow();
-    g_view = new webview::webview(std::getenv("EASY_MIDI_DEBUG") != nullptr, g_window);
+    creating = true;
+    try {
+      createWindow();
+      g_view = new webview::webview(std::getenv("EASY_MIDI_DEBUG") != nullptr, g_window);
+    } catch (const webview::exception &error) {
+      creating = false;
+      destroyWindow();
+#ifdef _WIN32
+      // WebView2's start-up loop swallowed REAPER's quit message: post it again.
+      if (error.error().code() == WEBVIEW_ERROR_CANCELED) { PostQuitMessage(0); return; }
+#endif
+      throw std::runtime_error(error.error().message().empty() ? "The web view could not start." : error.error().message());
+    } catch (...) {
+      creating = false;
+      destroyWindow();
+      throw;
+    }
+    creating = false;
     bindBridge();
     g_view->set_size(1280, 820, WEBVIEW_HINT_NONE);
     g_view->navigate(url);
     showWindow(true);
     return;
   }
-  showWindow(!windowVisible());
+  showWindow(!windowInFront());
 }
 
 bool isVisible() { return windowVisible(); }

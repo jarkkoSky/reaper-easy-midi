@@ -44,6 +44,9 @@ function Bridge.parse(text)
   if not (song.ppq and song.ppq > 0 and song.length and song.length > 0) then error('The pattern is empty.') end
   for _, v in ipairs(song.notes) do
     if not (v.start and v.length and v.chan and v.pitch and v.vel) then error('A note is incomplete.') end
+    if v.chan < 0 or v.chan > 15 or v.pitch < 0 or v.pitch > 127 or v.vel < 1 or v.vel > 127 or v.length <= 0 then
+      error('A note is out of range.')
+    end
   end
   return song
 end
@@ -62,7 +65,11 @@ function Bridge.insert(song)
   end
   local startQN = r.TimeMap2_timeToQN(proj, r.GetCursorPosition())
   local item = r.CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, true)
-  local take = r.GetActiveTake(item)
+  local take = item and r.GetActiveTake(item)
+  if not take then
+    r.Undo_EndBlock2(proj, 'Insert Easy Midi pattern', -1)
+    error('REAPER could not create the MIDI item.')
+  end
   r.GetSetMediaItemTakeInfo_String(take, 'P_NAME', 'Easy Midi', true)
   for _, v in ipairs(song.notes) do
     local s = r.MIDI_GetPPQPosFromProjQN(take, startQN + v.start / song.ppq)

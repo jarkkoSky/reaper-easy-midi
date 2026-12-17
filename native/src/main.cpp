@@ -5,7 +5,7 @@
 #include <cctype>
 #include <cstdio>
 #include <exception>
-#include <fstream>
+#include <filesystem>
 #include <string>
 
 #include "editor.h"
@@ -31,7 +31,8 @@ std::string fileUrl(std::string path) {
 bool onCommand(KbdSectionInfo *, int command, int, int, int, HWND) {
   if (command != g_command) return false;
   const std::string path = pagePath();
-  if (!std::ifstream(path)) {
+  std::error_code ignored;
+  if (!std::filesystem::exists(std::filesystem::u8path(path), ignored)) { // UTF-8 path, also on Windows
     ShowConsoleMsg(("Easy Midi: the editor page is missing. Reinstall Easy Midi so that this file exists:\n" + path + "\n").c_str());
     return true;
   }
@@ -61,7 +62,11 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (rec->caller_version != REAPER_PLUGIN_VERSION || REAPERAPI_LoadAPI(rec->GetFunc) != 0) return 0;
 #ifndef _WIN32
   // REAPER's SWELL only forwards window events to GTK widgets once GTK is loaded.
-  if (SWELL_ExtendedAPI) SWELL_ExtendedAPI("LOAD_GTK", nullptr);
+  // Without it, opening a GTK window would take over REAPER's event handling, so leave the action out.
+  if (!SWELL_ExtendedAPI || !SWELL_ExtendedAPI("LOAD_GTK", nullptr)) {
+    ShowConsoleMsg("Easy Midi: this REAPER build cannot show GTK windows, so the editor is unavailable.\n");
+    return 0;
+  }
 #endif
   custom_action_register_t action{0, "EASYMIDI_SHOW_EDITOR", "Easy Midi: Show/hide step editor", nullptr};
   g_command = rec->Register("custom_action", &action);

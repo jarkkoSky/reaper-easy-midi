@@ -4,7 +4,7 @@ A MIDI step editor for composing drum and pitched parts on one timeline. It runs
 
 ## Install in REAPER
 
-The extension needs the Microsoft Edge WebView2 Runtime on Windows, which Windows 10 and 11 already include. On Linux it needs WebKitGTK, e.g. `sudo apt install libwebkit2gtk-4.1-0`.
+The extension needs the Microsoft Edge WebView2 Runtime on Windows, which Windows 10 and 11 already include. On Linux it needs WebKitGTK, e.g. `sudo apt install libwebkit2gtk-4.1-0`, and glibc 2.35 or newer (Ubuntu 22.04, Debian 12 or later).
 
 - **With [ReaPack](https://reapack.com):** Extensions › ReaPack › Import repositories, paste `https://github.com/jarkkoSky/reaper-easy-midi/raw/main/index.xml`, install **Easy Midi (native extension)** and restart REAPER.
 - **By hand:** download `easy-midi-extension-windows-x64.zip` or `easy-midi-extension-linux-x86_64.zip` from the latest release or the Build workflow's artifacts. Unzip it into the folder that Options › Show REAPER resource path opens, then restart REAPER. It adds `UserPlugins/reaper_easymidi-*` and `Data/easy_midi/`.

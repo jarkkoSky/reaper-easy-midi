@@ -33,6 +33,12 @@ int main() {
 
   void *plugin = dlopen(EASYMIDI_PLUGIN, RTLD_NOW | RTLD_LOCAL);
   if (!plugin) { std::printf("dlopen: %s\n", dlerror()); return 1; }
+  // REAPER hands SWELL's functions to the extension first. Only LOAD_GTK matters here.
+  auto swellMain = (int (*)(void *, unsigned int, void *))dlsym(plugin, "SWELL_dllMain");
+  swellMain(nullptr, 1 /* DLL_PROCESS_ATTACH */, (void *)+[](const char *name) -> void * {
+    if (strcmp(name, "SWELL_ExtendedAPI")) return nullptr;
+    return (void *)+[](const char *key, void *) -> void * { return strcmp(key, "LOAD_GTK") ? nullptr : (void *)"OK"; };
+  });
   auto entry = (int (*)(void *, reaper_plugin_info_t *))dlsym(plugin, "ReaperPluginEntry");
   reaper_plugin_info_t rec{};
   rec.caller_version = REAPER_PLUGIN_VERSION;
