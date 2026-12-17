@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "mock_reaper.h"
 #include "reaper_api.h"
@@ -16,6 +17,10 @@
 namespace fs = std::filesystem;
 static std::map<std::string, void *> registered;
 static std::map<std::string, void *> api;
+
+// The Extensions menu, as SWELL's InsertMenuItem builds it.
+struct MenuEntry { int pos, id; std::string label; };
+static std::vector<MenuEntry> menuEntries;
 
 int main() {
   mock::install();
@@ -27,6 +32,7 @@ int main() {
   API(Undo_BeginBlock2); API(Undo_EndBlock2); API(UpdateArrange); API(ValidatePtr2); API(TakeIsMIDI);
   API(GetMediaItemInfo_Value); API(MIDI_SetItemExtents); API(MIDI_CountEvts); API(MIDI_DeleteNote);
   API(Undo_OnStateChange_Item); API(GetMediaItem_Track); API(EnumProjects); API(GetSetMediaItemInfo_String);
+  API(AddExtensionsMainMenu);
 
   // A resource folder with a space in its path, like "REAPER Media".
   fs::path root = fs::temp_directory_path() / "easy midi resource";
@@ -35,12 +41,19 @@ int main() {
 
   void *plugin = dlopen(EASYMIDI_PLUGIN, RTLD_NOW | RTLD_LOCAL);
   if (!plugin) { std::printf("dlopen: %s\n", dlerror()); return 1; }
-  // REAPER hands SWELL's functions to the extension first. Only LOAD_GTK matters here.
+  // REAPER hands SWELL's functions to the extension first: LOAD_GTK and the menu functions matter here.
   auto swellMain = (int (*)(void *, unsigned int, void *))dlsym(plugin, "SWELL_dllMain");
   if (!swellMain) { std::puts("SWELL_dllMain is not exported"); return 1; }
   swellMain(nullptr, 1 /* DLL_PROCESS_ATTACH */, (void *)+[](const char *name) -> void * {
-    if (strcmp(name, "SWELL_ExtendedAPI")) return nullptr;
-    return (void *)+[](const char *key, void *) -> void * { return strcmp(key, "LOAD_GTK") ? nullptr : (void *)"OK"; };
+    if (!strcmp(name, "SWELL_ExtendedAPI"))
+      return (void *)+[](const char *key, void *) -> void * { return strcmp(key, "LOAD_GTK") ? nullptr : (void *)"OK"; };
+    if (!strcmp(name, "GetMenuItemCount")) return (void *)+[](HMENU) { return (int)menuEntries.size() + 3; };
+    if (!strcmp(name, "InsertMenuItem"))
+      return (void *)+[](HMENU, int pos, BOOL byPos, MENUITEMINFO *mi) {
+        if (byPos && (mi->fMask & MIIM_ID) && (mi->fMask & MIIM_TYPE) && mi->fType == MFT_STRING)
+          menuEntries.push_back({pos, (int)mi->wID, mi->dwTypeData});
+      };
+    return nullptr;
   });
   auto entry = (int (*)(void *, reaper_plugin_info_t *))dlsym(plugin, "ReaperPluginEntry");
   reaper_plugin_info_t rec{};
@@ -60,6 +73,20 @@ int main() {
   auto command = (bool (*)(KbdSectionInfo *, int, int, int, int, HWND))registered["hookcommand2"];
   auto toggle = (int (*)(int))registered["toggleaction"];
   if (command(nullptr, 1, 0, 0, 0, nullptr)) { std::puts("handled another command"); return 1; }
+
+  // Extensions menu: one "Easy Midi" item for the action, added when REAPER first builds that menu only.
+  auto menuHook = (void (*)(const char *, HMENU, int))registered["hookcustommenu"];
+  if (!mock::state.extensionsMenu || !menuHook) { std::puts("no Extensions menu hook"); return 1; }
+  HMENU fakeMenu = (HMENU)&menuEntries;
+  menuHook("Main extensions", fakeMenu, 1); // shown again: nothing new
+  menuHook("Main toolbar", fakeMenu, 0);    // another menu
+  menuHook("Main extensions", nullptr, 0);
+  menuHook("Main extensions", fakeMenu, 0);
+  for (auto &e : menuEntries) std::printf("menu item at %d: %s (command %d)\n", e.pos, e.label.c_str(), e.id);
+  if (menuEntries.size() != 1 || menuEntries[0].id != 40000 || menuEntries[0].label != "Easy Midi" || menuEntries[0].pos != 3) {
+    std::puts("Extensions menu item is wrong");
+    return 1;
+  }
 
   // Before the page is installed: a console message, no window.
   command(nullptr, 40000, 0, 0, 0, nullptr);

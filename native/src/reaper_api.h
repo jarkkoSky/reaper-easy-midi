@@ -2,6 +2,7 @@
 // The REAPER API functions Easy Midi uses. One file defines REAPERAPI_IMPLEMENT before
 // including this: src/main.cpp in the extension, tests/mock_reaper.cpp in the tests.
 #define REAPERAPI_MINIMAL
+#define REAPERAPI_WANT_AddExtensionsMainMenu
 #define REAPERAPI_WANT_CountTracks
 #define REAPERAPI_WANT_CreateNewMIDIItemInProj
 #define REAPERAPI_WANT_GetActiveTake
