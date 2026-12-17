@@ -1,7 +1,7 @@
 """A stand-in for REAPER's web interface: serves the page from a flat web root like
 reaper_www_root, answers /_/GET|SET/EXTSTATE, and runs the Lua bridge (against a mock
 REAPER API) whenever the page files a request. Usage: python3 tests/mock_reaper_server.py PORT"""
-import subprocess, sys, urllib.parse
+import json, shutil, subprocess, sys, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -11,7 +11,7 @@ state, inserted = {'EasyMidi/bridge': 'ready'}, []
 
 def run_bridge():
     text = ''.join(f'{k}\t{v}\n' for k, v in state.items())
-    out = subprocess.run(['lua', 'tests/handle_once.lua'], input=text, capture_output=True, text=True, cwd=root, check=True).stdout
+    out = subprocess.run([shutil.which('lua5.4') or 'lua', 'tests/handle_once.lua'], input=text, capture_output=True, text=True, cwd=root, check=True).stdout
     state.clear()
     for line in out.splitlines():
         kind, *rest = line.split('\t')
@@ -24,7 +24,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', kind); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         if self.path == '/inserted':
-            return self.reply(200, repr(inserted).encode())
+            return self.reply(200, json.dumps(inserted).encode(), 'application/json')
         if self.path.startswith('/_/'):
             lines = []
             for command in self.path[3:].split(';'):

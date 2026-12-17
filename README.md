@@ -25,13 +25,27 @@ Click a lane name to select it, choose a note value and rhythm, then press Enter
 
 Export your work before reloading. The editor keeps the composition in memory.
 
+### Tests
+
+End-to-end tests use [Playwright](https://playwright.dev/) with TypeScript and live in `tests/`. They start the same local server automatically.
+
+```sh
+npm install
+npx playwright install chromium
+npm test            # run the tests headless
+npm run test:ui     # open the Playwright UI
+npm run typecheck   # type-check the specs and config
+```
+
+GitHub Actions runs the type check and tests on every pull request.
+
 ### The REAPER side
 
 `native/` is the extension in C++, built with CMake. It uses the [REAPER SDK](https://github.com/justinfrankel/reaper-sdk) and [webview](https://github.com/webview/webview), which shows the page with WebView2 on Windows and WebKitGTK on Linux. The page calls `window.easyMidiInsert(payload)`, and the extension parses the payload and writes the item through the REAPER API. On Linux, install `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`, then run `cmake -S native -B build/native && cmake --build build/native`. The tests are `build/native/song_test`, and also `xvfb-run build/native/plugin_test` and `xvfb-run build/native/editor_test`, which load the built extension and the real page against a mock REAPER API. `python3 tools/package_reaper.py --extension build/native/reaper_easymidi-x86_64.so` makes the zip. The Build workflow builds and tests both platforms on every pull request. Pushing a tag such as `v0.2.0` publishes a release, and the extension entry in `index.xml` points at that release.
 
 `reaper/Easy Midi.lua` is the web interface variant. The page and the script exchange the song through REAPER's ExtState, which the web interface exposes at `/_/GET/EXTSTATE` and `/_/SET/EXTSTATE`. The **Send to REAPER** button appears only when the page is served by REAPER. Inside REAPER the page is installed as `easy_midi.html` with the drum kit beside it as `easy_midi_kit.js`.
 
-Tests need Lua 5.4, Python 3, Node and Playwright. `lua tests/bridge_test.lua` checks the script against a mock REAPER API. `node tests/e2e.js` drives the page against a mock web interface that runs the same script.
+`lua tests/bridge_test.lua` checks the script against a mock REAPER API. `tests/reaper-bridge.spec.ts` (see Tests) drives Send to REAPER against a fake extension and against a mock web interface that runs the same script, so it needs Lua 5.4 too.
 
 When you change the extension, the script or the page, bump the versions in `index.xml`, `native/CMakeLists.txt` and `reaper/Easy Midi.lua`, then tag the release, so ReaPack offers the update.
 
