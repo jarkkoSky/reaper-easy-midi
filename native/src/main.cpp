@@ -1,5 +1,5 @@
-// Easy Midi REAPER extension entry point. Registers the "Easy Midi: Show/hide step editor" action
-// and an "Easy Midi" item for it in the Extensions menu.
+// Easy Midi REAPER extension entry point. Registers the "Easy Midi: Show/hide step editor" and
+// "Easy Midi: Edit selected MIDI item" actions, and an "Easy Midi" item in the Extensions menu.
 #define REAPERAPI_IMPLEMENT
 #include "reaper_api.h"
 
@@ -15,9 +15,12 @@
 
 namespace {
 
-int g_command = 0;
+int g_command = 0, g_openCommand = 0;
 int (*g_register)(const char *, void *) = nullptr;
-void onTimer() { easymidi::transport::onTimer(); }
+void onTimer() {
+  easymidi::transport::onTimer();
+  easymidi::editor::followSelection();
+}
 
 // file:// URL of the page that ReaPack or the zip installs into REAPER's resource folder.
 std::string pagePath() { return std::string(GetResourcePath()) + "/Data/easy_midi/index.html"; }
@@ -34,7 +37,7 @@ std::string fileUrl(std::string path) {
 }
 
 bool onCommand(KbdSectionInfo *, int command, int, int, int, HWND) {
-  if (command != g_command) return false;
+  if (command != g_command && command != g_openCommand) return false;
   const std::string path = pagePath();
   std::error_code ignored;
   if (!std::filesystem::exists(std::filesystem::u8path(path), ignored)) { // UTF-8 path, also on Windows
@@ -42,7 +45,8 @@ bool onCommand(KbdSectionInfo *, int command, int, int, int, HWND) {
     return true;
   }
   try {
-    easymidi::editor::toggle(fileUrl(path));
+    if (command == g_openCommand) easymidi::editor::openSelected(fileUrl(path));
+    else easymidi::editor::toggle(fileUrl(path));
   } catch (const std::exception &error) {
     ShowConsoleMsg((std::string("Easy Midi could not open its window: ") + error.what() +
 #ifdef _WIN32
@@ -99,6 +103,8 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   custom_action_register_t action{0, "EASYMIDI_SHOW_EDITOR", "Easy Midi: Show/hide step editor", nullptr};
   g_command = rec->Register("custom_action", &action);
   if (!g_command) return 0;
+  custom_action_register_t open{0, "EASYMIDI_OPEN_SELECTED", "Easy Midi: Edit selected MIDI item", nullptr};
+  g_openCommand = rec->Register("custom_action", &open);
   rec->Register("hookcommand2", (void *)onCommand);
   rec->Register("toggleaction", (void *)toggleState);
   g_register = rec->Register;

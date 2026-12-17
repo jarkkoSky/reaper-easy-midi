@@ -5,13 +5,14 @@
 #include <vector>
 
 namespace mock {
-struct Note { double s, e; int chan, pitch, vel; };
+struct Note { double s, e; int chan, pitch, vel; bool muted = false; };
 struct Track {
   std::string name; int number; bool selected = false;
   std::string instrument; // first instrument FX name, empty for none
   std::map<std::string, std::string> ext; // P_EXT:... values
 };
-struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; std::string guid; };
+struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; std::string guid; bool selected = false; bool midi = true;
+              bool loop = false; double sourceQN = 0; /* 0: as long as the item */ };
 struct State {
   std::vector<Track *> tracks;
   std::vector<Item *> items;

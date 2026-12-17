@@ -14,9 +14,10 @@ declare function change(x: number): void;
 declare function duration(i: number): void;
 declare function add(rest: boolean): void;
 declare let mask: bigint;
-declare let lanes: unknown;
+declare let lanes: { kind: number; p: number; name: string; velocity?: number }[];
+declare let meters: number[][];
 
-type Call = { kind: 'sync' | 'new'; payload: string };
+type Call = { kind: 'sync' | 'new' | 'open'; payload: string };
 const status = (page: Page) => page.locator('#reaperStatus');
 const noteCount = (page: Page) => page.evaluate(() => song().notes.length);
 
@@ -351,6 +352,227 @@ test.describe('native extension', () => {
       expect(await savedFor(page, '{bass}')).toEqual(['Low E']);
       expect(await savedFor(page, '{drums}')).toEqual(['Big kick', 'Rim snare']);
     });
+  });
+});
+
+test.describe('following REAPER\'s selection', () => {
+  // Two bars of 4/4 and one of 3/4, as the extension's openSelection() sends them.
+  const item = ['easymidi 1', 'ppq 3360', 'length 36960', 'meter 0 4 4', 'meter 13440 4 4', 'meter 26880 3 4',
+    'note 0 840 9 36 100', 'note 3360 840 9 38 70', 'note 6720 840 9 36 40', 'note 10080 840 9 36 127',
+    'note 13440 1000 9 51 100', 'note 26880 1680 9 45 90', 'note 30240 3360 1 64 80', 'skipped 2', 'track {t1}', 'where Drums'].join('|');
+  const extension = (opened: string | null, { ready = '', delay = 0 } = {}) => async ({ page }: { page: Page }) => {
+    await page.addInitScript(([opened, ready, delay]) => {
+      const w = window as unknown as Record<string, unknown> & { calls: Call[]; opened: string | null };
+      w.calls = [];
+      w.opened = opened as string | null;
+      const answer = (kind: Call['kind']) => async (payload: string) => {
+        w.calls.push({ kind, payload });
+        return `Drums · ${payload.split('|').filter(l => l.startsWith('note ')).length} notes`;
+      };
+      w.easyMidiSync = answer('sync');
+      w.easyMidiNewItem = answer('new');
+      w.easyMidiReady = async () => ready;
+      w.easyMidiOpenItem = async () => {
+        w.calls.push({ kind: 'open', payload: '' });
+        await new Promise(r => setTimeout(r, delay as number));
+        if (w.opened === null) throw 'Select a MIDI item or a track in REAPER first.';
+        return w.opened;
+      };
+    }, [opened, ready, delay] as const);
+    await page.goto('/');
+    await expect(status(page)).not.toHaveText('');
+  };
+  const calls = (page: Page) => page.evaluate(() => (window as unknown as { calls: Call[] }).calls);
+  const open = (page: Page) => page.evaluate(() => (window as unknown as { openReaperItem: () => Promise<void> }).openReaperItem());
+  // A new editor has no lanes: take the Drums preset before writing with Enter.
+  const drumLanes = (page: Page) => page.evaluate('usePreset(0)');
+  const payloadNotes = async (page: Page) => (await page.evaluate(() => reaperPayload())).split('|').filter(l => l.startsWith('note '));
+
+  test('loads the bars, meters, lanes and velocities, and edits go to that item', async ({ page }) => {
+    await extension(item)({ page });
+    await open(page);
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 7 notes');
+    await expect(page.locator('#guide')).toHaveText('From REAPER: 2 notes muted (left as they are), ' +
+      '1 note rounded to the nearest note value, 1 note moved to channel 1, 1 note set to the lane, accent or ghost velocity. ' +
+      'Your next change writes this into the item.');
+    expect(await page.evaluate(() => meters)).toEqual([[4, 4], [4, 4], [3, 4]]);
+    const lane = (p: number, kind = 0) => page.evaluate(([p, kind]) => lanes.find(v => v.p === p && v.kind === kind), [p, kind]);
+    expect(await lane(45)).toMatchObject({ name: 'Low tom', velocity: 90 });
+    expect((await lane(38))!.velocity).toBe(70);
+    expect((await lane(36))!.velocity).toBe(100);
+    // Bar 1 shows its notes (kick, snare, kick, loud kick).
+    await expect(page.locator('.note:not(.ghost)')).toHaveCount(4);
+    // Opening writes nothing.
+    await page.waitForTimeout(400);
+    expect((await calls(page)).map(c => c.kind)).toEqual(['open']);
+
+    // The payload keeps the item's length, its own velocities, and rounded lengths.
+    const payload = (await page.evaluate(() => reaperPayload())).split('|');
+    for (const want of ['length 36960', 'meter 26880 3 4', 'note 10080 840 9 36 127', 'note 6720 840 9 36 45', 'note 3360 840 9 38 70',
+      'note 13440 960 9 51 100', 'note 26880 1680 9 45 90', 'note 30240 3360 0 64 80'])
+      expect(payload).toContain(want);
+
+    // An edit rewrites the opened item: a sync, never a new item.
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('In REAPER: Drums · 8 notes');
+    expect((await calls(page)).map(c => c.kind)).toEqual(['open', 'sync']);
+    // Undo can't go back past the open, so it never writes the old bars into this item.
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await expect(status(page)).toHaveText('In REAPER: Drums · 7 notes');
+    expect(await noteCount(page)).toBe(7);
+  });
+
+  test('a loud note becomes an accent, and keeps it when moved', async ({ page }) => {
+    await extension(item)({ page });
+    await open(page);
+    await page.evaluate(() => (window as unknown as { moveNote: (...a: number[]) => void }).moveNote(
+      lanes.findIndex(v => v.p === 36 && !v.kind), 10080, lanes.findIndex(v => v.p === 36 && !v.kind), 11760, 840));
+    expect(await payloadNotes(page)).toContain('note 11760 840 9 36 127');
+  });
+
+  test('changes not yet written go to the old item first', async ({ page }) => {
+    await extension(item)({ page });
+    await drumLanes(page);
+    await page.keyboard.press('Enter');
+    await open(page);
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 7 notes');
+    expect((await calls(page)).map(c => c.kind)).toEqual(['new', 'open']);
+  });
+
+  test('an edit while an item opens is never written into it', async ({ page }) => {
+    await extension(item, { delay: 400 })({ page });
+    const opening = open(page);
+    await page.waitForTimeout(50);
+    await page.keyboard.press('Enter');
+    await opening;
+    await page.waitForTimeout(400);
+    expect((await calls(page)).map(c => c.kind)).toEqual(['open']);
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 7 notes');
+  });
+
+  test('says when nothing is selected and keeps the bars', async ({ page }) => {
+    await extension(null)({ page });
+    const before = await page.evaluate(() => reaperPayload());
+    await open(page);
+    await expect(status(page)).toHaveText('REAPER: Select a MIDI item or a track in REAPER first.');
+    await expect(status(page)).toHaveClass(/warn/);
+    expect(await page.evaluate(() => reaperPayload())).toBe(before);
+  });
+
+  test('opens what is selected when the page starts', async ({ page }) => {
+    await extension(item, { ready: 'open' })({ page });
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 7 notes');
+  });
+
+  test('a track without an item gives empty bars, and the first note makes the item', async ({ page }) => {
+    await extension(['easymidi 1', 'ppq 3360', 'length 0', 'meter 0 3 4', 'new', 'track {t2}', 'where Bass'].join('|'))({ page });
+    await open(page);
+    await expect(status(page)).toHaveText('In REAPER: Bass · your first note makes a new item');
+    expect(await noteCount(page)).toBe(0);
+    expect(await page.evaluate(() => meters)).toEqual([[3, 4]]);
+    await drumLanes(page);
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('In REAPER: Drums · 1 notes');
+    const sent = await calls(page);
+    expect(sent.map(c => c.kind)).toEqual(['open', 'sync']);
+    expect(sent[1].payload).toContain('length 10080');
+  });
+
+  test('leaving empty bars for a track without writing creates nothing', async ({ page }) => {
+    await extension(['easymidi 1', 'ppq 3360', 'length 0', 'meter 0 4 4', 'new', 'track {t2}', 'where Bass'].join('|'))({ page });
+    await open(page);
+    await page.evaluate(() => { (window as unknown as { opened: string }).opened = 'easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 840 9 36 100|skipped 0|where Drums'; });
+    await open(page);
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 1 note');
+    expect((await calls(page)).map(c => c.kind)).toEqual(['open', 'open']);
+  });
+
+  test('New item after opening an item has its own length', async ({ page }) => {
+    await extension('easymidi 1|ppq 3360|length 26880|meter 0 4 4|meter 13440 4 4|note 0 840 9 36 100|skipped 0|where Drums')({ page });
+    await open(page);
+    expect(await page.evaluate(() => reaperPayload())).toContain('|length 26880|');
+    await page.getByRole('button', { name: 'New item' }).click();
+    await expect.poll(async () => (await calls(page)).map(c => c.kind)).toEqual(['open', 'new']);
+    expect((await calls(page))[1].payload).toContain('|length 13440|'); // its one bar with notes, not the opened two
+  });
+
+  test('an item\'s extra pitches are carried lanes, not part of the track\'s lanes', async ({ page }) => {
+    await extension(item)({ page });
+    await drumLanes(page);
+    await open(page);
+    const carried = await page.evaluate(() => (lanes as { p: number; kind: number; carried?: boolean }[]).filter(v => v.carried).map(v => v.p));
+    expect(carried.sort()).toEqual([45, 64]);
+  });
+
+  test('an item that ends mid-bar keeps its length', async ({ page }) => {
+    await extension('easymidi 1|ppq 3360|length 20160|meter 0 4 4|meter 13440 4 4|note 0 840 9 36 100|skipped 0|where Drums')({ page });
+    await open(page);
+    expect(await page.evaluate(() => reaperPayload())).toContain('|length 20160|');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('In REAPER: Drums · 2 notes');
+    expect((await calls(page)).at(-1)!.payload).toContain('|length 20160|');
+  });
+
+  test('notes are fitted to the bars without overlaps', async ({ page }) => {
+    await extension(['easymidi 1', 'ppq 3360', 'length 26880', 'meter 0 4 4', 'meter 13440 4 4',
+      'note 13400 300 9 36 100', // 40 ticks early for bar 2: on its first beat
+      'note 0 50 0 60 100', 'note 0 900 1 60 100', // the same pitch twice at once: one is left out
+      'note 3360 1000 9 42 100', 'note 4200 1000 9 42 100', // too long for the gap to the next hat
+      'note 26800 300 9 38 100', // in the last bar, near its end: as late as it fits
+      'skipped 0', 'track {t2}', 'where Track 2'].join('|'))({ page });
+    await open(page);
+    await expect(status(page)).toHaveText('Editing in REAPER: Track 2 · 5 notes');
+    await expect(page.locator('#guide')).toContainText('1 note on top of another of the same pitch left out');
+    expect((await payloadNotes(page)).sort()).toEqual(['note 0 240 0 60 100', 'note 13440 280 9 36 100',
+      'note 26640 240 9 38 100', 'note 3360 840 9 42 100', 'note 4200 960 9 42 100'].sort());
+  });
+
+  test('a lane whose notes are all loud takes that velocity, without accents', async ({ page }) => {
+    await extension(['easymidi 1', 'ppq 3360', 'length 13440', 'meter 0 4 4', 'note 0 840 9 36 127', 'note 3360 840 9 36 127',
+      'skipped 0', 'track {t2}', 'where Track 2'].join('|'))({ page });
+    await open(page);
+    await expect(status(page)).toHaveText('Editing in REAPER: Track 2 · 2 notes');
+    expect(await page.evaluate(() => lanes.find(v => v.p === 36 && !v.kind)!.velocity)).toBe(127);
+    expect(await page.evaluate('layers[0].some(h => h.a)')).toBe(false);
+    await expect(page.locator('#guide')).toHaveText('');
+  });
+
+  test('a change made in REAPER wins over an edit not yet written', async ({ page }) => {
+    await extension(item)({ page });
+    await open(page);
+    // The write fails, so the edit stays unwritten.
+    await page.evaluate(() => { (window as unknown as Record<string, unknown>).easyMidiSync = async () => { throw 'busy'; }; });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('REAPER: busy');
+    await page.evaluate(() => { const w = window as unknown as Record<string, unknown>; w.easyMidiSync = async () => { w.wroteOver = true; throw 'no'; }; });
+    await page.evaluate(() => (window as unknown as { openReaperItem: (changed: boolean) => Promise<void> }).openReaperItem(true));
+    await expect(status(page)).toHaveText('Editing in REAPER: Drums · 7 notes');
+    await expect(page.locator('#guide')).toContainText('the item was changed there, so your last change was not written');
+    expect(await page.evaluate('window.wroteOver')).toBeUndefined();
+  });
+
+  test('the lanes of the opened item\'s track come with it', async ({ page }) => {
+    await page.addInitScript(() => {
+      const lanes = encodeURIComponent(JSON.stringify([{ kind: 0, p: 36, name: 'Big kick' }]));
+      (window as unknown as Record<string, unknown>).easyMidiTrack = async () => `{t1}\nDrums\n${lanes}`;
+    });
+    await extension(item)({ page });
+    await open(page);
+    expect(await page.evaluate('laneTrack')).toBe('{t1}');
+    expect(await page.evaluate(() => lanes[0].name)).toBe('Big kick');
+  });
+
+  test('if the item can\'t be shown, the next change makes a new item instead of overwriting it', async ({ page }) => {
+    await extension('easymidi 1|ppq 3360|length 100|where Broken')({ page });
+    await open(page);
+    await expect(status(page)).toHaveText('Easy Midi could not show that item: REAPER sent no bars.');
+    await drumLanes(page);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await calls(page)).map(c => c.kind)).toEqual(['open', 'new']);
   });
 });
 

@@ -81,6 +81,9 @@ void bindTransport() {
   }, nullptr);
 }
 
+// Set when "Edit selected MIDI item" runs before the page has loaded: the page asks on start-up.
+bool g_openPending = false, g_pageReady = false;
+
 void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
@@ -98,6 +101,18 @@ void bindBridge() {
         }
       },
       nullptr);
+  // Resolves with what is selected in REAPER (see openSelection) and links the editor to it.
+  g_view->bind(
+      "easyMidiOpenItem",
+      [](const std::string &id, const std::string &, void *) {
+        if (!g_view) return;
+        try {
+          g_view->resolve(id, 0, webview::detail::json_escape(openSelection()));
+        } catch (const std::exception &error) {
+          g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
+        }
+      },
+      nullptr);
   g_view->bind(
       "easyMidiSaveLanes",
       [](const std::string &id, const std::string &request, void *) {
@@ -108,6 +123,17 @@ void bindBridge() {
         } catch (const std::exception &error) {
           g_view->resolve(id, 1, webview::detail::json_escape(error.what()));
         }
+      },
+      nullptr);
+  // The page calls this once it has loaded. "open" asks it to open the selected item.
+  g_view->bind(
+      "easyMidiReady",
+      [](const std::string &id, const std::string &, void *) {
+        if (!g_view) return;
+        g_pageReady = true;
+        if (g_openPending) selectionSeen();
+        g_view->resolve(id, 0, webview::detail::json_escape(g_openPending ? "open" : ""));
+        g_openPending = false;
       },
       nullptr);
 }
@@ -212,9 +238,10 @@ void destroyAfterFailedWebview() { destroyWindow(); }
 
 } // namespace
 
+// Creating the web view pumps messages (WebView2 start-up), so an action can run again meanwhile.
+static bool creating = false;
+
 void toggle(const std::string &url) {
-  // Creating the web view pumps messages (WebView2 start-up), so the action can run again meanwhile.
-  static bool creating = false;
   if (creating) return;
   if (!g_view) {
     creating = true;
@@ -238,6 +265,7 @@ void toggle(const std::string &url) {
       throw;
     }
     creating = false;
+    g_pageReady = false;
     bindBridge();
     g_view->set_size(1280, 820, WEBVIEW_HINT_NONE);
     g_view->navigate(url);
@@ -247,9 +275,33 @@ void toggle(const std::string &url) {
   showWindow(!windowVisible());
 }
 
+void openSelected(const std::string &url) {
+  if (!g_view) {
+    g_openPending = true;
+    if (creating) return; // the page asks once it has loaded
+    try {
+      toggle(url);
+    } catch (...) {
+      g_openPending = false;
+      throw;
+    }
+    return;
+  }
+  if (!windowVisible()) showWindow(true);
+  selectionSeen(); // the timer mustn't open it a second time
+  if (g_pageReady) g_view->eval("openReaperItem()");
+  else g_openPending = true;
+}
+
+void followSelection() {
+  if (!g_view || !g_pageReady || !windowVisible()) return;
+  if (const int change = selectionChanged()) g_view->eval(change == LinkedItemChanged ? "openReaperItem(true)" : "openReaperItem()");
+}
+
 bool isVisible() { return windowVisible(); }
 
 void destroy() {
+  g_openPending = g_pageReady = false;
   delete g_view;
   g_view = nullptr;
   destroyWindow();
