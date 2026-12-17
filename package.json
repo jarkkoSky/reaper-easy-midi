@@ -1,0 +1,16 @@
+{
+  "name": "reaper-easy-midi",
+  "private": true,
+  "description": "Easy Midi step editor (browser prototype)",
+  "scripts": {
+    "serve": "python3 -m http.server 8000 --bind 127.0.0.1 --directory dist",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}
