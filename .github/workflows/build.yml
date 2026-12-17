@@ -73,7 +73,10 @@ jobs:
           cd artifacts
           unzip -jo easy-midi-extension-windows-x64.zip 'UserPlugins/*'
           unzip -jo easy-midi-extension-linux-x86_64.zip 'UserPlugins/*'
-      - run: gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --title "Easy Midi $GITHUB_REF_NAME" --generate-notes
+      # A re-run after a half-finished upload adds the missing files to the release that exists.
+      - run: |
+          gh release create "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --title "Easy Midi $TAG" --generate-notes ||
+            gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}

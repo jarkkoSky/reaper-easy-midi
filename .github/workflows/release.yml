@@ -5,8 +5,9 @@ name: Release
 # 2. Builds and tests both platforms on that tag and publishes the GitHub release (build.yml).
 # 3. Only then moves main to the release commit, so ReaPack (which reads index.xml on main)
 #    never points at a release that doesn't exist yet.
-# If step 2 fails, fix the cause and re-run the failed jobs of this run; don't start a new one,
-# which would skip to the next version.
+# If step 2 fails for a passing reason (a flaky runner), re-run the failed jobs of this run.
+# If the code needs a fix, delete the tag it made (git push origin :refs/tags/vX.Y.Z), fix main,
+# and start a new run with the same step: a left-over tag would make it skip to the next version.
 on:
   workflow_dispatch:
     inputs:
