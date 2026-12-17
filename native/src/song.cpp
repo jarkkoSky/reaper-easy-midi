@@ -76,6 +76,32 @@ MediaItem_Take *linkedTake() {
   return take && TakeIsMIDI(take) ? take : nullptr;
 }
 
+// The start of the bar qn is in (atOrAfter false) or the first bar line at or after qn (true).
+// A qn within rounding error of a bar line counts as on it.
+double barLine(ReaProject *proj, double qn, bool atOrAfter) {
+  double start = qn, end = qn;
+  TimeMap_QNToMeasures(proj, qn, &start, &end);
+  if (end - qn < 1e-6) return end;
+  return atOrAfter && qn - start > 1e-6 ? end : start;
+}
+
+// Where a new item goes on track: the start of the bar the edit cursor is in, unless an item
+// on the track is in the way there, then the first bar line after the track's last item.
+double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
+  const double start = barLine(proj, TimeMap2_timeToQN(proj, GetCursorPosition()), false);
+  bool blocked = false;
+  double lastEnd = 0;
+  for (int i = 0, n = CountTrackMediaItems(track); i < n; ++i) {
+    MediaItem *item = GetTrackMediaItem(track, i);
+    const double pos = GetMediaItemInfo_Value(item, "D_POSITION");
+    const double s = TimeMap2_timeToQN(proj, pos);
+    const double e = TimeMap2_timeToQN(proj, pos + GetMediaItemInfo_Value(item, "D_LENGTH"));
+    if (s < start + lengthQN - 1e-6 && e > start + 1e-6) blocked = true;
+    lastEnd = std::max(lastEnd, e);
+  }
+  return blocked ? barLine(proj, lastEnd, true) : start;
+}
+
 MediaItem *createItem(const Song &song) {
   ReaProject *proj = nullptr;
   MediaTrack *track = GetSelectedTrack(proj, 0);
@@ -87,7 +113,7 @@ MediaItem *createItem(const Song &song) {
     GetSetMediaTrackInfo_String(track, "P_NAME", name, true);
     SetOnlyTrackSelected(track);
   }
-  const double startQN = TimeMap2_timeToQN(proj, GetCursorPosition());
+  const double startQN = newItemStart(proj, track, song.length / song.ppq);
   const bool inQN = true;
   MediaItem *item = CreateNewMIDIItemInProj(track, startQN, startQN + song.length / song.ppq, &inQN);
   MediaItem_Take *take = item ? GetActiveTake(item) : nullptr;
