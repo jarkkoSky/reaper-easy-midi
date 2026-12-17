@@ -41,11 +41,11 @@ function Bridge.parse(text)
     end
   end
   if song.version ~= 1 then error('This version of the editor needs a newer Easy Midi script.') end
-  if not (song.ppq and song.ppq > 0 and song.length and song.length > 0) then error('The pattern is empty.') end
+  if not (song.ppq and song.ppq > 0 and song.ppq < 1e6 and song.length and song.length > 0 and song.length < 1e12) then error('The pattern is empty.') end
   for _, v in ipairs(song.notes) do
     if not (v.start and v.length and v.chan and v.pitch and v.vel) then error('A note is incomplete.') end
     if v.start < 0 or v.chan < 0 or v.chan > 15 or v.pitch < 0 or v.pitch > 127 or v.vel < 1 or v.vel > 127
-      or v.length <= 0 or v.start + v.length == math.huge or v.chan % 1 ~= 0 or v.pitch % 1 ~= 0 or v.vel % 1 ~= 0 then
+      or v.length <= 0 or not (v.start + v.length < 1e12) or v.chan % 1 ~= 0 or v.pitch % 1 ~= 0 or v.vel % 1 ~= 0 then
       error('A note is out of range.')
     end
   end

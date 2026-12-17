@@ -1,6 +1,8 @@
 #include "editor.h"
 
+#include <algorithm>
 #include <cstdlib>
+#include <vector>
 #include <stdexcept>
 
 #include "song.h"
@@ -78,24 +80,32 @@ void showWindow(bool show) {
 bool windowVisible() { return g_window && IsWindowVisible(g_window) && !IsIconic(g_window); }
 void destroyWindow() { if (g_window) DestroyWindow(g_window); g_window = nullptr; }
 
-// After the web view's constructor throws, its child and message windows still point at the
-// freed engine. Detach them before destroying anything, so no message reaches freed memory.
+// Message-only windows of the webview library on this thread, so a failed start removes only its own.
+std::vector<HWND> webviewMessageWindows() {
+  std::vector<HWND> found;
+  for (HWND w = nullptr; (w = FindWindowExW(HWND_MESSAGE, w, L"webview_message", nullptr));)
+    if (GetWindowThreadProcessId(w, nullptr) == GetCurrentThreadId()) found.push_back(w);
+  return found;
+}
+std::vector<HWND> g_messageWindowsBefore;
+
+void detach(HWND hwnd) {
+  SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+  SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)DefWindowProcW);
+}
+
+// After the web view's constructor throws, its widget and message windows still point at the
+// freed engine. Detach them before destroying anything, so no window message reaches freed memory.
 void destroyAfterFailedWebview() {
-  auto detach = [](HWND hwnd) {
-    SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
-    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)DefWindowProcW);
-  };
-  if (g_window) EnumChildWindows(g_window, [](HWND child, LPARAM) -> BOOL {
-    SetWindowLongPtrW(child, GWLP_USERDATA, 0);
-    SetWindowLongPtrW(child, GWLP_WNDPROC, (LONG_PTR)DefWindowProcW);
-    return TRUE;
-  }, 0);
-  const DWORD thread = GetCurrentThreadId();
-  for (HWND w = nullptr; (w = FindWindowExW(HWND_MESSAGE, w, L"webview_message", nullptr));) {
-    if (GetWindowThreadProcessId(w, nullptr) != thread) continue;
+  if (g_window) {
+    wchar_t name[32];
+    for (HWND child = GetWindow(g_window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+      if (GetClassNameW(child, name, 32) && !wcscmp(name, L"webview_widget")) detach(child);
+  }
+  for (HWND w : webviewMessageWindows()) {
+    if (std::find(g_messageWindowsBefore.begin(), g_messageWindowsBefore.end(), w) != g_messageWindowsBefore.end()) continue;
     detach(w);
     DestroyWindow(w);
-    w = nullptr; // the list changed: search from the start
   }
   destroyWindow();
 }
@@ -120,7 +130,11 @@ void showWindow(bool show) {
   if (show) gtk_window_present(GTK_WINDOW(g_window));
   else gtk_widget_hide(g_window);
 }
-bool windowVisible() { return g_window && gtk_widget_get_visible(g_window); }
+bool windowVisible() {
+  if (!g_window || !gtk_widget_get_visible(g_window)) return false;
+  GdkWindow *w = gtk_widget_get_window(g_window);
+  return !w || !(gdk_window_get_state(w) & GDK_WINDOW_STATE_ICONIFIED);
+}
 void destroyWindow() { if (g_window) gtk_widget_destroy(g_window); g_window = nullptr; }
 void destroyAfterFailedWebview() { destroyWindow(); }
 #endif
@@ -135,6 +149,9 @@ void toggle(const std::string &url) {
     creating = true;
     try {
       createWindow();
+#ifdef _WIN32
+      g_messageWindowsBefore = webviewMessageWindows();
+#endif
       g_view = new webview::webview(std::getenv("EASY_MIDI_DEBUG") != nullptr, g_window);
     } catch (const webview::exception &error) {
       creating = false;

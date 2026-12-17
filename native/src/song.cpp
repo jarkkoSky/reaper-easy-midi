@@ -1,5 +1,7 @@
 #include "song.h"
 
+#include <algorithm>
+#include <cmath>
 #include <sstream>
 #include <stdexcept>
 
@@ -21,15 +23,21 @@ Song parseSong(const std::string &text) {
     else if (key == "length") words >> song.length;
     else if (key == "note") {
       Note n;
-      if (!(words >> n.start >> n.length >> n.chan >> n.pitch >> n.vel))
+      double chan, pitch, vel;
+      if (!(words >> n.start >> n.length >> chan >> pitch >> vel))
         throw std::runtime_error("A note is incomplete.");
+      if (chan != std::floor(chan) || pitch != std::floor(pitch) || vel != std::floor(vel))
+        throw std::runtime_error("A note is out of range.");
+      n.chan = (int)std::max(-1.0, std::min(chan, 99.0));
+      n.pitch = (int)std::max(-1.0, std::min(pitch, 999.0));
+      n.vel = (int)std::max(-1.0, std::min(vel, 999.0));
       if (n.start < 0 || !(n.start + n.length < 1e12) || n.chan < 0 || n.chan > 15 || n.pitch < 0 || n.pitch > 127 || n.vel < 1 || n.vel > 127 || n.length <= 0)
         throw std::runtime_error("A note is out of range.");
       song.notes.push_back(n);
     }
   }
   if (song.version != 1) throw std::runtime_error("This version of the editor needs a newer Easy Midi extension.");
-  if (song.ppq <= 0 || song.length <= 0) throw std::runtime_error("The pattern is empty.");
+  if (!(song.ppq > 0 && song.ppq < 1e6 && song.length > 0 && song.length < 1e12)) throw std::runtime_error("The pattern is empty.");
   return song;
 }
 
