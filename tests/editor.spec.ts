@@ -275,6 +275,9 @@ test.describe('layout', () => {
       await page.locator('#apply').click(); // a 17th lane: more than fit at the smaller sizes
       await expect(tracks(page)).toHaveCount(17);
       expect(await verticalBars(page)).toEqual([]);
+      // The last lane can still be reached (with the wheel; the bar is only hidden).
+      await track(page, 16).scrollIntoViewIfNeeded();
+      await expect(track(page, 16)).toBeInViewport();
       // The transport stays in the window.
       const transport = await page.locator('.transport').boundingBox();
       expect(transport!.y + transport!.height).toBeLessThanOrEqual(height + 1);
