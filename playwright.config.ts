@@ -17,6 +17,5 @@ export default defineConfig({
     command: `python3 -m http.server ${port} --bind 127.0.0.1 --directory dist`,
     url: `http://127.0.0.1:${port}/`,
     reuseExistingServer: !process.env.CI,
-    stderr: 'ignore', // http.server logs every request to stderr
   },
 });
