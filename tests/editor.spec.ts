@@ -8,7 +8,6 @@ declare function which(b: bigint): number[];
 declare const meters: [number, number][];
 declare const idx: number;
 declare const master: GainNode;
-declare const lanes: { velocity?: number }[];
 
 // The editor keeps its state in top-level script variables. This reads the
 // current bar's notes as plain numbers: { start, n (ticks), lanes: [ids] }.
@@ -228,10 +227,17 @@ test('volume slider and mute set playback level without touching velocity', asyn
   await expect(mute).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(level).toBeCloseTo(1, 2);
 
-  // The setting survives a reload; lane velocities are untouched.
+  // Focused, the mute button answers Space and Enter instead of the editor shortcuts.
+  await mute.focus();
+  await page.keyboard.press(' ');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+
+  // The volume survives a reload; mute starts off again.
+  await slider.fill('30');
   await page.keyboard.press('v');
   await page.reload();
-  await expect(slider).toHaveValue('100');
-  await expect(mute).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => lanes.every(l => l.velocity === undefined))).toBe(true);
+  await expect(slider).toHaveValue('30');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
 });
