@@ -52,8 +52,6 @@ kbd{font:12px monospace;color:var(--dim)}
 summary{cursor:pointer;list-style:none;padding:6px;border-radius:5px}
 summary:after{content:'⌄';float:right}
 summary::-webkit-details-marker{display:none}
-#choices{max-height:200px;overflow:auto}
-#choices button{border:0;padding:6px;width:100%;justify-content:start;font-size:13px}
 .entry{margin:22px 0 8px;gap:8px}
 .entry button{flex:1}
 .entry .green{flex:1.7}
@@ -122,7 +120,7 @@ dialog a{color:var(--green)}
 .laneName span{white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .laneName kbd{width:11px;flex:none}
 .lane .laneName{font-size:12px}
-#selection,#choices button,#impact{overflow-wrap:anywhere}
+#impact{overflow-wrap:anywhere}
 .laneHead{position:sticky;left:0;width:min(100%,90vw)}
 @media(max-width:600px){.laneHead{max-width:85vw}.lane .laneName{font-size:11px}.actions{gap:0}.summary button{padding:6px}.signature select{width:29px}}
 :root{--ink:#243035;--green:#116e62;--sage:#d6eae2;--line:#c3ccce;--dim:#516167;--paper:#fafbfa;--row:clamp(32px,4.6dvh,42px);--tracks:236px minmax(0,1fr)}
@@ -153,10 +151,6 @@ sup{top:0;right:1px}
 #rhythm text{font:700 8.5px system-ui,sans-serif;fill:currentColor;stroke:none}
 #rhythm .beam{stroke-width:3;stroke-linecap:butt}
 svg .dot{fill:currentColor;stroke:none}
-#chooser{position:relative;margin-left:auto}
-#selection{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#selection:before{content:'Selected　';font-weight:400;color:var(--dim)}
-#choices{position:absolute;background:white;width:220px;right:0;z-index:10;box-shadow:0 4px 18px #172f3933;padding:6px}
 .scroll{padding:0;background:var(--paper)}
 .grid,#tracks{grid-template-columns:var(--tracks);margin:0}
 #tracks{display:grid;grid-column:1/-1;max-height:calc(8 * var(--row));overflow-y:auto;scrollbar-width:thin}
@@ -202,7 +196,7 @@ svg .dot{fill:currentColor;stroke:none}
 .signature{border-color:#556063}
 select option{background:white;color:var(--ink)}
 .transport button[aria-label$=bar]{font-size:19px;padding:4px 8px}
-@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.tools #chooser{margin-left:0}#choices{left:0;right:auto}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
+@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
 .grid{grid-template-columns:var(--tracks) var(--gutter,0px);margin-right:2px}.pointer{max-width:100%;margin-left:0;left:min(var(--pos),calc(100% - 6px))}
 .grid>:is(.ruler,.staff,.stepLengths){grid-column:2}
 .grid>:is(.lane,.clef,.resizeLabel,.ticks:not(.ruler)){grid-column:1}
@@ -220,8 +214,7 @@ select option{background:white;color:var(--ink)}
 <main>
 <div class=tools><b>Note</b><div id=lengths></div><b id=dur></b>
 <div id=rhythm role=group aria-label="Rhythm"></div>
-<button onclick="add(true)">Rest</button>
-<details id=chooser><summary id=selection></summary><div id=choices></div></details></div>
+<button onclick="add(true)">Rest</button></div>
 <div id=meterError role=alert></div><div id=meter></div>
 <div class=scroll><div class=grid id=grid></div></div>
 <div id=guide role=status></div>
@@ -843,8 +836,6 @@ function draw(){
   $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i,rhythm<3?rhythm:0)+(rhythm>=3?'<sup>'+rhythms[rhythm][3]+'</sup>':'')+'</button>').join('')
   const played=notes().reduce((b,v)=>b|v.b,0n),visible=played|mask
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
-  $('selection').textContent=which(mask).map(i=>lanes[i].name).join(', ')||'Choose lanes'
-  $('choices').innerHTML=lanes.map((v,i)=>`<button onclick="pick(${i})" class="${mask&flag(i)?'on':''}">${mask&flag(i)?'✓ ':''}${esc(v.name)} · ${v.p}</button>`).join('')
   const listTop=$('grid').querySelector?.('.list')?.scrollTop||0
   const lastScroll=$('tracks')?.scrollTop||0
   let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
