@@ -48,14 +48,10 @@ aside h2{padding-bottom:16px;border-bottom:1px solid var(--line)}
 sup{position:absolute;right:9px;top:4px}
 .on,.laneName.active{background:var(--sage);color:var(--green)}
 #lengths .on{border-color:var(--green)}
-#rhythm button{border:none;width:100%;justify-content:space-between;padding:8px 11px}
 kbd{font:12px monospace;color:var(--dim)}
-#rhythm{border-bottom:1px solid var(--line);padding-bottom:12px}
 summary{cursor:pointer;list-style:none;padding:6px;border-radius:5px}
 summary:after{content:'⌄';float:right}
 summary::-webkit-details-marker{display:none}
-#choices{max-height:200px;overflow:auto}
-#choices button{border:0;padding:6px;width:100%;justify-content:start;font-size:13px}
 .entry{margin:22px 0 8px;gap:8px}
 .entry button{flex:1}
 .entry .green{flex:1.7}
@@ -63,7 +59,7 @@ summary::-webkit-details-marker{display:none}
 footer{padding:0 4px 20px;gap:20px;flex-wrap:wrap}
 .scroll{overflow:auto;padding-top:15px}
 .grid{display:grid;grid-template-columns:163px minmax(0,1fr);margin:0 3%;align-items:center}
-.grid>.lane,.grid>.clef,.grid>.ticks:not(.ruler),.resizeLabel{position:sticky;left:0;z-index:3;background:var(--paper)}
+.grid>.lane,.grid>.clef,.grid>.ticks:not(.ruler){position:sticky;left:0;z-index:3;background:var(--paper)}
 .ticks{position:relative;display:flex;align-items:center;height:32px}
 .ticks span{flex:1;font-size:12px;color:#817e72;padding-left:3px}
 .ticks .beat{font-weight:bold;font-size:14px;color:var(--ink)}
@@ -75,9 +71,6 @@ footer{padding:0 4px 20px;gap:20px;flex-wrap:wrap}
 .tuplet{position:absolute;top:11px;text-align:center;border:1px solid #9a998c;border-bottom:0;height:6px;transform:scaleX(.95)}
 .tuplet b{position:relative;top:-11px;color:var(--green);background:var(--paper);padding:0 4px;font:italic bold 14px serif}
 .beam{position:absolute;height:3.5px;background:#302f29;pointer-events:none}
-.resizeLabel{font-size:12px;color:var(--dim)}
-.stepLengths{display:flex}
-.stepLengths button{flex:none;padding:3px 0;color:var(--dim);font-size:11px}
 .laneHead{grid-column:1/-1;margin:20px 0 11px;border-top:1px solid var(--line);padding-top:12px;gap:6px}
 .laneHead button{padding:7px 10px;color:var(--green);font-size:13px}
 .laneHead .plus{border:1px solid #c9d8cd}
@@ -116,15 +109,13 @@ dialog input{cursor:text}
 dialog a{color:var(--green)}
 .formActions{margin-top:20px}
 .danger,#problem{color:#a03c32}
-#copyText{height:155px}
-#confirmation:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:8px;background:var(--green);color:white;z-index:5}
-@media(max-width:980px){header{height:auto;flex-wrap:wrap;padding:12px 0}.transport{order:3;justify-content:center;width:100%}main{grid-template-columns:1fr;margin-top:12px}aside{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}aside h2,.cap{display:none}#lengths{grid-row:1/3}#rhythm{grid-column:2;grid-row:1/3;border:0;padding:0;display:grid;grid-template-columns:1fr 1fr}#rhythm button{font-size:12px;padding:5px}#rhythm kbd{display:none}.entry{margin:0}.undo{grid-column:2}footer{gap:8px}}
-@media(max-width:600px){.brand{font-size:18px;gap:4px}.actions,.transport{gap:2px}.actions button{padding:6px}.actions svg{display:none}#tap{margin:0}.signature{padding:0}.summary{gap:3px}h1{font-size:25px}#status{font-size:11px}.entry button{padding:7px;font-size:12px}#lengths{grid-template-columns:repeat(3,1fr);gap:3px}#lengths button{padding:2px}#rhythm{grid-template-columns:1fr}#rhythm button{padding:2px 5px}.grid{grid-template-columns:140px 1fr}.laneHead{position:sticky;left:0;width:88vw;gap:2px}.laneHead button{padding:5px}.laneHead strong{font-size:10px}}
+@media(max-width:980px){header{height:auto;flex-wrap:wrap;padding:12px 0}.transport{order:3;justify-content:center;width:100%}main{grid-template-columns:1fr;margin-top:12px}aside{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}aside h2,.cap{display:none}#lengths{grid-row:1/3}.entry{margin:0}.undo{grid-column:2}footer{gap:8px}}
+@media(max-width:600px){.brand{font-size:18px;gap:4px}.actions,.transport{gap:2px}.actions button{padding:6px}.actions svg{display:none}#tap{margin:0}.signature{padding:0}.summary{gap:3px}h1{font-size:25px}#status{font-size:11px}.entry button{padding:7px;font-size:12px}#lengths{grid-template-columns:repeat(3,1fr);gap:3px}#lengths button{padding:2px}.grid{grid-template-columns:140px 1fr}.laneHead{position:sticky;left:0;width:88vw;gap:2px}.laneHead button{padding:5px}.laneHead strong{font-size:10px}}
 .laneName{gap:5px}
 .laneName span{white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .laneName kbd{width:11px;flex:none}
 .lane .laneName{font-size:12px}
-#selection,#choices button,#impact{overflow-wrap:anywhere}
+#impact{overflow-wrap:anywhere}
 .laneHead{position:sticky;left:0;width:min(100%,90vw)}
 @media(max-width:600px){.laneHead{max-width:85vw}.lane .laneName{font-size:11px}.actions{gap:0}.summary button{padding:6px}.signature select{width:29px}}
 :root{--ink:#243035;--green:#116e62;--sage:#d6eae2;--line:#c3ccce;--dim:#516167;--paper:#fafbfa;--row:clamp(32px,4.6dvh,42px);--tracks:236px minmax(0,1fr)}
@@ -148,11 +139,13 @@ button:hover,select:hover,summary:hover{background:#d4ede6;color:#105347}
 #lengths button{min-height:34px;padding:2px;width:36px}
 #lengths .on{background:var(--green);color:white}
 sup{top:0;right:1px}
-#rhythm{display:block;padding:7px;border:1px solid var(--line)}
-#chooser{position:relative;margin-left:auto}
-#selection{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#selection:before{content:'Selected　';font-weight:400;color:var(--dim)}
-#choices{position:absolute;background:white;width:220px;right:0;z-index:10;box-shadow:0 4px 18px #172f3933;padding:6px}
+#rhythm{display:flex;gap:3px;padding:0 0 0 10px;border:0;border-left:1px solid var(--line)}
+#rhythm button{min-height:34px;width:36px;padding:2px;justify-content:center;border:1px solid var(--line)}
+#rhythm svg,#lengths svg{width:28px;height:28px}
+#rhythm .on{background:var(--green);color:white;border-color:var(--green)}
+#rhythm text{font:700 8.5px system-ui,sans-serif;fill:currentColor;stroke:none}
+#rhythm .beam{stroke-width:3;stroke-linecap:butt}
+svg .dot{fill:currentColor;stroke:none}
 .scroll{padding:0;background:var(--paper)}
 .grid,#tracks{grid-template-columns:var(--tracks);margin:0}
 #tracks{display:grid;grid-column:1/-1;max-height:calc(8 * var(--row));overflow-y:auto;scrollbar-width:thin}
@@ -187,8 +180,6 @@ sup{top:0;right:1px}
 .list button{width:100%;justify-content:start}
 .list input{accent-color:var(--green)}
 .clef small{left:18px;font-size:14px;font-weight:bold}
-.resizeLabel{padding-left:18px}
-.stepLengths button{border-radius:0}
 #guide{padding:4px 16px;font-size:12px}
 .transport{margin-top:0;min-height:54px;justify-content:center;gap:13px;padding-block:7px;position:sticky;bottom:0;z-index:4}
 #play{background:#99e5b7;color:#243037;width:36px;height:36px}
@@ -198,10 +189,10 @@ sup{top:0;right:1px}
 .signature{border-color:#556063}
 select option{background:white;color:var(--ink)}
 .transport button[aria-label$=bar]{font-size:19px;padding:4px 8px}
-@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.tools #chooser{margin-left:0}#choices{left:0;right:auto}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
+@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
 .grid{grid-template-columns:var(--tracks) var(--gutter,0px);margin-right:2px}.pointer{max-width:100%;margin-left:0;left:min(var(--pos),calc(100% - 6px))}
-.grid>:is(.ruler,.staff,.stepLengths){grid-column:2}
-.grid>:is(.lane,.clef,.resizeLabel,.ticks:not(.ruler)){grid-column:1}
+.grid>:is(.ruler,.staff){grid-column:2}
+.grid>:is(.lane,.clef,.ticks:not(.ruler)){grid-column:1}
 
 .actions button:first-of-type{background:transparent}
 .actions button:nth-child(2){background:#526064}
@@ -211,13 +202,12 @@ select option{background:white;color:var(--ink)}
 <svg style="position:absolute;width:0;height:0"><defs><path id="music0" transform="translate(-391.5 -445.0)" d="M50 488V512H733V488H573V378H210V488Z"/><path id="music1" transform="translate(-391.5 -311.0)" d="M50 244V268H210V378H573V268H733V244Z"/><path id="music2" transform="translate(-179.0 -500.5)" d="M147 878 307 683Q257 624 230.0 581.0Q203 538 203 494Q203 457 227.0 416.5Q251 376 303 314L287 292Q243 320 205 320Q177 320 163.0 301.5Q149 283 149 257Q149 225 162.5 196.5Q176 168 199 142L186 123Q117 173 84.0 214.0Q51 255 51 303Q51 346 78.0 366.0Q105 386 143 386Q173 386 221 363V365L67 570Q168 659 168 736Q168 797 104 878Z"/><path id="music3" transform="translate(-181.0 -499.5)" d="M155 269 251 609Q230 590 203.5 582.0Q177 574 151 574Q108 574 79.0 597.0Q50 620 50 663Q50 691 70.0 710.5Q90 730 121 730Q150 730 168.5 711.5Q187 693 187 662Q187 640 177 623Q177 617 189 617Q244 617 294 703H312L191 269Z"/><path id="music4" transform="translate(-215.0 -499.5)" d="M155 147 251 487Q230 468 203.5 460.0Q177 452 151 452Q108 452 79.0 475.0Q50 498 50 541Q50 569 69.5 588.5Q89 608 121 608Q150 608 168.5 589.5Q187 571 187 540Q187 518 177 501Q177 495 189 495Q230 495 267 541L319 731Q298 712 271.5 704.0Q245 696 219 696Q176 696 147.0 719.0Q118 742 118 785Q118 813 138.0 832.5Q158 852 189 852Q219 852 237.0 833.0Q255 814 255 784Q255 774 252.0 763.5Q249 753 245 745Q245 739 257 739Q312 739 362 825H380L191 147Z"/><path id="music5" transform="translate(-250.5 -475.5)" d="M155 -4 251 336Q230 317 203.5 309.0Q177 301 151 301Q108 301 79.0 324.0Q50 347 50 390Q50 417 70.0 437.0Q90 457 121 457Q150 457 168.5 438.5Q187 420 187 389Q187 367 177 350Q177 344 189 344Q230 344 267 390L319 580Q298 561 271.5 553.0Q245 545 219 545Q176 545 147.0 568.0Q118 591 118 634Q118 663 138.0 682.0Q158 701 189 701Q219 701 237.0 682.0Q255 663 255 633Q255 623 252.0 612.5Q249 602 245 594Q245 588 257 588Q298 588 334 633L390 834Q369 815 342.5 807.0Q316 799 290 799Q247 799 218.0 822.0Q189 845 189 888Q189 917 209.0 936.0Q229 955 260 955Q290 955 308.0 936.0Q326 917 326 887Q326 877 323.0 866.5Q320 856 316 848Q316 842 328 842Q382 842 433 928H451L191 -4Z"/><path id="music6" transform="translate(-355.5 -468.0)" d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z"/></defs></svg>
 <header>
 <div class="brand"><svg viewBox="0 0 32 36"><path d="M3 13v10M9 6v24M15 2v32M21 9v18M27 14v8"/></svg>Easy Midi</div>
-<button onclick="undo()">↶ Undo</button><button onclick="clearBar()">Clear bar</button><button id=filter onclick="allLanes=!allLanes;draw()">Active only</button><div class=actions><button title="Keyboard shortcuts" onclick="$('help').showModal()">Help</button><button onclick="downloadMidi()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export MIDI</button><button id=share title="Copy for ChatGPT" onclick="shareState()"><svg viewBox="0 0 24 24"><path d="M12 15V2M7 7l5-5 5 5M4 10v11h16V10"/></svg>Share</button></div>
+<button onclick="undo()">↶ Undo</button><button onclick="clearBar()">Clear bar</button><button id=filter onclick="allLanes=!allLanes;draw()">Active only</button><div class=actions><button title="Keyboard shortcuts" onclick="$('help').showModal()">Help</button><button onclick="downloadMidi()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export MIDI</button></div>
 </header>
 <main>
 <div class=tools><b>Note</b><div id=lengths></div><b id=dur></b>
-<select id=rhythm aria-label="Rhythm" onchange="rhythm=+this.value;draw();this.blur()"></select>
-<button onclick="add(true)">Rest</button><button class=green onclick="add(false)">Insert ↵</button>
-<details id=chooser><summary id=selection></summary><div id=choices></div></details></div>
+<div id=rhythm role=group aria-label="Rhythm"></div>
+<button onclick="add(true)">Rest</button></div>
 <div id=meterError role=alert></div><div id=meter></div>
 <div class=scroll><div class=grid id=grid></div></div>
 <div id=guide role=status></div>
@@ -240,14 +230,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. To change an existing step, choose a duration and rhythm, then click its length beneath the staff. Later steps move with it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note. In a single sequence, click a length below the staff to resize a step.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats. Share with ChatGPT copies all bars and settings so you can paste them into a chat.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="kit/TimGM6mb.sf2" download>Soundfont</a> · <a style="color:var(--green)" href="kit/render.py" download>Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
-<div id=confirmation role=status></div>
-<dialog id=manualCopy aria-labelledby=copyTitle>
-<h2 id=copyTitle>Share with ChatGPT</h2>
-<p>Automatic copying is unavailable. Copy the selected text with ⌘C or Ctrl+C, then paste it into your chat.</p>
-<textarea readonly id=copyText aria-label="Easy Midi editor state" onclick="this.select()"></textarea>
-<button class=green onclick="$('manualCopy').close()">Done</button>
-</dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="kit/TimGM6mb.sf2" download>Soundfont</a> · <a style="color:var(--green)" href="kit/render.py" download>Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>
@@ -392,9 +375,6 @@ function deleteLane(){
 }
 function barEvents(j){return [...timedSteps(bars[j]),...(layers[j]??[])].sort((a,b)=>a.start-b.start)}
 function which(b){return lanes.flatMap((v,i)=>b&flag(i)?[i]:[])}
-function snapshot(){
-  return JSON.stringify({editor:'Easy Midi',version:2,bpm:tempo(),ticksPerQuarter:beat,currentBar:idx+1,cursorTick:cursorTickNow(),looping:!!timer,duration:lengthLabel(size()),rhythm:rhythms[rhythm][0],selected:which(mask),lanes:lanes.map(({kind,p,name},id)=>({id,name,channel:kind?1:10,midi:p,velocity:lanes[id].velocity??100})),eventFormat:'[start tick, duration in ticks, ...lane ids]',bars:bars.map((_,j)=>({meter:meters[j].join('/'),events:barEvents(j).map(e=>[e.start,e.n,...which(e.b)])}))})
-}
 function midiFile(){
   const events=[],bytes=(v,n)=>Array.from({length:n},(_,i)=>v>>((n-i-1)*8)&255)
   let t=0
@@ -424,23 +404,6 @@ function downloadMidi(){
   link.href=URL.createObjectURL(new Blob([midiFile()],{type:'audio/midi'}))
   link.download='Easy-Midi.mid';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-let noticeTimer
-async function shareState(){
-  const content=snapshot()
-  clearTimeout(noticeTimer)
-  $('confirmation').textContent=''
-  try{
-    await navigator.clipboard.writeText(content)
-    $('confirmation').textContent='Copied all bars and settings. Paste into ChatGPT.'
-    noticeTimer=setTimeout(()=>$('confirmation').textContent='',4000)
-  }catch{
-    const field=$('copyText')
-    field.value=content
-    $('manualCopy').showModal()
-    field.focus()
-    field.select()
-  }
-}
 function steps(){return bars[idx]}
 function used(){return steps().reduce((s,a)=>s+a[0],0)}
 function save(){
@@ -456,30 +419,11 @@ function undo(){
 function clearBar(){save();bars[idx]=[];layers[idx]=[];cursorTick=0;draw()}
 function change(x){stopLoop();cursorTick=null;idx=Math.max(0,idx+x);bars[idx]??=[];meters[idx]??=[...meters[idx-1]];warning='';draw()}
 function duration(i){l=Math.max(0,Math.min(5,i));warning='';draw()}
-function resizeStep(index){
-  const step=steps()[index],next=size()
-  if(!step||step[0]===next)return
-  if(used()-step[0]+next>bar){
-    warning='That length would exceed this bar.'
-  }else if(timedSteps(steps()).some(e=>{
-    const start=e.start+(e.index>index?next-step[0]:0)
-    return intersectsLayer(start,e.index===index?next:e.n,e.b)
-  })){
-    warning='That change would overlap another hit on this row.'
-  }else{
-    save()
-    step[0]=next
-  }
-  draw()
-}
 function lengthLabel(n){
   const {i,r}=spellings.get(n)
   return '1/'+(32/sizes[i])+['','.','..','T','Q','H'][r]
 }
 function pick(i){if(!lanes[i])return;mask^=flag(i);if(mask&flag(i))sound(i,.3);warning='';draw()}
-function intersectsLayer(start,n,b){
-  return hits().some(v=>(v.b&b)&&v.start<start+n&&v.start+v.n>start)
-}
 let layers=[],cursorTick=null
 function layerBank(){return layers}
 function hits(){return layerBank()[idx]??[]}
@@ -649,7 +593,14 @@ function seekRuler(e){
   const step=unit/divisions()
   seek(Math.round(e.offsetX/e.currentTarget.clientWidth*bar/step)*step)
 }
-function glyph(i){return '<svg viewBox="0 0 28 28"><ellipse cx="10" cy="'+(i?21:15)+'" rx="5" ry="3" transform="rotate(-18 10 '+(i?21:15)+')" fill="'+(i>1?'currentColor':'none')+'"/>'+(i?'<path d="M14.7 20V3"/>':'')+Array.from({length:Math.max(0,i-2)},(_,j)=>'<path d="M15 '+(3+4*j)+'q9 4 6 9"/>').join('')+'</svg>'}
+// Note value icon; dots are drawn beside the notehead like in printed notation.
+function glyph(i,dots=0){const y=i?21:15,x=i?18.5:18;return '<svg viewBox="0 0 28 28"><ellipse cx="10" cy="'+y+'" rx="5" ry="3" transform="rotate(-18 10 '+y+')" fill="'+(i>1?'currentColor':'none')+'"/>'+(i?'<path d="M14.7 20V3"/>':'')+Array.from({length:Math.max(0,i-2)},(_,j)=>'<path d="M15 '+(3+4*j)+'q9 4 6 9"/>').join('')+Array.from({length:dots},(_,j)=>'<circle class=dot cx="'+(x+4*j)+'" cy="'+(y+1.5)+'" r="1.6"/>').join('')+'</svg>'}
+// Rhythm icons in the style of tab editor toolbars: quarter notes with dots, or a beamed group under a tuplet number.
+function rhythmIcon(r){
+  if(r<3)return '<svg viewBox="0 0 28 28"><ellipse cx="'+(9-2*r)+'" cy="20" rx="5" ry="3" transform="rotate(-18 '+(9-2*r)+' 20)" fill="currentColor"/><path d="M'+(13.7-2*r)+' 19V4"/>'+Array.from({length:r},(_,j)=>'<circle class=dot cx="'+(17.5-2*r+4.5*j)+'" cy="21.5" r="1.7"/>').join('')+'</svg>'
+  const n=rhythms[r][3],heads=[5,14,23]
+  return '<svg viewBox="0 0 28 28"><path d="M3 7V4.5h7M18 4.5h7V7"/><text x="14" y="8.2" text-anchor="middle">'+n+'</text>'+heads.map(x=>'<ellipse cx="'+x+'" cy="23" rx="3.4" ry="2.3" transform="rotate(-18 '+x+' 23)" fill="currentColor"/><path d="M'+(x+3)+' 22.5V12"/>').join('')+'<path class=beam d="M8 12H26"/></svg>'
+}
 // Each note uses a fixed-size SVG at the same percentage offset as its grid cell.
 const spellings=new Map()
 sizes.forEach((v,i)=>rhythms.forEach(([name,key,a,b],r)=>{
@@ -821,16 +772,17 @@ function draw(){
   const grid=$('grid')
   grid.style.setProperty('--accents','linear-gradient(90deg,'+groups.map(({start,end},i)=>(i%2?'transparent':'#344c5910')+' '+start*percent+'% '+end*percent+'%').join(',')+')')
   grid.style.setProperty('--cell',w*percent+'%')
-  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<option value="'+i+'"'+(rhythm===i?' selected':'')+'>'+name+'</option>').join('')
+  // Rebuilding the buttons drops focus. Give it back to the same button for keyboard users only, so Enter after a mouse click still inserts.
+  const focused=document.activeElement?.matches(':focus-visible')?[...$('rhythm').children].indexOf(document.activeElement):-1
+  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<button title="'+name+' ('+key.toUpperCase()+')" aria-label="'+name+'" aria-keyshortcuts="'+key.toUpperCase()+'" aria-pressed="'+(rhythm===i)+'" class="'+(rhythm===i?'on':'')+'" onclick="selectRhythm('+i+')">'+rhythmIcon(i)+'</button>').join('')
+  if(focused>=0)$('rhythm').children[focused].focus()
   $('filter').textContent=allLanes?'Active only':'Show all'
   $('title').textContent='Bar '+String(idx+1).padStart(2,'0')
   updateClock(u)
   $('dur').textContent=lengthLabel(w)
-  $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i)+(rhythm?'<sup>'+['','•','••','3','5','7'][rhythm]+'</sup>':'')+'</button>').join('')
+  $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i,rhythm<3?rhythm:0)+(rhythm>=3?'<sup>'+rhythms[rhythm][3]+'</sup>':'')+'</button>').join('')
   const played=notes().reduce((b,v)=>b|v.b,0n),visible=played|mask
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
-  $('selection').textContent=which(mask).map(i=>lanes[i].name).join(', ')||'Choose lanes'
-  $('choices').innerHTML=lanes.map((v,i)=>`<button onclick="pick(${i})" class="${mask&flag(i)?'on':''}">${mask&flag(i)?'✓ ':''}${esc(v.name)} · ${v.p}</button>`).join('')
   const listTop=$('grid').querySelector?.('.list')?.scrollTop||0
   const lastScroll=$('tracks')?.scrollTop||0
   let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
@@ -841,7 +793,6 @@ function draw(){
     const margin='margin-top:'+Math.max(3,37-Math.min(...rows))+'px;margin-bottom:'+Math.max(3,Math.max(...rows)-95)+'px'
     html+=`<div class=clef style="${margin}" id=clef${k}></div><div class=staff style="${margin}" id=staff${k} role=img onclick="edit(event,null,${k})" onpointermove="preview(event,null,${k})" onpointerleave="this.lastElementChild.hidden=true"></div>`
   }
-  if(!hits().length&&steps().length)html+='<div class=resizeLabel>Note lengths</div><div class=stepLengths>'+steps().map(([n,b],j)=>`<button style="width:${n*percent}%" title="Change step ${j+1} to ${lengthLabel(w)}" onclick="resizeStep(${j})">${lengthLabel(n)}</button>`).join('')+'</div>'
   const staffMarkup=html
   html=head+'<div id=tracks>'
   if(!lanes.length)html+='<p style="grid-column:1/-1">Add a lane to start writing.</p>'
@@ -957,7 +908,7 @@ function tick(){
   document.querySelectorAll('.needle').forEach(e=>{e.style.display='block';e.style.left=position*percent+'%'})
 }
 tick();timer=setInterval(tick,20)}
-onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||$('manualCopy').open||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
+onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
 let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo}[e.key]
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
