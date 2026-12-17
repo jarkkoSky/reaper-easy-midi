@@ -189,7 +189,7 @@ svg .dot{fill:currentColor;stroke:none}
 .signature{border-color:#556063}
 select option{background:white;color:var(--ink)}
 .transport button[aria-label$=bar]{font-size:19px;padding:4px 8px}
-@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}}
+@media(max-width:850px){header,.tools,.transport{gap:4px;padding:6px}.brand{margin:0;padding-right:6px}header button{padding:6px}.transport{gap:3px}#status,.tools b{display:none}#clock{font-size:13px;padding:5px}.grid>.lane{background:#dce1e2}.grid>.lane:has(.active){background:var(--sage)}:root{--tracks:184px minmax(0,1fr)}.lane .laneName{font-size:11px}.laneName kbd{display:none}.lane{gap:2px}.lane .mapping{width:34px}.dock{padding:0}.dock button{padding:7px 13px}.transport label{font-size:10px}#bpm{width:45px;padding:2px}#volume{width:56px}}
 .grid{grid-template-columns:var(--tracks) var(--gutter,0px);margin-right:2px}.pointer{max-width:100%;margin-left:0;left:min(var(--pos),calc(100% - 6px))}
 .grid>:is(.ruler,.staff){grid-column:2}
 .grid>:is(.lane,.clef,.ticks:not(.ruler)){grid-column:1}
@@ -199,6 +199,12 @@ select option{background:white;color:var(--ink)}
 .actions button:hover{background:#d4ede6;color:#105347}
 #reaper{display:flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid #536167}
 #reaper[hidden]{display:none}
+.volume{display:flex;align-items:center;gap:4px}
+#mute{width:32px;height:32px;padding:0;display:grid;place-items:center}
+#mute svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mute [hidden]{display:none}
+#mute[aria-pressed=true]{color:#ffb39e;background:transparent}
+#volume{width:84px;accent-color:#98e6b6}
 #reaperStatus{font-size:12px;color:#c6ebd9;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #reaperStatus.warn{color:#ffb39e}
 </style>
@@ -221,6 +227,7 @@ select option{background:white;color:var(--ink)}
 <svg viewBox="0 0 24 24"><path d="M3 11V8q0-3 3-3h14m-4-4 4 4-4 4M21 13v3q0 3-3 3H4m4 4-4-4 4-4"/></svg>
 <output id=clock></output><span id=status></span><label><input id=bpm aria-label="Quarter note tempo" type=number min=40 max=240 value=100 onchange="resetTaps();setTempo(this.value)"> BPM</label>
 <button id=tap onclick="tapTempo()" title="Tap quarter notes (B)">Tap</button>
+<div class=volume><button id=mute title="Mute playback (V)" aria-label="Mute playback" aria-pressed=false onclick="toggleMute()"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class=wave d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/><path class=cross hidden d="M16 9l6 6m0-6-6 6"/></svg></button><input id=volume type=range min=0 max=100 step=1 aria-label="Playback volume" title="Playback volume" oninput="setVolume(+this.value)" onpointerup="this.blur()"></div>
 <div class=signature><select id=top aria-label="Time signature numerator" onchange="setMeter(+this.value,denominator);this.blur()"></select> / <select id=bottom aria-label="Time signature denominator" onchange="setMeter(numerator,+this.value);this.blur()"></select></div><button aria-label="Previous bar" onclick="change(-1)">‹</button><strong id=title></strong><button aria-label="Next bar" onclick="change(1)">›</button></div>
 <dialog id=laneDialog aria-labelledby=laneTitle>
 <form id=laneForm onsubmit="event.preventDefault();applyLane()">
@@ -234,7 +241,7 @@ select option{background:white;color:var(--ink)}
 </form>
 </dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. Velocity applies to every note on a lane. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -933,7 +940,29 @@ function draw(){
 function tempo(){return Math.min(240,Math.max(40,+$('bpm').value||100))}
 const pending=new Set()
 const drumBuffers=[],openHats=new Set()
-let drumBus
+let drumBus,master
+// Playback volume for the editor's own preview audio. It never changes note velocity or what goes to REAPER.
+let volume=80,muted=false
+try{const v=JSON.parse(localStorage.getItem('easyMidiVolume'));if(v&&v.volume>=0&&v.volume<=100){volume=Math.round(v.volume);muted=!!v.muted}}catch{}
+function gainLevel(){return muted?0:(volume/100)**2}
+function output(){
+  if(!master){master=ctx.createGain();master.gain.value=gainLevel();master.connect(ctx.destination)}
+  return master
+}
+function showVolume(){
+  const slider=$('volume'),button=$('mute')
+  slider.value=volume
+  slider.setAttribute('aria-valuetext',muted?'Muted':volume+'%')
+  button.setAttribute('aria-pressed',muted)
+  button.title=muted?'Unmute playback (V)':'Mute playback (V)'
+  button.setAttribute('aria-label',muted?'Unmute playback':'Mute playback')
+  button.querySelector('.wave').toggleAttribute('hidden',muted||!volume)
+  button.querySelector('.cross').toggleAttribute('hidden',!(muted||!volume))
+  if(master)master.gain.setTargetAtTime(gainLevel(),ctx.currentTime,.015)
+  try{localStorage.setItem('easyMidiVolume',JSON.stringify({volume,muted}))}catch{}
+}
+function setVolume(v){volume=Math.max(0,Math.min(100,Math.round(v)));muted=false;showVolume()}
+function toggleMute(){muted=!muted;if(!muted&&!volume)volume=50;showVolume()}
 function drumBuffer(i){
   if(!drumBuffers[i]){
     const pcm=atob(acousticKit[i])
@@ -955,7 +984,7 @@ function drumHit(i,t,scheduled,gain){
     drumBus.ratio.value=5
     drumBus.attack.value=.002
     drumBus.release.value=.12
-    drumBus.connect(ctx.destination)
+    drumBus.connect(output())
   }
   if([42,44,46].includes(i)){
     for(const hat of openHats){
@@ -987,7 +1016,7 @@ function playPitch(mode,i,len,when,gain=1){
   const g=ctx.createGain(),o=ctx.createOscillator()
   o.type='triangle'
   o.frequency.value=440*2**((i-69)/12)
-  o.connect(g).connect(ctx.destination)
+  o.connect(g).connect(output())
   g.gain.setValueAtTime(.12*gain,t)
   g.gain.exponentialRampToValueAtTime(.0001,t+len)
   if(when!=null){pending.add(o);o.onended=()=>pending.delete(o)}
@@ -1018,11 +1047,12 @@ function tick(){
 }
 tick();timer=setInterval(tick,20)}
 onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
-let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo}[e.key]
+let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),v:toggleMute,V:toggleMute,Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo}[e.key]
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)
 if(a){e.preventDefault();if(!e.repeat||e.key==='ArrowLeft'||e.key==='ArrowRight')a()}}
 draw()
+showVolume()
 checkReaper()
 </script></html>

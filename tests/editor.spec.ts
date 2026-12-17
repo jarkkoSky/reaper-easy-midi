@@ -7,6 +7,8 @@ declare function notes(): { start: number; n: number; b: bigint }[];
 declare function which(b: bigint): number[];
 declare const meters: [number, number][];
 declare const idx: number;
+declare const master: GainNode;
+declare const lanes: { velocity?: number }[];
 
 // The editor keeps its state in top-level script variables. This reads the
 // current bar's notes as plain numbers: { start, n (ticks), lanes: [ids] }.
@@ -194,4 +196,42 @@ test('a focused rhythm button responds to Enter and keeps focus', async ({ page 
   await expect(dotted).toHaveAttribute('aria-pressed', 'true');
   await expect(dotted).toBeFocused();
   expect((await barNotes(page)).length).toBe(before);
+});
+
+test('volume slider and mute set playback level without touching velocity', async ({ page }) => {
+  const slider = page.getByRole('slider', { name: 'Playback volume' });
+  const mute = page.locator('#mute');
+  await expect(slider).toHaveValue('80');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+
+  // Start playback so the master gain node exists.
+  await page.keyboard.press(' ');
+  const level = () => page.evaluate(() => master.gain.value);
+
+  await slider.fill('50');
+  await slider.blur();
+  await expect.poll(level).toBeCloseTo(0.25, 2);
+
+  await page.keyboard.press('v');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Muted');
+  await expect.poll(level).toBeLessThan(0.001);
+
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(level).toBeCloseTo(0.25, 2);
+
+  // Moving the slider while muted unmutes.
+  await page.keyboard.press('v');
+  await slider.fill('100');
+  await slider.blur();
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(level).toBeCloseTo(1, 2);
+
+  // The setting survives a reload; lane velocities are untouched.
+  await page.keyboard.press('v');
+  await page.reload();
+  await expect(slider).toHaveValue('100');
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => lanes.every(l => l.velocity === undefined))).toBe(true);
 });
