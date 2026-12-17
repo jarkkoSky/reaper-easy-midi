@@ -54,7 +54,8 @@ void install() {
   Undo_EndBlock2 = [](ReaProject *, const char *name, int) { state.undo.push_back(name); };
   UpdateArrange = []() {};
   GetResourcePath = []() { return state.resourcePath.c_str(); };
-  ValidatePtr2 = [](ReaProject *, void *p, const char *) {
+  ValidatePtr2 = [](ReaProject *, void *p, const char *type) {
+    if (!strcmp(type, "ReaProject*")) return p == reinterpret_cast<void *>(1) || p == reinterpret_cast<void *>(2); // two open tabs
     for (auto *i : state.items) if (i == p && !i->deleted) return true;
     return false;
   };
@@ -70,10 +71,18 @@ void install() {
     for (auto *i : state.items) if (i->track == T(t) && !i->deleted && n-- == 0) return reinterpret_cast<MediaItem *>(i);
     return nullptr;
   };
+  // Bars laid out by state.timeSigs (each marker starts a bar).
   TimeMap_QNToMeasures = [](ReaProject *, double qn, double *start, double *end) {
-    const int bar = (int)std::floor(qn / 4);
-    if (start) *start = bar * 4.0;
-    if (end) *end = bar * 4.0 + 4;
+    double at = 0, length = 4;
+    int bar = 0;
+    for (;;) {
+      for (auto &m : state.timeSigs) if (m[0] <= at + 1e-9) length = m[1] * 4.0 / m[2];
+      if (qn < at + length - 1e-9) break;
+      at += length;
+      bar++;
+    }
+    if (start) *start = at;
+    if (end) *end = at + length;
     return bar;
   };
   MIDI_SetItemExtents = [](MediaItem *i, double s, double e) {
@@ -95,5 +104,20 @@ void install() {
   GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };
   ShowConsoleMsg = [](const char *m) { state.console += m; };
   GetMainHwnd = []() -> HWND { return nullptr; };
+  GetPlayStateEx = [](ReaProject *) { return state.playState; };
+  GetPlayPositionEx = [](ReaProject *) { return state.playPosition; };
+  TimeMap2_QNToTime = [](ReaProject *, double qn) { return qn / 2; };
+  TimeMap_GetTimeSigAtTime = [](ReaProject *, double t, int *num, int *den, double *bpm) {
+    for (auto &m : state.timeSigs) if (m[0] <= t * 2) { *num = m[1]; *den = m[2]; }
+    *bpm = 120;
+  };
+  GetSet_LoopTimeRange2 = [](ReaProject *, bool set, bool loop, double *s, double *e, bool) {
+    double &start = loop ? state.loopStart : state.selStart, &end = loop ? state.loopEnd : state.selEnd;
+    if (set) { start = *s; end = *e; } else { *s = start; *e = end; }
+  };
+  GetSetRepeatEx = [](ReaProject *, int v) { if (v >= 0) state.repeat = v; return state.repeat; };
+  SetEditCurPos2 = [](ReaProject *, double t, bool, bool) { state.cursor = t; };
+  OnPlayButtonEx = [](ReaProject *) { state.playState = 1; state.playPosition = state.cursor; state.plays++; };
+  OnStopButtonEx = [](ReaProject *) { state.playState = 0; state.stops++; };
 }
 } // namespace mock

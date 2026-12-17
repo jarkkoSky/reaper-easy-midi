@@ -33,6 +33,15 @@
 #define REAPERAPI_WANT_ValidatePtr2
 #define REAPERAPI_WANT_EnumProjects
 #define REAPERAPI_WANT_GetSetMediaItemInfo_String
+#define REAPERAPI_WANT_GetPlayStateEx
+#define REAPERAPI_WANT_GetPlayPositionEx
+#define REAPERAPI_WANT_TimeMap2_QNToTime
+#define REAPERAPI_WANT_TimeMap_GetTimeSigAtTime
+#define REAPERAPI_WANT_GetSet_LoopTimeRange2
+#define REAPERAPI_WANT_GetSetRepeatEx
+#define REAPERAPI_WANT_SetEditCurPos2
+#define REAPERAPI_WANT_OnPlayButtonEx
+#define REAPERAPI_WANT_OnStopButtonEx
 #define REAPERAPI_WANT_CountTrackMediaItems
 #define REAPERAPI_WANT_GetTrackMediaItem
 #define REAPERAPI_WANT_TimeMap_QNToMeasures

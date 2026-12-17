@@ -32,7 +32,7 @@ set(WEBVIEW_INSTALL_TARGETS OFF CACHE BOOL "" FORCE)
 set(WEBVIEW_ENABLE_PACKAGING OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(reaper_sdk webview)
 
-add_library(easymidi_core STATIC src/song.cpp)
+add_library(easymidi_core STATIC src/song.cpp src/transport.cpp)
 target_include_directories(easymidi_core PUBLIC src ${reaper_sdk_SOURCE_DIR}/sdk)
 target_compile_definitions(easymidi_core PUBLIC NOMINMAX WDL_NO_DEFINE_MINMAX)
 
@@ -70,6 +70,9 @@ if(EASYMIDI_TESTS)
   add_executable(song_test tests/song_test.cpp tests/mock_reaper.cpp)
   target_link_libraries(song_test PRIVATE easymidi_core)
   add_test(NAME song_test COMMAND song_test)
+  add_executable(transport_test tests/transport_test.cpp tests/mock_reaper.cpp)
+  target_link_libraries(transport_test PRIVATE easymidi_core)
+  add_test(NAME transport_test COMMAND transport_test)
   if(NOT WIN32)
     # Opens the real page in the web view outside REAPER and sends a pattern through the bridge.
     add_executable(editor_test tests/editor_test.cpp tests/mock_reaper.cpp src/editor.cpp)

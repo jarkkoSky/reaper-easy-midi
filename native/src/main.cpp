@@ -11,10 +11,13 @@
 #include <string>
 
 #include "editor.h"
+#include "transport.h"
 
 namespace {
 
 int g_command = 0;
+int (*g_register)(const char *, void *) = nullptr;
+void onTimer() { easymidi::transport::onTimer(); }
 
 // file:// URL of the page that ReaPack or the zip installs into REAPER's resource folder.
 std::string pagePath() { return std::string(GetResourcePath()) + "/Data/easy_midi/index.html"; }
@@ -79,6 +82,8 @@ void menuHook(const char *menuId, HMENU menu, int flag) {
 
 extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_HINSTANCE, reaper_plugin_info_t *rec) {
   if (!rec) {
+    if (g_register) g_register("-timer", (void *)onTimer);
+    easymidi::transport::restoreNow();
     easymidi::editor::destroy();
     return 0;
   }
@@ -96,6 +101,8 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (!g_command) return 0;
   rec->Register("hookcommand2", (void *)onCommand);
   rec->Register("toggleaction", (void *)toggleState);
+  g_register = rec->Register;
+  rec->Register("timer", (void *)onTimer);
   // Optional, so that a REAPER without it still loads the action. Another extension may already
   // have added the Extensions menu, so its answer doesn't matter: the hook adds our item either way.
   rec->Register("hookcustommenu", (void *)menuHook);

@@ -15,6 +15,10 @@ struct State {
   std::string resourcePath = ".", console;
   double qnError = 0; // subtracted from every time-to-QN conversion, like rounding error
   int project = 1; // pretend ReaProject* of the active tab
+  // Transport. Time signature markers as {quarter note, num, den}, sorted, the first at 0.
+  std::vector<std::vector<int>> timeSigs{{0, 4, 4}};
+  int playState = 0, repeat = 0, plays = 0, stops = 0;
+  double playPosition = 0, loopStart = 0, loopEnd = 0, selStart = 0, selEnd = 0;
   bool extensionsMenu = false; // AddExtensionsMainMenu was called
 };
 extern State state;

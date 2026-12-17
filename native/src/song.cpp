@@ -48,6 +48,12 @@ namespace {
 MediaItem *g_item = nullptr;
 ReaProject *g_project = nullptr;
 std::string g_guid;
+double g_heldCursor = -1;
+ReaProject *g_heldProject = nullptr;
+
+double cursorTime() {
+  return g_heldCursor >= 0 && EnumProjects(-1, nullptr, 0) == g_heldProject ? g_heldCursor : GetCursorPosition();
+}
 
 std::string guidOf(MediaItem *item) {
   char guid[64] = "";
@@ -88,7 +94,7 @@ double barLine(ReaProject *proj, double qn, bool atOrAfter) {
 // Where a new item goes on track: the start of the bar the edit cursor is in, unless an item
 // on the track is in the way there, then the first bar line after the track's last item.
 double newItemStart(ReaProject *proj, MediaTrack *track, double lengthQN) {
-  const double start = barLine(proj, TimeMap2_timeToQN(proj, GetCursorPosition()), false);
+  const double start = barLine(proj, TimeMap2_timeToQN(proj, cursorTime()), false);
   bool blocked = false;
   double lastEnd = 0;
   for (int i = 0, n = CountTrackMediaItems(track); i < n; ++i) {
@@ -150,5 +156,17 @@ std::string syncSong(const Song &song) {
 }
 
 void unlink() { g_item = nullptr; }
+
+double anchorQN() {
+  if (linkedTake()) return TimeMap2_timeToQN(nullptr, GetMediaItemInfo_Value(g_item, "D_POSITION"));
+  // Where the first sync will put the item: on the selected track, or on a new track.
+  if (MediaTrack *track = GetSelectedTrack(nullptr, 0)) return newItemStart(nullptr, track, 1e-3);
+  return barLine(nullptr, TimeMap2_timeToQN(nullptr, cursorTime()), false);
+}
+
+void holdCursor(double time) {
+  g_heldCursor = time;
+  g_heldProject = EnumProjects(-1, nullptr, 0);
+}
 
 } // namespace easymidi

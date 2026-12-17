@@ -277,6 +277,7 @@ function readMeter(){
   }
 }
 function setMeter(top,bottom){
+  if(follow)return draw() // REAPER's time signature decides
   if(!Number.isInteger(top)||top<1||top>32||![1,2,4,8,16,32].includes(bottom))return
   if(barEvents(idx).some(v=>v.start+v.n>top*4*beat/bottom)){
     draw()
@@ -292,16 +293,19 @@ function meterControls(){
   const options=(values,current)=>values.map(n=>'<option'+(n===current?' selected':'')+'>'+n+'</option>').join('')
   $('top').innerHTML=options(Array.from({length:32},(_,i)=>i+1),numerator)
   $('bottom').innerHTML=options([1,2,4,8,16,32],denominator)
-  $('meterError').textContent=''
+  $('meterError').textContent=follow?.clash??''
+  $('top').disabled=$('bottom').disabled=!!follow
 }
 let taps=[],tapTimer
 function setTempo(value){
+  if(follow)return
   const resumeAt=timer?loopPosition():null
   $('bpm').value=value
   $('bpm').value=tempo()
   if(resumeAt!==null){stopLoop();toggle(resumeAt)}
 }
 function tapTempo(now=performance.now()){
+  if(follow)return
   const gap=now-taps.at(-1)
   if(gap>=2000)taps=[]
   else if(gap<180)return
@@ -459,7 +463,7 @@ let lateIds=[],served=false,lostContact=false
 // What REAPER needs to see: the payload without the editor's own playback tempo.
 const syncKey=()=>reaperPayload().replace(/\|bpm [^|]*/,'')
 async function checkReaper(){
-  if(nativeReaper())return linkReaper('native')
+  if(nativeReaper()){pollTransport();return linkReaper('native')}
   try{
     const ready=await reaperState('bridge')==='ready'
     served=true
@@ -526,6 +530,80 @@ async function reaperWrite(payload,mode){
   const [,status,...message]=answer.split(' ')
   if(status==='ok')return message.join(' ')
   throw Error(message.join(' '))
+}
+// Transport (extension window only): tempo, time signatures and the play cursor come from
+// REAPER, and Play loops the bar in REAPER, so you hear the track's own instrument.
+// follow is REAPER's last answer: {state,pos,bpm,meters,clash}; null outside REAPER.
+let follow=null,followBar=-1,following=false
+const barLength=([num,den])=>num*4*beat/den
+const barStart=j=>meters.slice(0,j).reduce((t,m)=>t+barLength(m),0)
+async function pollTransport(){
+  if(following||typeof window.easyMidiTransport!=='function')return
+  following=true
+  for(;;){
+    const asked=JSON.stringify(meters)
+    try{
+      const next=await window.easyMidiTransport(...meters.map(m=>barLength(m)/beat))
+      // Bars that moved meanwhile (undo, a new bar) were looked up at the wrong places: ask again.
+      if(JSON.stringify(meters)===asked)followReaper(next)
+    }catch{}
+    await new Promise(done=>setTimeout(done,50))
+  }
+}
+function followReaper(next){
+  const first=!follow,was=follow
+  if(first){
+    stopLoop()
+    $('tap').hidden=true
+    $('bpm').readOnly=true
+    $('bpm').title='REAPER’s tempo where the item starts'
+    $('play').title='Loop current bar in REAPER (Space)'
+    // REAPER plays the loop, so the volume only reaches the previews while you write.
+    $('mute').title='Mute the editor’s previews (V)'
+    $('volume').title='Volume of the editor’s previews. REAPER plays at its own level.'
+  }
+  follow=next
+  let redraw=first
+  // Following REAPER isn't an edit: before anything was written, it doesn't create an item.
+  const untouched=!wroteOnce&&synced===syncKey()
+  // REAPER's time signature at each bar, unless the bar's notes don't fit in it. Once a bar
+  // changes, the bars after it start elsewhere, so they wait for the next answer.
+  const clashes=[]
+  for(let j=0;j<next.meters.length&&j<meters.length;j++){
+    const [num,den]=next.meters[j],m=meters[j]
+    if(m[0]===num&&m[1]===den)continue
+    if(!(num>=1&&num<=32&&[1,2,4,8,16,32].includes(den))){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, which Easy Midi can’t show.');continue}
+    if(barEvents(j).some(v=>v.start+v.n>num*4*beat/den)){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but its notes run past that. Shorten them to fit.');continue}
+    meters[j]=[num,den];redraw=true
+    break
+  }
+  if(untouched)synced=syncKey()
+  follow.clash=clashes.join(' ')
+  if(follow.clash!==(was?.clash??''))redraw=true
+  const bpm=String(Math.round(next.bpm*100)/100)
+  if($('bpm').value!==bpm)$('bpm').value=bpm
+  // The bar under REAPER's play cursor. Show it when the cursor moves into it, but let the user
+  // look at another bar while REAPER keeps playing (or loops) this one.
+  let j=-1,at=0
+  if(next.pos!=null&&next.pos>=0){
+    const t=next.pos*beat
+    for(j=0;j<meters.length&&at+barLength(meters[j])<=t;j++)at+=barLength(meters[j])
+    // A looped bar's last moment can round to its end: stay in the bar instead of flicking on.
+    if(j>0&&j===followBar+1&&t-at<1)at-=barLength(meters[--j])
+    if(j>=meters.length)j=-1
+  }
+  if(next.state&1&&j>=0&&j!==followBar&&j!==idx&&!drag){idx=j;cursorTick=null;warning='';redraw=true}
+  followBar=next.state&1?j:-1
+  if(redraw)draw()
+  $('play').textContent=next.state&1?'■':'▶'
+  const t=j>=0?next.pos*beat-at:null
+  showNeedle(j===idx?t:null)
+  if(t!=null)updateClock(t,j)
+  else if(was?.pos!=null||first)updateClock(cursorTickNow())
+}
+function playInReaper(){
+  readMeter()
+  window.easyMidiPlay(barStart(idx)/beat,bar/beat).catch(()=>{})
 }
 function downloadMidi(){
   const link=document.createElement('a')
@@ -941,10 +1019,10 @@ function alignTracks(){
 }
 if(typeof window!=='undefined')window.addEventListener('resize',alignTracks)
 let panel=0
-function updateClock(t){
-  const n=t/(compound?unit*3:unit)
-  $('clock').textContent=(idx+1)+'.'+(1+Math.floor(n))+'.'+String(Math.floor(n%1*100)).padStart(2,'0')+'　'+(t/beat*60/tempo()).toFixed(3)+' s'
-  $('status').textContent=timer?'[Playing]':t===bar?'End of bar':'[Stopped]'
+function updateClock(t,j=idx){
+  const [num,den]=meters[j]??[numerator,denominator],u=beat*4/den,n=t/(den>=8&&num>=6&&num%3===0?u*3:u)
+  $('clock').textContent=(j+1)+'.'+(1+Math.floor(n))+'.'+String(Math.floor(n%1*100)).padStart(2,'0')+'　'+(t/beat*60/tempo()).toFixed(3)+' s'
+  $('status').textContent=timer||follow?.state&1?'[Playing]':j===idx&&t===bar?'End of bar':'[Stopped]'
 }
 function audible(i){return !lanes[i].mute&&(!lanes.some(v=>v.solo)||lanes[i].solo)}
 function mix(i,key){
@@ -1018,7 +1096,7 @@ function draw(){
   if(!panel)for(const k of parts)drawScore(k)
   queueSync()
 }
-function tempo(){return Math.min(240,Math.max(40,+$('bpm').value||100))}
+function tempo(){return follow?.bpm>0?follow.bpm:Math.min(240,Math.max(40,+$('bpm').value||100))}
 const pending=new Set()
 const drumBuffers=[],openHats=new Set()
 let drumBus,master
@@ -1103,9 +1181,10 @@ function playPitch(mode,i,len,when,gain=1){
   o.stop(t+len)
 }
 function chord(b,n,when,e={}){for(const i of which(b))sound(i,n,when,levelOf(e,flag(i)))}
-function stopLoop(){clearInterval(timer);for(const node of pending)node.stop();pending.clear();timer=null;position=-1;updateClock(cursorTickNow());$('play').textContent='▶';document.querySelectorAll('.needle').forEach(e=>e.style.display='none')}
+function stopLoop(){clearInterval(timer);for(const node of pending)node.stop();pending.clear();timer=null;position=-1;updateClock(cursorTickNow());$('play').textContent=follow?.state&1?'■':'▶';showNeedle(null)}
+function showNeedle(t){document.querySelectorAll('.needle').forEach(e=>{e.style.display=t==null?'none':'block';if(t!=null)e.style.left=t*percent+'%'})}
 let loopPosition
-function toggle(from=0){if(timer)return stopLoop();if(pending.size)stopLoop();$('play').textContent='■'
+function toggle(from=0){if(follow)return playInReaper();if(timer)return stopLoop();if(pending.size)stopLoop();$('play').textContent='■'
 ctx??=new AudioContext();ctx.resume()
 const seconds=60/tempo()/beat,start=ctx.currentTime+(from?0:.025)-from*seconds,events=[]
 loopPosition=()=>Math.max(0,ctx.currentTime-start)/seconds%bar
@@ -1122,7 +1201,7 @@ function tick(){
     }
   }
   position=loopPosition();updateClock(position)
-  document.querySelectorAll('.needle').forEach(e=>{e.style.display='block';e.style.left=position*percent+'%'})
+  showNeedle(position)
 }
 tick();timer=setInterval(tick,20)}
 onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics,#mute')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
