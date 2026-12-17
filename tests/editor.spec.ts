@@ -195,3 +195,105 @@ test('a focused rhythm button responds to Enter and keeps focus', async ({ page 
   await expect(dotted).toBeFocused();
   expect((await barNotes(page)).length).toBe(before);
 });
+
+// Per-note dynamics: velocities of the current song as sent to REAPER and MIDI export.
+declare function song(): { notes: { at: number; p: number; vel: number }[] };
+const velocities = (page: Page) =>
+  page.evaluate(() => song().notes.map(v => ({ at: v.at, p: v.p, vel: v.vel })));
+
+test.describe('velocity and accents', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.getByRole('button', { name: 'Clear bar' }).click();
+  });
+
+  test('A and G write accents and ghost notes, pressing again returns to normal', async ({ page }) => {
+    const dynamics = page.getByRole('group', { name: 'Dynamics' });
+    await page.keyboard.press('a');
+    await expect(dynamics.getByRole('button', { name: 'Accent' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('g');
+    await expect(dynamics.getByRole('button', { name: 'Ghost note' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('g');
+    await expect(dynamics.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Enter');
+
+    // Hi-hat lane (4, MIDI 42): accent 127, ghost 45, normal 100.
+    expect(await velocities(page)).toEqual([
+      { at: 0, p: 42, vel: 127 },
+      { at: 1680, p: 42, vel: 45 },
+      { at: 3360, p: 42, vel: 100 },
+    ]);
+    const blocks = track(page, 3).locator('.note:not(.ghost)');
+    await expect(blocks.nth(0)).toHaveAttribute('data-level', 'accent');
+    await expect(blocks.nth(1)).toHaveAttribute('data-level', 'ghost');
+    await expect(blocks.nth(2)).toHaveAttribute('data-level', 'normal');
+    // The staff marks them too.
+    await expect(page.locator('#staff0 path.accent')).toHaveCount(1);
+    await expect(page.locator('#staff0 text.paren')).toHaveCount(2);
+    await expect(page.locator('#staff0')).toHaveAttribute('aria-label', /Closed hat accent.*Closed hat ghost/);
+  });
+
+  test('Shift+A accents what was just written, again makes it normal; undo restores', async ({ page }) => {
+    await page.keyboard.press('1'); // lanes 1 and 4
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+A');
+    expect((await velocities(page)).map(v => v.vel)).toEqual([127, 127]);
+    await page.keyboard.press('Shift+A');
+    expect((await velocities(page)).map(v => v.vel)).toEqual([100, 100]);
+    await page.keyboard.press('Backspace');
+    expect((await velocities(page)).map(v => v.vel)).toEqual([127, 127]);
+
+    // At the cursor, only the selected lanes change.
+    await page.keyboard.press('Home');
+    await page.keyboard.press('1'); // deselect lane 1
+    await page.keyboard.press('Shift+G');
+    expect(await velocities(page)).toEqual([
+      { at: 0, p: 49, vel: 127 },
+      { at: 0, p: 42, vel: 45 },
+    ]);
+  });
+
+  test('Shift+click cycles a note through accent, ghost and normal; moving keeps it', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    const note = track(page, 3).locator('.note:not(.ghost)');
+    for (const level of ['accent', 'ghost', 'normal', 'accent']) {
+      await note.click({ modifiers: ['Shift'], position: { x: 4, y: 10 } });
+      await expect(note).toHaveAttribute('data-level', level);
+    }
+
+    const from = await note.boundingBox();
+    const target = await track(page, 4).boundingBox();
+    if (!from || !target) throw new Error('missing layout');
+    await page.mouse.move(from.x + 6, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 6, target.y + target.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(track(page, 4).locator('.note:not(.ghost)')).toHaveAttribute('data-level', 'accent');
+  });
+
+  test('the Velocity tab sets accent and ghost velocities, used in the MIDI file', async ({ page }) => {
+    await page.keyboard.press('a');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Velocity' }).click();
+    await page.getByLabel('Accents velocity').fill('120');
+    expect((await velocities(page))[0].vel).toBe(120);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export MIDI' }).click();
+    const stream = await (await downloadPromise).createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    expect(Buffer.concat(chunks).indexOf(Buffer.from([0x99, 42, 120]))).toBeGreaterThan(0);
+  });
+
+  test('deleting a lane keeps the levels of the other lanes', async ({ page }) => {
+    await page.keyboard.press('1');
+    await page.keyboard.press('g');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: /^Edit Crash/ }).click();
+    await page.locator('#laneDialog').getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Delete lane' }).click();
+    expect(await velocities(page)).toEqual([{ at: 0, p: 42, vel: 45 }]);
+  });
+});
