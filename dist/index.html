@@ -427,8 +427,10 @@ function midiFile(){
   }
   return new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,...bytes(beat,2),77,84,114,107,...bytes(data.length,4),...data])
 }
-// REAPER bridge: when REAPER's web interface serves this page, the Easy Midi script
-// reads these ExtState keys and inserts the song as a MIDI item. See reaper/README.md.
+// REAPER bridge. In the Easy Midi extension's window (native/), window.easyMidiInsert(payload)
+// inserts the song directly. When REAPER's web interface serves this page, the Easy Midi
+// script (reaper/Easy Midi.lua) reads ExtState keys instead.
+const nativeReaper=()=>typeof window.easyMidiInsert==='function'
 const reaperCall=async command=>{const r=await fetch('/_/'+command,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.text()}
 async function reaperState(key){
   const line=(await reaperCall('GET/EXTSTATE/EasyMidi/'+key)).split('\n').find(v=>v.startsWith('EXTSTATE\t'))
@@ -443,6 +445,7 @@ function reaperPayload(){
 }
 let reaperReady=false
 async function checkReaper(){
+  if(nativeReaper()){reaperReady=true;$('reaper').hidden=false;return}
   try{reaperReady=await reaperState('bridge')==='ready';$('reaper').hidden=false;setTimeout(checkReaper,3000)}
   catch{$('reaper').hidden=true}
 }
@@ -452,6 +455,12 @@ async function sendToReaper(){
   if(!song().notes.length)return notice('Write some notes first.')
   const payload=reaperPayload(),id=Date.now().toString(36),parts=payload.match(/.{1,900}/g)
   $('reaper').disabled=true
+  if(nativeReaper()){
+    try{notice('Inserted '+await window.easyMidiInsert(payload)+' in REAPER.')}
+    catch(error){notice('REAPER: '+(error?.message??error))}
+    finally{$('reaper').disabled=false}
+    return
+  }
   try{
     for(let i=0;i<parts.length;i++)await reaperCall('SET/EXTSTATE/EasyMidi/part'+(i+1)+'/'+encodeURIComponent(parts[i]))
     await reaperCall('SET/EXTSTATE/EasyMidi/request/'+encodeURIComponent(id+' '+parts.length))

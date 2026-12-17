@@ -1,0 +1,57 @@
+#define REAPERAPI_IMPLEMENT
+#include "reaper_api.h"
+#include "mock_reaper.h"
+
+#include <algorithm>
+#include <cstring>
+
+namespace mock {
+State state;
+
+static Track *T(MediaTrack *t) { return reinterpret_cast<Track *>(t); }
+static MediaTrack *MT(Track *t) { return reinterpret_cast<MediaTrack *>(t); }
+static Item *I(MediaItem_Take *t) { return reinterpret_cast<Item *>(t); }
+
+void install() {
+  GetSelectedTrack = [](ReaProject *, int i) -> MediaTrack * {
+    for (auto *t : state.tracks) if (t->selected && i-- == 0) return MT(t);
+    return nullptr;
+  };
+  CountTracks = [](ReaProject *) { return (int)state.tracks.size(); };
+  InsertTrackAtIndex = [](int i, bool) {
+    state.tracks.insert(state.tracks.begin() + i, new Track{"", i + 1});
+  };
+  GetTrack = [](ReaProject *, int i) { return MT(state.tracks.at(i)); };
+  SetOnlyTrackSelected = [](MediaTrack *t) { for (auto *v : state.tracks) v->selected = v == T(t); };
+  GetSetMediaTrackInfo_String = [](MediaTrack *t, const char *, char *value, bool set) {
+    if (set) T(t)->name = value;
+    else strcpy(value, T(t)->name.c_str());
+    return true;
+  };
+  GetMediaTrackInfo_Value = [](MediaTrack *t, const char *) { return (double)T(t)->number; };
+  GetCursorPosition = []() { return state.cursor; };
+  TimeMap2_timeToQN = [](ReaProject *, double t) { return t * 2; };
+  CreateNewMIDIItemInProj = [](MediaTrack *t, double s, double e, const bool *qn) -> MediaItem * {
+    if (!qn || !*qn) return nullptr;
+    state.items.push_back(new Item{T(t), s, e});
+    return reinterpret_cast<MediaItem *>(state.items.back());
+  };
+  GetActiveTake = [](MediaItem *i) { return reinterpret_cast<MediaItem_Take *>(i); };
+  GetSetMediaItemTakeInfo_String = [](MediaItem_Take *t, const char *, char *v, bool) { I(t)->takeName = v; return true; };
+  MIDI_GetPPQPosFromProjQN = [](MediaItem_Take *t, double qn) { return (qn - I(t)->startQN) * 960; };
+  MIDI_InsertNote = [](MediaItem_Take *t, bool, bool, double s, double e, int chan, int pitch, int vel, const bool *) {
+    I(t)->notes.push_back({s, e, chan, pitch, vel});
+    return true;
+  };
+  MIDI_Sort = [](MediaItem_Take *t) {
+    auto &n = I(t)->notes;
+    std::stable_sort(n.begin(), n.end(), [](const Note &a, const Note &b) { return a.s < b.s; });
+  };
+  Undo_BeginBlock2 = [](ReaProject *) { state.undo.push_back("begin"); };
+  Undo_EndBlock2 = [](ReaProject *, const char *name, int) { state.undo.push_back(name); };
+  UpdateArrange = []() {};
+  GetResourcePath = []() { return state.resourcePath.c_str(); };
+  ShowConsoleMsg = [](const char *m) { state.console += m; };
+  GetMainHwnd = []() -> HWND { return nullptr; };
+}
+} // namespace mock

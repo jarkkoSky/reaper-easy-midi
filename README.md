@@ -1,21 +1,23 @@
 # Easy Midi
 
-A MIDI step editor for composing drum and pitched parts on one timeline. It runs inside REAPER through REAPER's web interface and inserts what you write as a MIDI item. The same page also runs in a plain browser for development.
+A MIDI step editor for composing drum and pitched parts on one timeline. It runs inside REAPER as a native extension for Windows and Linux and inserts what you write as a MIDI item. The extension shows the same page that runs in a plain browser for development.
 
 ## Install in REAPER
 
-Easy Midi has two parts. The `Easy Midi` action talks to REAPER, and the editor page is served by REAPER's built-in web interface.
+The extension needs the Microsoft Edge WebView2 Runtime on Windows, which Windows 10 and 11 already include. On Linux it needs WebKitGTK, e.g. `sudo apt install libwebkit2gtk-4.1-0`.
 
-1. In REAPER, open Preferences › Control/OSC/web, click Add, choose **Web browser interface** and keep port 8080. Use the same port if you already have one.
-2. Install with [ReaPack](https://reapack.com): Extensions › ReaPack › Import repositories, paste `https://github.com/jarkkoSky/reaper-easy-midi/raw/main/index.xml`, then install **Easy Midi** from Browse packages.
-   Without ReaPack, run `python3 tools/package_reaper.py` and unzip `build/easy-midi-reaper.zip` into the folder that Options › Show REAPER resource path opens. Then load `Scripts/Easy Midi/Easy Midi.lua` from the Actions list with New action › Load ReaScript.
-3. Run the **Easy Midi** action. It opens the editor in your browser and keeps running until you run it again.
+- **With [ReaPack](https://reapack.com):** Extensions › ReaPack › Import repositories, paste `https://github.com/jarkkoSky/reaper-easy-midi/raw/main/index.xml`, install **Easy Midi (native extension)** and restart REAPER.
+- **By hand:** download `easy-midi-extension-windows-x64.zip` or `easy-midi-extension-linux-x86_64.zip` from the latest release or the Build workflow's artifacts. Unzip it into the folder that Options › Show REAPER resource path opens, then restart REAPER. It adds `UserPlugins/reaper_easymidi-*` and `Data/easy_midi/`.
 
-Select a track and place the edit cursor, then click **Send to REAPER**. All bars go in as one MIDI item, drums on channel 10 and pitched notes on channel 1. With no track selected, Easy Midi adds a track. Notes follow the project's tempo map, so the editor's BPM only affects its own playback.
+Run **Easy Midi: Show/hide step editor** from the Actions list, or put it on a toolbar or a shortcut. Closing the window only hides it, so your bars stay until REAPER exits. Select a track and place the edit cursor, then click **Send to REAPER**. All bars go in as one MIDI item, with drums on channel 10 and pitched notes on channel 1. With no track selected, Easy Midi adds a track. Notes follow the project's tempo map, so the editor's BPM only affects its own playback.
+
+### Without the extension
+
+The page can also run in REAPER's built-in web interface, with a Lua script doing the inserting. It needs no compiled code, so it also works on macOS. In Preferences › Control/OSC/web, add a **Web browser interface** on port 8080. Then install **Easy Midi (web interface script)** from ReaPack, or unzip the output of `python3 tools/package_reaper.py` into the resource folder and load `Scripts/Easy Midi/Easy Midi.lua` as a ReaScript. Running the **Easy Midi** action opens the editor in your browser.
 
 ## Develop
 
-## Run locally
+### Run the page locally
 
 From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` and open [Easy Midi](http://127.0.0.1:8000/). No build step is required.
 
@@ -23,11 +25,15 @@ Click a lane name to select it, choose a note value and rhythm, then press Enter
 
 Export your work before reloading. The editor keeps the composition in memory.
 
-`reaper/Easy Midi.lua` is the REAPER side. The page and the script exchange the song through REAPER's ExtState, which the web interface exposes at `/_/GET/EXTSTATE` and `/_/SET/EXTSTATE`. The **Send to REAPER** button appears only when the page is served by REAPER. Inside REAPER the page is installed as `easy_midi.html` with the drum kit beside it as `easy_midi_kit.js`.
+### The REAPER side
+
+`native/` is the extension in C++, built with CMake. It uses the [REAPER SDK](https://github.com/justinfrankel/reaper-sdk) and [webview](https://github.com/webview/webview), which shows the page with WebView2 on Windows and WebKitGTK on Linux. The page calls `window.easyMidiInsert(payload)`, and the extension parses the payload and writes the item through the REAPER API. On Linux, install `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`, then run `cmake -S native -B build/native && cmake --build build/native`. The tests are `build/native/song_test`, and also `xvfb-run build/native/plugin_test` and `xvfb-run build/native/editor_test`, which load the built extension and the real page against a mock REAPER API. `python3 tools/package_reaper.py --extension build/native/reaper_easymidi-x86_64.so` makes the zip. The Build workflow builds and tests both platforms on every pull request. Pushing a tag such as `v0.2.0` publishes a release, and the extension entry in `index.xml` points at that release.
+
+`reaper/Easy Midi.lua` is the web interface variant. The page and the script exchange the song through REAPER's ExtState, which the web interface exposes at `/_/GET/EXTSTATE` and `/_/SET/EXTSTATE`. The **Send to REAPER** button appears only when the page is served by REAPER. Inside REAPER the page is installed as `easy_midi.html` with the drum kit beside it as `easy_midi_kit.js`.
 
 Tests need Lua 5.4, Python 3, Node and Playwright. `lua tests/bridge_test.lua` checks the script against a mock REAPER API. `node tests/e2e.js` drives the page against a mock web interface that runs the same script.
 
-When you change the script or the page, bump the version in `reaper/Easy Midi.lua` and in `index.xml` so ReaPack offers the update.
+When you change the extension, the script or the page, bump the versions in `index.xml`, `native/CMakeLists.txt` and `reaper/Easy Midi.lua`, then tag the release, so ReaPack offers the update.
 
 ## Assets
 
