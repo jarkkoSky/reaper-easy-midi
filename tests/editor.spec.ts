@@ -185,3 +185,13 @@ test('rhythm icon buttons switch between straight, dotted and tuplets', async ({
   await triplet.click();
   await expect(straight).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('a focused rhythm button responds to Enter and keeps focus', async ({ page }) => {
+  const dotted = page.getByRole('group', { name: 'Rhythm' }).getByRole('button', { name: 'Dotted', exact: true });
+  const before = (await barNotes(page)).length;
+  await dotted.focus();
+  await page.keyboard.press('Enter');
+  await expect(dotted).toHaveAttribute('aria-pressed', 'true');
+  await expect(dotted).toBeFocused();
+  expect((await barNotes(page)).length).toBe(before);
+});

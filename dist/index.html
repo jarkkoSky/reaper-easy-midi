@@ -48,9 +48,7 @@ aside h2{padding-bottom:16px;border-bottom:1px solid var(--line)}
 sup{position:absolute;right:9px;top:4px}
 .on,.laneName.active{background:var(--sage);color:var(--green)}
 #lengths .on{border-color:var(--green)}
-#rhythm button{border:none;width:100%;justify-content:space-between;padding:8px 11px}
 kbd{font:12px monospace;color:var(--dim)}
-#rhythm{border-bottom:1px solid var(--line);padding-bottom:12px}
 summary{cursor:pointer;list-style:none;padding:6px;border-radius:5px}
 summary:after{content:'⌄';float:right}
 summary::-webkit-details-marker{display:none}
@@ -118,8 +116,8 @@ dialog a{color:var(--green)}
 .danger,#problem{color:#a03c32}
 #copyText{height:155px}
 #confirmation:not(:empty){position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:8px;background:var(--green);color:white;z-index:5}
-@media(max-width:980px){header{height:auto;flex-wrap:wrap;padding:12px 0}.transport{order:3;justify-content:center;width:100%}main{grid-template-columns:1fr;margin-top:12px}aside{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}aside h2,.cap{display:none}#lengths{grid-row:1/3}#rhythm{grid-column:2;grid-row:1/3;border:0;padding:0;display:grid;grid-template-columns:1fr 1fr}#rhythm button{font-size:12px;padding:5px}#rhythm kbd{display:none}.entry{margin:0}.undo{grid-column:2}footer{gap:8px}}
-@media(max-width:600px){.brand{font-size:18px;gap:4px}.actions,.transport{gap:2px}.actions button{padding:6px}.actions svg{display:none}#tap{margin:0}.signature{padding:0}.summary{gap:3px}h1{font-size:25px}#status{font-size:11px}.entry button{padding:7px;font-size:12px}#lengths{grid-template-columns:repeat(3,1fr);gap:3px}#lengths button{padding:2px}#rhythm{grid-template-columns:1fr}#rhythm button{padding:2px 5px}.grid{grid-template-columns:140px 1fr}.laneHead{position:sticky;left:0;width:88vw;gap:2px}.laneHead button{padding:5px}.laneHead strong{font-size:10px}}
+@media(max-width:980px){header{height:auto;flex-wrap:wrap;padding:12px 0}.transport{order:3;justify-content:center;width:100%}main{grid-template-columns:1fr;margin-top:12px}aside{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}aside h2,.cap{display:none}#lengths{grid-row:1/3}.entry{margin:0}.undo{grid-column:2}footer{gap:8px}}
+@media(max-width:600px){.brand{font-size:18px;gap:4px}.actions,.transport{gap:2px}.actions button{padding:6px}.actions svg{display:none}#tap{margin:0}.signature{padding:0}.summary{gap:3px}h1{font-size:25px}#status{font-size:11px}.entry button{padding:7px;font-size:12px}#lengths{grid-template-columns:repeat(3,1fr);gap:3px}#lengths button{padding:2px}.grid{grid-template-columns:140px 1fr}.laneHead{position:sticky;left:0;width:88vw;gap:2px}.laneHead button{padding:5px}.laneHead strong{font-size:10px}}
 .laneName{gap:5px}
 .laneName span{white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .laneName kbd{width:11px;flex:none}
@@ -834,7 +832,10 @@ function draw(){
   const grid=$('grid')
   grid.style.setProperty('--accents','linear-gradient(90deg,'+groups.map(({start,end},i)=>(i%2?'transparent':'#344c5910')+' '+start*percent+'% '+end*percent+'%').join(',')+')')
   grid.style.setProperty('--cell',w*percent+'%')
-  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<button title="'+name+' ('+key.toUpperCase()+')" aria-label="'+name+'" aria-pressed="'+(rhythm===i)+'" class="'+(rhythm===i?'on':'')+'" onclick="selectRhythm('+i+')">'+rhythmIcon(i)+'</button>').join('')
+  // Rebuilding the buttons drops focus. Give it back to the same button for keyboard users only, so Enter after a mouse click still inserts.
+  const focused=document.activeElement?.matches(':focus-visible')?[...$('rhythm').children].indexOf(document.activeElement):-1
+  $('rhythm').innerHTML=rhythms.map(([name,key],i)=>'<button title="'+name+' ('+key.toUpperCase()+')" aria-label="'+name+'" aria-keyshortcuts="'+key.toUpperCase()+'" aria-pressed="'+(rhythm===i)+'" class="'+(rhythm===i?'on':'')+'" onclick="selectRhythm('+i+')">'+rhythmIcon(i)+'</button>').join('')
+  if(focused>=0)$('rhythm').children[focused].focus()
   $('filter').textContent=allLanes?'Active only':'Show all'
   $('title').textContent='Bar '+String(idx+1).padStart(2,'0')
   updateClock(u)
@@ -970,7 +971,7 @@ function tick(){
   document.querySelectorAll('.needle').forEach(e=>{e.style.display='block';e.style.left=position*percent+'%'})
 }
 tick();timer=setInterval(tick,20)}
-onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||$('manualCopy').open||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
+onkeydown=e=>{if($('laneDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm')&&['Enter',' '].includes(e.key))||$('manualCopy').open||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
 let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo}[e.key]
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
