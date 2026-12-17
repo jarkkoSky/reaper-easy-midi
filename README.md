@@ -25,7 +25,7 @@ The editor is published to GitHub Pages at [jarkkosky.github.io/reaper-easy-midi
 
 From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist` and open [Easy Midi](http://127.0.0.1:8000/). No build step is required.
 
-Click a lane name to select it, choose a note value and rhythm, then press Enter to insert. Drag a note block to move it, or drag its right edge to stretch it to another length. Use R for a rest, the arrow keys to move and Space to loop the bar. Click a lane's MIDI number to edit its mapping.
+Click a lane name to select it, choose a note value and rhythm, then press Enter to insert. Drag a note block to move it, or drag its right edge to stretch it to another length. Use R for a rest, the arrow keys to move and Space to loop the bar. Press A or G to write accents or ghost notes, Shift+A or Shift+G to change the notes at the cursor (or the ones you just wrote), or Shift+click a note to cycle it. Their velocities are set in the Velocity tab and go into the MIDI export and into REAPER. Click a lane's MIDI number to edit its mapping.
 
 Export your work before reloading. The editor keeps the composition in memory.
 
