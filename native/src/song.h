@@ -48,7 +48,8 @@ void holdCursor(double time);
 // format above. That is the first selected MIDI item or, with none, the first selected track's
 // MIDI item under the edit cursor, counted from the item's start in bars of REAPER's time signature:
 //   easymidi 1 | ppq 3360 | length L | meter at num den ... | groove ... | note ... | skipped 2 | track {GUID} | where Drums
-// "groove" is what the page last wrote with the item, if it had one.
+// "groove" is what the page last wrote with the item, if it had one, followed by "resolution N",
+// the take's ticks per quarter note.
 // "skipped" counts muted notes, which the editor leaves alone. A selected track without a MIDI item
 // at the cursor gives one empty bar and the line "new": the next sync creates an item there.
 // Throws std::runtime_error with a message for the user.

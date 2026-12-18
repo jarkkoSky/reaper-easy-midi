@@ -579,21 +579,24 @@ const gridSteps=[13440,6720,3360,1680,1120,840,672,560,480,420,336,280,240,210,1
 // position that plays where it is. found: [at, n, channel, pitch, velocity] as REAPER sends them.
 // Returns them with a 6th field, true when the note's end was cut short by the next note or the
 // item's end, so its length was guessed. A note moved in REAPER since is only un-swung.
-function ungroove(found,ms,length,g,lane=()=>null){
+// resolution: the take's ticks per quarter note in REAPER, which drops the fraction of each position.
+function ungroove(found,ms,length,g,lane=()=>null,resolution=960){
   if(grooveIdle(g))return found
-  // REAPER keeps notes at its own resolution (960 per quarter note by default), so a note comes back
-  // up to 3.5 ticks from where it was written (REAPER drops the fraction): near enough counts.
-  const reach=Math.ceil(g.timing/100*maxTiming)+5,near=(a,b)=>Math.abs(a-b)<=4
+  // REAPER keeps notes at the take's resolution (960 per quarter note by default) and drops the
+  // fraction, so a note comes back up to one of its ticks (3.5 of ours) early: near enough counts.
+  const tol=Math.ceil(beat/Math.max(1,Math.min(beat,resolution||960)))+1
+  const reach=Math.ceil(g.timing/100*maxTiming)+tol+2,near=(read,written)=>written-read>=-1&&written-read<=tol
   const fit=s=>{const [at]=barAt(s,ms);return gridSteps.findIndex(d=>(s-at)%d===0)>>>0}
   const known=(ch,p)=>[lane(ch,p),dynamics.accent,dynamics.ghost]
   const back=found.map(([at,n,ch,p,vel])=>{
-    const end=at+n,trimmed=end>=length-4||found.some(([a,,c2,p2])=>c2===ch&&p2===p&&near(a,end))
+    const end=at+n,trimmed=end>=length-tol||found.some(([a,,c2,p2])=>c2===ch&&p2===p&&Math.abs(a-end)<=1)
     // How grid start s would have been written: the end it plays at (a note length on the grid,
     // if any) and the velocity (the lane's, the accent or the ghost velocity, if any).
     const explain=s=>{
       const h=nudge(s,ch,p,g),back=swingAt(end-h,ms,g,true)
       let e=-1
-      for(let c=Math.floor(back)-4;c<=Math.ceil(back)+4;c++)if(c>s&&near(Math.round(swingAt(c,ms,g))+h,end)&&(e<0||spellings.has(c-s)&&!spellings.has(e-s)))e=c
+      // The window in played time: swing squeezes up to two grid ticks into one played tick.
+      for(let c=Math.floor(swingAt(end-h-2,ms,g,true))-1;c<=Math.ceil(swingAt(end-h+tol+1,ms,g,true))+1;c++)if(c>s&&near(end,Math.round(swingAt(c,ms,g))+h)&&(e<0||spellings.has(c-s)&&!spellings.has(e-s)))e=c
       const o=velocityNudge(s,ch,p,g),could=[vel-o,vel+o].filter(v=>v>=1&&v<=127&&nudgeVelocity(v,o)===vel)
       const v=could.find(v=>known(ch,p).includes(v))
       return {s,e:e<0?Math.max(s+1,Math.round(back)):e,v:v??could[0]??vel,
@@ -602,13 +605,13 @@ function ungroove(found,ms,length,g,lane=()=>null){
     const guess=swingAt(at,ms,g,true),lo=Math.max(0,Math.floor(swingAt(Math.max(0,at-reach),ms,g,true))-2),hi=Math.ceil(swingAt(at+reach,ms,g,true))+2
     let best=null
     for(let c=lo;c<=hi;c++){
-      if(!near(grooveStart(c,ch,p,ms,length,g),at))continue
+      if(!near(at,grooveStart(c,ch,p,ms,length,g)))continue
       const x=explain(c),k=x.score.findIndex((v,i)=>v!==best?.score[i])
       if(!best||k>=0&&x.score[k]<best.score[k])best=x
     }
-    // A start that some position plays at by chance, off every grid or with an end no note value
-    // explains, is no match: the note was moved in REAPER.
-    if(best&&(best.score[0]||best.score[2]>=gridSteps.length))best=null
+    // A start that some position plays at by chance, with an end no note value explains, is no
+    // match: the note was moved in REAPER.
+    if(best?.score[0])best=null
     if(!best)return [Math.max(0,Math.round(guess)),Math.max(1,Math.round(swingAt(end,ms,g,true)-guess)),ch,p,vel,false,end,false]
     return [best.s,best.e-best.s,ch,p,best.v,trimmed,end,true]
   })
@@ -620,7 +623,7 @@ function ungroove(found,ms,length,g,lane=()=>null){
     if(!trimmed||!matched)return [s,n,ch,p,v,trimmed,matched]
     const [at,len]=barAt(s,ms),next=back.filter(w=>w[2]===ch&&w[3]===p&&w[0]>s).map(w=>w[0])
     const limit=Math.min(at+len,...next),h=nudge(s,ch,p,g)
-    const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end-4)
+    const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end-tol)
     const rank=m=>[m===limit-s?0:1,spellings.get(m).r,-m]
     const pick=fits.sort((a,b)=>{const x=rank(a),y=rank(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]})[0]
     return [s,pick??n,ch,p,v,trimmed,matched]
@@ -980,7 +983,7 @@ async function openReaperItem(changed=false){
 }
 // Replaces the composition with the item's bars and notes. Lanes are added for new pitches.
 function loadItem(text){
-  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null
+  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null,resolution=960
   const starts=[],newMeters=[]
   let found=[]
   for(const line of text.split('|')){
@@ -992,6 +995,7 @@ function loadItem(text){
     else if(key==='track')track=w.join(' ')
     else if(key==='skipped')skipped=+w[0]
     else if(key==='groove')itemGroove=readGroove(w.join(' '))
+    else if(key==='resolution')resolution=+w[0]
     else if(key==='new')fresh=true
   }
   if(!newMeters.length||starts[0]!==0)throw Error('REAPER sent no bars.')
@@ -1002,7 +1006,7 @@ function loadItem(text){
   // map of the item's track.
   const newLanes=lanes.filter(v=>!v.carried).map(v=>({...v})),byLane=new Map()
   // An item written with a groove: its notes go back onto the grid they were written from.
-  if(itemGroove)found=ungroove(found,newMeters,length,itemGroove,(ch,p)=>newLanes.find(v=>v.kind===(ch===9?0:1)&&v.p===p)?.velocity??100)
+  if(itemGroove)found=ungroove(found,newMeters,length,itemGroove,(ch,p)=>newLanes.find(v=>v.kind===(ch===9?0:1)&&v.p===p)?.velocity??100,resolution)
   let unmatched=0
   for(const [at,n,ch,p,vel,trimmed,matched] of found.sort((a,b)=>a[0]-b[0])){
     if(matched===false&&(itemGroove.timing||itemGroove.velocity))unmatched++
@@ -1137,6 +1141,7 @@ function velocity(i,d=0){
 function selectDynamic(d){dyn=dyn===d?0:d;warning='';draw()}
 // Groove dialog: each change is one undo step, and a playing loop goes on with the new groove.
 function setGroove(changes){
+  grooveDragging=''
   const next={...groove,...changes}
   if(grooveText(next)===grooveText())return draw()
   const at=timer?loopPosition():null
@@ -1146,15 +1151,16 @@ function setGroove(changes){
   if(at!=null)toggle(at)
 }
 // The groove button and dialog. moving: a slider being dragged shows its own value.
+let grooveDragging=''
 function showGroove(moving){
   const g={...groove},ms=t=>Math.round(t/beat*60000/tempo())
-  if(moving)g[{swing:'swing',timing:'timing',humanVelocity:'velocity'}[moving.id]]=+moving.value
+  if(moving){g[{swing:'swing',timing:'timing',humanVelocity:'velocity'}[moving.id]]=+moving.value;grooveDragging=moving.id}
   $('swingOut').textContent=g.swing===50?'Off':g.swing+'%'
   $('timingOut').textContent=g.timing?g.timing+'% · up to ±'+ms(g.timing/100*maxTiming)+' ms':'Off'
   $('humanVelocityOut').textContent=g.velocity?g.velocity+'% · up to ±'+Math.round(g.velocity/100*maxVelocity):'Off'
   if(moving)return
   // A slider being dragged keeps its place when something else redraws.
-  for(const [id,v] of [['swing',g.swing],['swingUnit',g.unit],['timing',g.timing],['humanVelocity',g.velocity]])if(document.activeElement!==$(id))$(id).value=v
+  for(const [id,v] of [['swing',g.swing],['swingUnit',g.unit],['timing',g.timing],['humanVelocity',g.velocity]])if(grooveDragging!==id)$(id).value=v
   const parts=[g.swing>50&&'Swing '+g.swing+'%',(g.timing||g.velocity)&&'Humanize'].filter(Boolean)
   $('grooveButton').textContent=parts.length?'Groove · '+parts.join(' · '):'Groove'
   $('grooveButton').classList.toggle('on',parts.length>0)

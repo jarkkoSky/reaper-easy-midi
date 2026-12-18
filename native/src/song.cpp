@@ -360,7 +360,10 @@ std::string openSelection() {
   std::ostringstream out;
   out << "easymidi 1|ppq 3360|length " << (long long)length << meters;
   const std::string groove = grooveOf(item);
-  if (!groove.empty()) out << "|groove " << groove;
+  // With a groove, the take's ticks per quarter note too: notes come back rounded to them.
+  if (!groove.empty())
+    out << "|groove " << groove << "|resolution "
+        << std::llround(MIDI_GetPPQPosFromProjQN(take, startQN + 1) - MIDI_GetPPQPosFromProjQN(take, startQN));
   int count = 0, skipped = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   for (int i = 0; i < count; ++i) {
