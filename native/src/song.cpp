@@ -93,8 +93,10 @@ void writeNotes(MediaItem_Take *take, double startQN, const Song &song, double s
     if (!muted && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
   }
   for (const Note &n : song.notes) {
-    const double s = MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq);
-    const double e = MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq);
+    // Whole take ticks, the fraction dropped: the page relies on notes coming back no later than
+    // written (see ungroove() in dist/index.html). 1e-6 keeps a tick that floating point put just under.
+    const double s = std::floor(MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq) + 1e-6);
+    const double e = std::floor(MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq) + 1e-6);
     const bool noSort = true;
     MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
   }
