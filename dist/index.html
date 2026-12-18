@@ -336,7 +336,7 @@ h2{font-size:16px}
 <label for=swingUnit>Swing on</label><select id=swingUnit onchange="setGroove({unit:+this.value})"><option value=16>16th notes</option><option value=8>Eighth notes</option></select>
 <label for=timing>Humanize timing<output class=push id=timingOut></output></label><input id=timing type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({timing:+this.value})">
 <label for=humanVelocity>Humanize velocity<output class=push id=humanVelocityOut></output></label><input id=humanVelocity type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({velocity:+this.value})">
-<div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove({...grooveDefault,seed:groove.seed})">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
+<div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove(grooveDefault)">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
 <dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
@@ -604,17 +604,24 @@ function ungroove(found,ms,length,g,lane=()=>null){
       const x=explain(c),k=x.score.findIndex((v,i)=>v!==best?.score[i])
       if(!best||k>=0&&x.score[k]<best.score[k])best=x
     }
-    if(!best)return [Math.max(0,Math.round(guess)),Math.max(1,Math.round(swingAt(end,ms,g,true)-guess)),ch,p,vel,false]
-    return [best.s,best.e-best.s,ch,p,best.v,trimmed,end]
+    // A start that some position plays at by chance, off every grid or with an end no note value
+    // explains, is no match: the note was moved in REAPER.
+    if(best&&(best.score[0]||best.score[2]>=gridSteps.length))best=null
+    if(!best)return [Math.max(0,Math.round(guess)),Math.max(1,Math.round(swingAt(end,ms,g,true)-guess)),ch,p,vel,false,end,false]
+    return [best.s,best.e-best.s,ch,p,best.v,trimmed,end,true]
   })
-  // A note cut short by the next one of its pitch (or the end) gets the longest note value that
-  // fits before that note's grid start (or its bar's end) and still plays up to where it was cut.
-  return back.map(([s,n,ch,p,v,trimmed,end],k)=>{
-    if(!trimmed)return [s,n,ch,p,v,trimmed]
+  // A note cut short by the next one of its pitch (or the end) gets a note value that fits before
+  // that note's grid start (or its bar's end) and still plays up to where it was cut: the one that
+  // reaches the next note (notes back to back are the usual case), else the plainest, longest one.
+  // The 7th field is false for a note that matched nothing (changed in REAPER since).
+  return back.map(([s,n,ch,p,v,trimmed,end,matched])=>{
+    if(!trimmed||!matched||spellings.has(n)&&Math.round(swingAt(s+n,ms,g))+nudge(s,ch,p,g)===end)return [s,n,ch,p,v,trimmed,matched]
     const [at,len]=barAt(s,ms),next=back.filter(w=>w[2]===ch&&w[3]===p&&w[0]>s).map(w=>w[0])
     const limit=Math.min(at+len,...next),h=nudge(s,ch,p,g)
     const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end)
-    return [s,fits.length?Math.max(...fits):n,ch,p,v,trimmed]
+    const rank=m=>[m===limit-s?0:1,spellings.get(m).r,-m]
+    const pick=fits.sort((a,b)=>{const x=rank(a),y=rank(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]})[0]
+    return [s,pick??n,ch,p,v,trimmed,matched]
   })
 }
 function midiFile(){
@@ -655,7 +662,7 @@ function reaperPayload(){
   const notes=applyGroove(grid,meters,length)
   return ['easymidi 1','ppq '+beat,'bpm '+tempo(),'length '+length,
     ...meterChanges.filter(m=>m.at<length).map(m=>'meter '+m.at+' '+m.num+' '+m.den),
-    ...grooveIdle()?[]:['groove '+grooveText()],
+    ...grooveText()===grooveText(grooveDefault)?[]:['groove '+grooveText()],
     ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel].join(' '))].join('|')
 }
 // Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
@@ -948,7 +955,7 @@ async function openReaperItem(changed=false){
       wroteOnce=false
       return reaperStatus('Easy Midi could not show that item: '+(error?.message??error),true)
     }
-    const {where,fresh,skipped,rounded,moved,dropped,levels}=result
+    const {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}=result
     // Edits made while it opened were to the bars it replaced. "New item" still applies.
     synced=syncKey();wroteOnce=true;lateIds=[];syncAgain=false
     const count=song().notes.length,notes=n=>n+(n===1?' note':' notes')
@@ -960,7 +967,8 @@ async function openReaperItem(changed=false){
       dropped&&notes(dropped)+' on top of another of the same pitch left out',
       rounded&&notes(rounded)+' rounded to the nearest note value',
       moved&&notes(moved)+' moved to channel 1',
-      levels&&notes(levels)+' set to the lane, accent or ghost velocity'].filter(Boolean)
+      levels&&notes(levels)+' set to the lane, accent or ghost velocity',
+      unmatched&&notes(unmatched)+' changed there since Easy Midi wrote them: only their swing was taken off, so the groove moves them a little again'].filter(Boolean)
     if(changes.length){warning='From REAPER: '+changes.join(', ')+'.'+(dropped||rounded||moved||levels?' Your next change writes this into the item.':'');draw()}
   }finally{
     opening=false
@@ -993,7 +1001,9 @@ function loadItem(text){
   const newLanes=lanes.filter(v=>!v.carried).map(v=>({...v})),byLane=new Map()
   // An item written with a groove: its notes go back onto the grid they were written from.
   if(itemGroove)found=ungroove(found,newMeters,length,itemGroove,(ch,p)=>newLanes.find(v=>v.kind===(ch===9?0:1)&&v.p===p)?.velocity??100)
-  for(const [at,n,ch,p,vel,trimmed] of found.sort((a,b)=>a[0]-b[0])){
+  let unmatched=0
+  for(const [at,n,ch,p,vel,trimmed,matched] of found.sort((a,b)=>a[0]-b[0])){
+    if(matched===false&&(itemGroove.timing||itemGroove.velocity))unmatched++
     const kind=ch===9?0:1
     if(kind&&ch!==0)moved++
     let i=newLanes.findIndex(v=>v.kind===kind&&v.p===p)
@@ -1058,7 +1068,7 @@ function loadItem(text){
   if(!fresh)groove=itemGroove??{...grooveDefault}
   mask=newMask||(lanes.length?1n:0n)
   draw()
-  return {where,fresh,skipped,rounded,moved,dropped,levels}
+  return {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}
 }
 function downloadMidi(){
   const link=document.createElement('a')
@@ -1141,7 +1151,8 @@ function showGroove(moving){
   $('timingOut').textContent=g.timing?g.timing+'% · up to ±'+ms(g.timing/100*maxTiming)+' ms':'Off'
   $('humanVelocityOut').textContent=g.velocity?g.velocity+'% · up to ±'+Math.round(g.velocity/100*maxVelocity):'Off'
   if(moving)return
-  $('swing').value=g.swing;$('swingUnit').value=g.unit;$('timing').value=g.timing;$('humanVelocity').value=g.velocity
+  // A slider being dragged keeps its place when something else redraws.
+  for(const [id,v] of [['swing',g.swing],['swingUnit',g.unit],['timing',g.timing],['humanVelocity',g.velocity]])if(document.activeElement!==$(id))$(id).value=v
   const parts=[g.swing>50&&'Swing '+g.swing+'%',(g.timing||g.velocity)&&'Humanize'].filter(Boolean)
   $('grooveButton').textContent=parts.length?'Groove · '+parts.join(' · '):'Groove'
   $('grooveButton').classList.toggle('on',parts.length>0)

@@ -123,6 +123,13 @@ test('opening a grooved item from REAPER puts its notes back on the grid', async
   expect(await payload(page)).toBe(written);
   expect(await gridNotes(page)).toBe(before);
 
+  // A note moved in REAPER since matches no grid position: it is un-swung, and the editor says so.
+  const edited = item.replace(/\|note (\d+) (\d+) 9 38 /, (_, at, n) => `|note ${+at + 7} ${n} 9 38 `);
+  expect(edited).not.toBe(item);
+  await page.evaluate(edited => { (window as unknown as Record<string, unknown>).easyMidiOpenItem = async () => edited; }, edited);
+  await page.evaluate(() => openReaperItem());
+  await expect(page.locator('#guide')).toContainText('1 note changed there since Easy Midi wrote them');
+
   // An item without a groove plays straight.
   const plain = item.replace(/\|groove [^|]*/, '');
   await page.evaluate(plain => { (window as unknown as Record<string, unknown>).easyMidiOpenItem = async () => plain; }, plain);

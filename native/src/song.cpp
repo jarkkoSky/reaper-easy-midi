@@ -108,7 +108,7 @@ void storeGroove(MediaItem *item, const std::string &groove) {
   GetSetMediaItemInfo_String(item, kGrooveKey, &value[0], true);
 }
 std::string grooveOf(MediaItem *item) {
-  char value[256] = "";
+  char value[4096] = ""; // REAPER's getter assumes a large buffer
   if (!GetSetMediaItemInfo_String(item, kGrooveKey, value, false)) return "";
   return cleanGroove(value);
 }
