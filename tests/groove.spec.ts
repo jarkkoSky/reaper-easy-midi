@@ -108,7 +108,14 @@ test('opening a grooved item from REAPER puts its notes back on the grid', async
   const before = await gridNotes(page);
 
   // The extension sends the item back as it is in REAPER: the notes as played, with the groove.
-  const item = written.split('|').filter(l => !l.startsWith('bpm ')).join('|') + '|skipped 0|track {t1}|where Drums';
+  // REAPER keeps them at the take's 960 ticks per quarter note (dropping the fraction), so they come back a few ticks early.
+  const ppq = (t: number) => Math.round(Math.floor(t / 3.5) * 3.5);
+  const item = written.split('|').filter(l => !l.startsWith('bpm ')).map(l => {
+    if (!l.startsWith('note ')) return l;
+    const [, at, n, ...rest] = l.split(' ').map(Number);
+    return ['note', ppq(at), ppq(at + n) - ppq(at), ...rest].join(' ');
+  }).join('|') + '|skipped 0|track {t1}|where Drums';
+  expect(item).not.toContain(written.split('|').filter(l => l.startsWith('note '))[2]);
   await page.evaluate(item => {
     const w = window as unknown as Record<string, unknown>;
     w.easyMidiSync = async () => 'Drums';
@@ -120,8 +127,8 @@ test('opening a grooved item from REAPER puts its notes back on the grid', async
   // Nothing rounded or changed: every note is where it was written, with its own velocity.
   await expect(page.locator('#guide')).toHaveText('');
   expect(await page.evaluate(() => groove)).toEqual({ swing: 62, unit: 16, timing: 80, velocity: 60, seed: 9 });
-  expect(await payload(page)).toBe(written);
   expect(await gridNotes(page)).toBe(before);
+  expect(await payload(page)).toBe(written);
 
   // A note moved in REAPER since matches no grid position: it is un-swung, and the editor says so.
   const edited = item.replace(/\|note (\d+) (\d+) 9 38 /, (_, at, n) => `|note ${+at + 7} ${n} 9 38 `);

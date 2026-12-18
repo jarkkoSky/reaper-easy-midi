@@ -581,26 +581,28 @@ const gridSteps=[13440,6720,3360,1680,1120,840,672,560,480,420,336,280,240,210,1
 // item's end, so its length was guessed. A note moved in REAPER since is only un-swung.
 function ungroove(found,ms,length,g,lane=()=>null){
   if(grooveIdle(g))return found
-  const reach=Math.ceil(g.timing/100*maxTiming)+3
+  // REAPER keeps notes at its own resolution (960 per quarter note by default), so a note comes back
+  // up to 3.5 ticks from where it was written (REAPER drops the fraction): near enough counts.
+  const reach=Math.ceil(g.timing/100*maxTiming)+5,near=(a,b)=>Math.abs(a-b)<=4
   const fit=s=>{const [at]=barAt(s,ms);return gridSteps.findIndex(d=>(s-at)%d===0)>>>0}
   const known=(ch,p)=>[lane(ch,p),dynamics.accent,dynamics.ghost]
   const back=found.map(([at,n,ch,p,vel])=>{
-    const end=at+n,trimmed=end>=length||found.some(([a,,c2,p2])=>c2===ch&&p2===p&&a===end)
+    const end=at+n,trimmed=end>=length-4||found.some(([a,,c2,p2])=>c2===ch&&p2===p&&near(a,end))
     // How grid start s would have been written: the end it plays at (a note length on the grid,
     // if any) and the velocity (the lane's, the accent or the ghost velocity, if any).
     const explain=s=>{
       const h=nudge(s,ch,p,g),back=swingAt(end-h,ms,g,true)
       let e=-1
-      for(let c=Math.floor(back)-2;c<=Math.ceil(back)+2;c++)if(c>s&&Math.round(swingAt(c,ms,g))+h===end&&(e<0||spellings.has(c-s)&&!spellings.has(e-s)))e=c
+      for(let c=Math.floor(back)-4;c<=Math.ceil(back)+4;c++)if(c>s&&near(Math.round(swingAt(c,ms,g))+h,end)&&(e<0||spellings.has(c-s)&&!spellings.has(e-s)))e=c
       const o=velocityNudge(s,ch,p,g),could=[vel-o,vel+o].filter(v=>v>=1&&v<=127&&nudgeVelocity(v,o)===vel)
       const v=could.find(v=>known(ch,p).includes(v))
       return {s,e:e<0?Math.max(s+1,Math.round(back)):e,v:v??could[0]??vel,
-        score:[trimmed||spellings.has(e-s)?0:1,v==null?1:0,fit(s),Math.abs(s-guess)]}
+        score:[trimmed||spellings.has(e-s)?0:1,v==null?1:0,fit(s),Math.abs(grooveStart(s,ch,p,ms,length,g)-at),Math.abs(s-guess)]}
     }
     const guess=swingAt(at,ms,g,true),lo=Math.max(0,Math.floor(swingAt(Math.max(0,at-reach),ms,g,true))-2),hi=Math.ceil(swingAt(at+reach,ms,g,true))+2
     let best=null
     for(let c=lo;c<=hi;c++){
-      if(grooveStart(c,ch,p,ms,length,g)!==at)continue
+      if(!near(grooveStart(c,ch,p,ms,length,g),at))continue
       const x=explain(c),k=x.score.findIndex((v,i)=>v!==best?.score[i])
       if(!best||k>=0&&x.score[k]<best.score[k])best=x
     }
@@ -615,10 +617,10 @@ function ungroove(found,ms,length,g,lane=()=>null){
   // reaches the next note (notes back to back are the usual case), else the plainest, longest one.
   // The 7th field is false for a note that matched nothing (changed in REAPER since).
   return back.map(([s,n,ch,p,v,trimmed,end,matched])=>{
-    if(!trimmed||!matched||spellings.has(n)&&Math.round(swingAt(s+n,ms,g))+nudge(s,ch,p,g)===end)return [s,n,ch,p,v,trimmed,matched]
+    if(!trimmed||!matched)return [s,n,ch,p,v,trimmed,matched]
     const [at,len]=barAt(s,ms),next=back.filter(w=>w[2]===ch&&w[3]===p&&w[0]>s).map(w=>w[0])
     const limit=Math.min(at+len,...next),h=nudge(s,ch,p,g)
-    const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end)
+    const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end-4)
     const rank=m=>[m===limit-s?0:1,spellings.get(m).r,-m]
     const pick=fits.sort((a,b)=>{const x=rank(a),y=rank(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]})[0]
     return [s,pick??n,ch,p,v,trimmed,matched]
