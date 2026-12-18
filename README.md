@@ -9,6 +9,8 @@ The extension needs the Microsoft Edge WebView2 Runtime on Windows, which Window
 - **With [ReaPack](https://reapack.com):** Extensions › ReaPack › Import repositories, paste `https://github.com/jarkkoSky/reaper-easy-midi/raw/main/index.xml`, install **Easy Midi (native extension)** and restart REAPER.
 - **By hand:** download `easy-midi-extension-windows-x64.zip` or `easy-midi-extension-linux-x86_64.zip` from the latest release or the Build workflow's artifacts. Unzip it into the folder that Options › Show REAPER resource path opens, then restart REAPER. It adds `UserPlugins/reaper_easymidi-*` and `Data/easy_midi/`.
 
+**Windows 11 Smart App Control:** the extension DLL isn't code-signed, and this personal project won't be. With Smart App Control on, REAPER fails to load it and Windows reports a "Bad Image" error 0xc0e90002. To use the extension, turn Smart App Control off in Windows Security › App & browser control › Smart App Control. Windows can't turn it back on later without a reset or reinstall, so decide before you switch it off.
+
 Open **Extensions › Easy Midi** in REAPER's menu bar. It runs the action **Easy Midi: Show/hide step editor**, which you can also put on a toolbar button (right-click a toolbar › Customize toolbar › Add) or a shortcut. There is one window for the whole project, and it follows what you select in REAPER:
 
 - **Click a MIDI item** and the editor shows its notes, in bars counted from the item's start in REAPER's time signatures. Every change you make then rewrites that item within a moment, including undo.
