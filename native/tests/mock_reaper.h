@@ -12,7 +12,8 @@ struct Track {
   std::map<std::string, std::string> ext; // P_EXT:... values
 };
 struct Item { Track *track; double startQN, endQN; std::string takeName; std::vector<Note> notes; bool deleted = false; std::string guid; bool selected = false; bool midi = true;
-              bool loop = false; double sourceQN = 0; /* 0: as long as the item */ };
+              bool loop = false; double sourceQN = 0; /* 0: as long as the item */
+              std::map<std::string, std::string> ext; /* P_EXT:... values */ };
 struct State {
   std::vector<Track *> tracks;
   std::vector<Item *> items;

@@ -1,6 +1,7 @@
 #pragma once
 // The pattern the Easy Midi page sends: "|"-separated lines, see reaperPayload() in dist/index.html.
-//   easymidi 1 | ppq 3360 | bpm 100 | length 13440 | meter 0 4 4 | note start length channel pitch velocity
+//   easymidi 1 | ppq 3360 | bpm 100 | length 13440 | meter 0 4 4 | groove 58 16 40 30 7 | note start length channel pitch velocity
+// "groove" (swing and humanize settings) is only there when the page plays its notes off the grid.
 #include <string>
 #include <vector>
 
@@ -16,6 +17,9 @@ struct Note {
 struct Song {
   int version = 0;
   double ppq = 0, bpm = 0, length = 0;
+  // The page's swing and humanize settings, numbers only, kept with the item (P_EXT:easymidi_groove)
+  // so the page can put the notes back on its grid when it opens the item again. Empty: straight.
+  std::string groove;
   std::vector<Note> notes;
 };
 
@@ -43,7 +47,8 @@ void holdCursor(double time);
 // Links the editor to what is selected in REAPER and returns it for the page, in the payload
 // format above. That is the first selected MIDI item or, with none, the first selected track's
 // MIDI item under the edit cursor, counted from the item's start in bars of REAPER's time signature:
-//   easymidi 1 | ppq 3360 | length L | meter at num den ... | note ... | skipped 2 | track {GUID} | where Drums
+//   easymidi 1 | ppq 3360 | length L | meter at num den ... | groove ... | note ... | skipped 2 | track {GUID} | where Drums
+// "groove" is what the page last wrote with the item, if it had one.
 // "skipped" counts muted notes, which the editor leaves alone. A selected track without a MIDI item
 // at the cursor gives one empty bar and the line "new": the next sync creates an item there.
 // Throws std::runtime_error with a message for the user.

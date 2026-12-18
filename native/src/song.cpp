@@ -9,6 +9,19 @@
 
 namespace easymidi {
 
+namespace {
+// Groove settings are numbers: anything else is dropped, so they can't break a payload line.
+std::string cleanGroove(const std::string &text) {
+  std::string out;
+  for (char c : text) {
+    if ((c >= '0' && c <= '9') || c == '.') out += c;
+    else if (c == ' ' && !out.empty() && out.back() != ' ') out += c;
+  }
+  while (!out.empty() && out.back() == ' ') out.pop_back();
+  return out.substr(0, 100);
+}
+} // namespace
+
 Song parseSong(const std::string &text) {
   Song song;
   std::stringstream lines(text);
@@ -21,6 +34,11 @@ Song parseSong(const std::string &text) {
     else if (key == "ppq") words >> song.ppq;
     else if (key == "bpm") words >> song.bpm;
     else if (key == "length") words >> song.length;
+    else if (key == "groove") {
+      std::string value;
+      std::getline(words, value);
+      song.groove = cleanGroove(value);
+    }
     else if (key == "note") {
       Note n;
       double chan, pitch, vel;
@@ -81,6 +99,18 @@ void writeNotes(MediaItem_Take *take, double startQN, const Song &song, double s
     MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
   }
   MIDI_Sort(take);
+}
+
+const char *kGrooveKey = "P_EXT:easymidi_groove";
+// Keeps the song's groove with the item (an empty one clears it), in the same undo point as its notes.
+void storeGroove(MediaItem *item, const std::string &groove) {
+  std::string value = groove;
+  GetSetMediaItemInfo_String(item, kGrooveKey, &value[0], true);
+}
+std::string grooveOf(MediaItem *item) {
+  char value[256] = "";
+  if (!GetSetMediaItemInfo_String(item, kGrooveKey, value, false)) return "";
+  return cleanGroove(value);
 }
 
 // Where a new item goes: set when the editor shows empty bars for a selected track.
@@ -160,6 +190,7 @@ MediaItem *createItem(const Song &song) {
     char takeName[] = "Easy Midi";
     GetSetMediaItemTakeInfo_String(take, "P_NAME", takeName, true);
     writeNotes(take, startQN, song, song.length);
+    storeGroove(item, song.groove);
   }
   Undo_EndBlock2(proj, "Easy Midi: new item", -1);
   if (!take) throw std::runtime_error("REAPER could not create the MIDI item.");
@@ -266,6 +297,7 @@ std::string syncSong(const Song &song) {
     }
     // Only notes the editor showed are replaced: those within the item's length before this write.
     writeNotes(take, startQN, song, length);
+    storeGroove(g_item, song.groove);
     if (std::abs(song.length - length) >= 0.5) MIDI_SetItemExtents(g_item, startQN, startQN + song.length / song.ppq);
     Undo_OnStateChange_Item(nullptr, "Easy Midi: edit", g_item);
   } else {
@@ -327,6 +359,8 @@ std::string openSelection() {
 
   std::ostringstream out;
   out << "easymidi 1|ppq 3360|length " << (long long)length << meters;
+  const std::string groove = grooveOf(item);
+  if (!groove.empty()) out << "|groove " << groove;
   int count = 0, skipped = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   for (int i = 0; i < count; ++i) {

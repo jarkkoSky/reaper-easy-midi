@@ -165,8 +165,18 @@ void install() {
   MIDI_DeleteNote = [](MediaItem_Take *t, int i) { I(t)->notes.erase(I(t)->notes.begin() + i); return true; };
   Undo_OnStateChange_Item = [](ReaProject *, const char *name, MediaItem *) { state.undo.push_back(name); };
   EnumProjects = [](int, char *, int) { return reinterpret_cast<ReaProject *>((intptr_t)state.project); };
-  GetSetMediaItemInfo_String = [](MediaItem *i, const char *, char *v, bool) {
-    strcpy(v, reinterpret_cast<Item *>(i)->guid.c_str());
+  GetSetMediaItemInfo_String = [](MediaItem *i, const char *key, char *v, bool set) {
+    Item *item = reinterpret_cast<Item *>(i);
+    const std::string k = key;
+    if (k.rfind("P_EXT:", 0) == 0) {
+      // Like REAPER: setting an empty value removes it.
+      if (set) { if (*v) item->ext[k.substr(6)] = v; else item->ext.erase(k.substr(6)); return true; }
+      if (!item->ext.count(k.substr(6))) return false;
+      strcpy(v, item->ext[k.substr(6)].c_str());
+      return true;
+    }
+    if (k != "GUID" || set) return false;
+    strcpy(v, item->guid.c_str());
     return true;
   };
   GetMediaItem_Track = [](MediaItem *i) { return MT(reinterpret_cast<Item *>(i)->track); };

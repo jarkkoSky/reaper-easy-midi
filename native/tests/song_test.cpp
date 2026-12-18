@@ -125,6 +125,14 @@ int main() {
   drumTrack->name = "Kit | Room";
   CHECK(openSelection().find("|where Kit / Room") != std::string::npos);
   drumTrack->name = "Drums";
+  // The page's groove is kept with the item and sent back when it opens; a song without one clears it.
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|groove 58 16 40 30 7").groove == "58 16 40 30 7");
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|groove  58 x|16;").groove == "58");
+  const Song swung = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|groove 66 16 0 0 1|note 0 1680 9 36 100");
+  CHECK(syncSong(swung) == "Drums · 1 note" && mine->ext["easymidi_groove"] == "66 16 0 0 1");
+  CHECK(openSelection().find("|meter 0 4 4|groove 66 16 0 0 1|note ") != std::string::npos);
+  CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_groove"));
+  CHECK(openSelection().find("groove") == std::string::npos);
 
   // A looped item that repeats its MIDI can't be edited.
   mine->loop = true, mine->sourceQN = 2;
