@@ -112,7 +112,15 @@ check(call('ready', nil, nil, 'tab2'), 'ok ')
 check(call('transport', '4'), 'error Easy Midi is open in another browser tab.')
 check(call('ready'), 'ok ')
 check(call('transport', '4', nil, 'tab2'), 'error Easy Midi is open in another browser tab.')
-call('transport', '4')
+-- A new page starts unlinked, so it never writes into an item it hasn't shown; it opens the selection.
+check(M.state['EasyMidi/linked'], '')
+opened.selected = true
+check(call('transport', '4'):match('"open":(%d)'), '1')
+assert(call('open'):match('^ok easymidi'))
+-- A page that stayed open while the script was run again goes on as it was.
+check(call('ready', 'again'), 'ok ')
+check(call('transport', '4'):match('"open":(%d)'), '0')
+check(M.state['EasyMidi/linked'], opened.guid)
 
 -- Selecting the edited item's track away from its items keeps the item.
 opened.selected = false

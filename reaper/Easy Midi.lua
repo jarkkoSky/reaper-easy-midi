@@ -610,7 +610,13 @@ end
 -- while the script was run again goes on with what it shows, and follows later changes.
 function calls.ready(arg, page)
   pageReady, owner = true, page
-  lastSelection = arg == 'again' and selectionKey(currentSelection()) or ''
+  if arg == 'again' then
+    lastSelection = selectionKey(currentSelection())
+  else
+    -- A new page never writes into an item it hasn't shown: it opens one, or starts a new one.
+    Bridge.unlink()
+    lastSelection = ''
+  end
   return ''
 end
 
