@@ -1,6 +1,6 @@
 """A stand-in for REAPER's web interface: serves the page from a flat web root like
-reaper_www_root, answers /_/GET|SET/EXTSTATE, and runs the Lua bridge (against a mock
-REAPER API, in one long-running Lua process) whenever the page files a request.
+reaper_www_root, answers /_/GET|SET|DEL/EXTSTATE, and runs the Lua bridge (against a mock
+REAPER API, in one long-running Lua process) whenever the page files a call.
 GET /items returns each MIDI item's notes. Usage: python3 tests/mock_reaper_server.py PORT"""
 import json, shutil, subprocess, sys, threading, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 files = {'/easy_midi.html': root / 'dist/index.html', '/easy_midi_kit.js': root / 'dist/kit/kit.js'}
-state, items, lock = {'EasyMidi/bridge': 'ready'}, [], threading.Lock()
+state, items, lock = {'EasyMidi/bridge': 'v2'}, [], threading.Lock()
 lua = subprocess.Popen([shutil.which('lua5.4') or 'lua', 'tests/serve_bridge.lua'], cwd=root, text=True,
                        stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
@@ -48,7 +48,10 @@ class Handler(BaseHTTPRequestHandler):
                     elif parts[:2] == ['SET', 'EXTSTATE']:
                         s, k, v = (urllib.parse.unquote(p) for p in (parts[2], parts[3], '/'.join(parts[4:])))
                         state[s + '/' + k] = v
-                        if k == 'request': run_bridge()
+                        if k == 'call': run_bridge()
+                    elif parts[:2] == ['DEL', 'EXTSTATE']:
+                        s, k = map(urllib.parse.unquote, parts[2:4])
+                        state.pop(s + '/' + k, None)
             return self.reply(200, ('\n'.join(lines) + '\n').encode())
         f = files.get(self.path)
         if f: return self.reply(200, f.read_bytes(), 'text/html' if f.suffix == '.html' else 'text/javascript')

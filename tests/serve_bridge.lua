@@ -9,7 +9,8 @@ while true do
   if not line then break end
   if line == 'END' then
     Bridge.handle()
-    for k, v in pairs(M.state) do io.write('state\t', k, '\t', v, '\n') end
+    -- Values escaped as REAPER's web interface does, so an answer can hold line breaks.
+    for k, v in pairs(M.state) do io.write('state\t', k, '\t', (v:gsub('\\', '\\\\'):gsub('\n', '\\n'):gsub('\t', '\\t')), '\n') end
     for i, item in ipairs(M.items) do
       local notes = {}
       for _, n in ipairs(item.take.notes) do notes[#notes + 1] = table.concat({n.s, n.e, n.chan, n.pitch, n.vel}, ' ') end

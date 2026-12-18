@@ -6,7 +6,8 @@ import { loadStarter } from './starter';
 // can reach REAPER:
 // - inside the native extension, which defines window.easyMidiSync / easyMidiNewItem;
 // - in REAPER's web interface, against tests/mock_reaper_server.py, which runs the real
-//   Lua script (reaper/Easy Midi.lua) on a mock REAPER API. Needs lua5.4 or lua on PATH.
+//   Lua script (reaper/Easy Midi.lua) on a mock REAPER API. The page reaches the script through
+//   the same window.easyMidi* functions, so the extension tests cover the rest. Needs lua5.4 or lua on PATH.
 
 declare function song(): { notes: unknown[] };
 declare function reaperPayload(): string;
@@ -684,19 +685,28 @@ test.describe('REAPER web interface', () => {
     expect((await items())[2]).toHaveLength(want);
   });
 
-  test('after a request went unanswered, the next one makes a new item only if needed', async ({ page }) => {
+  test('says when the script stops or is too old, and catches up once it runs again', async ({ page }) => {
+    const setBridge = (v: string) => fetch(`http://127.0.0.1:${port}/_/SET/EXTSTATE/EasyMidi/bridge/${v}`);
     await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
     await loadStarter(page);
     await page.keyboard.press('Enter');
     await expect(status(page)).toHaveText(/^In REAPER: /);
     expect(await items()).toHaveLength(4);
-    // Pretend the first request timed out and was replaced before the script read it.
-    await page.evaluate('lateIds = ["lost"]');
-    await page.keyboard.press('Backspace');
-    await expect.poll(async () => (await items()).length).toBe(5);
-    expect(await page.evaluate('lateIds.length')).toBe(0);
+    await setBridge('stopped');
+    await expect(status(page)).toHaveText('Run the “Easy Midi” action in REAPER');
     await page.keyboard.press('Enter');
-    await expect.poll(async () => (await items())[4].length).toBe(await noteCount(page));
-    expect(await items()).toHaveLength(5);
+    await setBridge('ready'); // the script of an earlier release
+    await expect(status(page)).toHaveText(/^Update the Easy Midi script/);
+    await setBridge('v2');
+    // The change made meanwhile goes into the same item.
+    await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${await noteCount(page)} notes`);
+    expect(await items()).toHaveLength(4);
+    expect((await items())[3]).toHaveLength(await noteCount(page));
+  });
+
+  test('follows REAPER\'s tempo through the script', async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(page.locator('#bpm')).toHaveValue('120');
+    await expect(page.locator('#bpm')).toHaveJSProperty('readOnly', true);
   });
 });

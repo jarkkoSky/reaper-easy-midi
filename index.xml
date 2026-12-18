@@ -21,7 +21,7 @@
   <category name="MIDI Editor">
     <reapack name="Easy Midi.lua" type="script" desc="Easy Midi: step editor (web interface script)">
       <metadata>
-        <description><![CDATA[Opens the Easy Midi step editor through REAPER's web interface. Every change you make there goes straight into a MIDI item. Run the action again to stop it.]]></description>
+        <description><![CDATA[Opens the Easy Midi step editor in your browser through REAPER's web interface, with no native code, so Windows Smart App Control can't block it. Every change you make goes straight into a MIDI item, and the editor follows the selected item or track, REAPER's tempo and play cursor, and keeps lanes per track. Needs a Web browser interface on port 8080 (Preferences > Control/OSC/web). Run the action again to stop it.]]></description>
         <link rel="website">https://github.com/jarkkoSky/reaper-easy-midi</link>
       </metadata>
       <version name="0.5.0" author="jarkkoSky" time="2026-12-18T08:23:29Z">
