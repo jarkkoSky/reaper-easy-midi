@@ -12,8 +12,9 @@
 local SECTION = 'EasyMidi'
 local PAGE = 'easy_midi.html'
 -- What the script answers in ExtState "bridge" while it runs. The page talks to it only when
--- it knows this protocol: "call" = "<id> <name> <N>" with the argument in arg1..argN, answered
--- in "answer" = "<id> ok <text>" or "<id> error <message>".
+-- it knows this protocol: "call" = "<id> <name> <N> <page>" with the argument in arg1..argN,
+-- answered in "answer" = "<id> ok <text>" or "<id> error <message>". <page> names the browser
+-- tab: the script serves the tab that said "ready" last.
 local PROTOCOL = 'v2'
 local PPQ = 3360 -- the editor's ticks per quarter note
 
@@ -400,7 +401,6 @@ local function editedTrack()
   if newTrack and r.ValidatePtr2(0, newTrack, 'MediaTrack*') then return newTrack end
 end
 
-function Bridge.selectionSeen() lastSelection = selectionKey(currentSelection()) end
 
 -- 0: nothing to do. 1: REAPER's selection moved to an item or track other than the one being
 -- edited, or the item grew over notes the editor never had: open it. 2: the item being edited
@@ -408,6 +408,8 @@ function Bridge.selectionSeen() lastSelection = selectionKey(currentSelection())
 function Bridge.selectionChanged()
   local take = linkedTake()
   if take then
+    -- Until the editor has read it again: an answer the page never got mustn't leave it stuck.
+    if reloadPending then return 2 end
     local state = stateOf(linked, take)
     if state ~= linkedState then
       linkedState = state
@@ -586,7 +588,8 @@ local function numbers(text)
   return out
 end
 
-local pageReady = false
+local pageReady, owner = false, nil
+local OTHER_TAB = 'Easy Midi is open in another browser tab.'
 local calls = {}
 function calls.sync(arg) return Bridge.sync(Bridge.parse(arg)) end
 function calls.new(arg)
@@ -602,9 +605,12 @@ function calls.play(arg)
   local n = numbers(arg)
   return Bridge.toggleLoop(n[1], n[2])
 end
-function calls.ready()
-  pageReady = true
-  Bridge.selectionSeen()
+-- The page has loaded. Like the extension's window when it opens, it then shows what is
+-- selected in REAPER: the next transport answer says "open". "again": a page that stayed open
+-- while the script was run again goes on with what it shows, and follows later changes.
+function calls.ready(arg, page)
+  pageReady, owner = true, page
+  lastSelection = arg == 'again' and selectionKey(currentSelection()) or ''
   return ''
 end
 
@@ -613,7 +619,7 @@ function Bridge.handle()
   local call = r.GetExtState(SECTION, 'call')
   if call == '' then return end
   r.DeleteExtState(SECTION, 'call', false)
-  local id, name, count = call:match('^(%S+) (%a+) (%d+)$')
+  local id, name, count, page = call:match('^(%S+) (%a+) (%d+) ?(%S*)$')
   if not id then return end
   local parts = {}
   for i = 1, tonumber(count) do
@@ -623,13 +629,15 @@ function Bridge.handle()
   local fn = calls[name]
   local ok, result = pcall(function()
     if not fn then error('This version of the editor needs a newer Easy Midi script.', 0) end
-    return fn(table.concat(parts))
+    if owner and page ~= owner and name ~= 'ready' then error(OTHER_TAB, 0) end
+    return fn(table.concat(parts), page)
   end)
   if not ok then result = tostring(result):gsub('^.-:%d+: ', '') end
   r.SetExtState(SECTION, 'answer', id .. (ok and ' ok ' or ' error ') .. tostring(result), false)
 end
 
-function Bridge.openPage()
+-- The web interface's port, or nil after telling the user how to add one.
+function Bridge.port()
   local file, ini = io.open(r.get_ini_file()), ''
   if file then ini = file:read('a') or ''; file:close() end
   local port = Bridge.webPort(ini)
@@ -638,18 +646,21 @@ function Bridge.openPage()
       .. '1. Open Preferences > Control/OSC/web and click Add.\n'
       .. '2. Choose "Web browser interface", keep port 8080 and click OK.\n'
       .. '3. Run this action again.', 'Easy Midi', 0)
-    return false
   end
+  return port
+end
+
+function Bridge.openPage(port)
   local url = 'http://localhost:' .. port .. '/' .. PAGE
   if r.CF_ShellExecute then r.CF_ShellExecute(url)
   elseif r.GetOS():match('^Win') then os.execute('start "" "' .. url .. '"')
   elseif r.GetOS():match('^OSX') or r.GetOS():match('^mac') then os.execute('open "' .. url .. '"')
   else os.execute('xdg-open "' .. url .. '" &') end
-  return true
 end
 
 function Bridge.run()
-  if not Bridge.openPage() then return end
+  local port = Bridge.port()
+  if not port then return end
   if r.set_action_options then r.set_action_options(1 | 4) end -- run again to stop; toggle on
   Bridge.relink()
   r.DeleteExtState(SECTION, 'call', false)
@@ -659,9 +670,16 @@ function Bridge.run()
     r.DeleteExtState(SECTION, 'bridge', false)
     if r.set_action_options then r.set_action_options(8) end
   end)
+  -- An editor tab still open from an earlier run finds the script within about 3 s (it checks
+  -- that often). Open one only if none does, so running the action never makes a second tab.
+  local openAt = r.time_precise() + 3.5
   local function loop()
     Bridge.handle()
     Bridge.onTimer()
+    if openAt and (pageReady or r.time_precise() >= openAt) then
+      if not pageReady then Bridge.openPage(port) end
+      openAt = nil
+    end
     r.defer(loop)
   end
   loop()

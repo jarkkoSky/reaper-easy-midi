@@ -654,7 +654,7 @@ const reaperCall=async command=>{const r=await fetch('/_/'+command,{cache:'no-st
 async function reaperState(key){
   const line=(await reaperCall('GET/EXTSTATE/EasyMidi/'+key)).split('\n').find(v=>v.startsWith('EXTSTATE\t'))
   if(!line)throw Error('Not REAPER')
-  return line.split('\t').slice(3).join('\t').replace(/\\t/g,'\t').replace(/\\n/g,'\n').replace(/\\\\/g,'\\')
+  return line.split('\t').slice(3).join('\t').replace(/\\([tn\\])/g,(_,c)=>c==='t'?'\t':c==='n'?'\n':'\\')
 }
 const pause=ms=>new Promise(done=>setTimeout(done,ms))
 // The script handles one call at a time: the page files "call" = "<id> <name> <N>" with the
@@ -665,14 +665,18 @@ function scriptCall(name,arg=''){
   scriptQueue=run.catch(()=>{})
   return run
 }
-const noScript='no answer. Is the “Easy Midi” action running?'
+const noScript='no answer. Is the “Easy Midi” action running?',otherTab='Easy Midi is open in another browser tab.'
+// Each page tells the script who it is: the page that said ready last is the one it serves.
+// A page another tab took over stops talking to the script (displaced).
+const pageSession=Math.random().toString(36).slice(2,10)
+let displaced=false
 async function callScript(name,arg){
-  if(lostContact)throw Error(noScript)
+  if(lostContact||displaced)throw Error(displaced?otherTab:noScript)
   const id=Date.now().toString(36)+'-'+(scriptCalls++).toString(36),parts=arg.match(/.{1,900}/g)??[]
-  // A call that went unanswered must not take this one's arguments. Commands go together,
-  // separated by ";", in requests of up to about 2000 characters; the call itself comes last.
-  const commands=['DEL/EXTSTATE/EasyMidi/call',...parts.map((part,i)=>'SET/EXTSTATE/EasyMidi/arg'+(i+1)+'/'+encodeURIComponent(part)),
-    'SET/EXTSTATE/EasyMidi/call/'+encodeURIComponent(id+' '+name+' '+parts.length)]
+  // Commands go together, separated by ";", in requests of up to about 2000 characters; the
+  // call itself comes last, so the script never sees it before its arguments.
+  const commands=[...parts.map((part,i)=>'SET/EXTSTATE/EasyMidi/arg'+(i+1)+'/'+encodeURIComponent(part)),
+    'SET/EXTSTATE/EasyMidi/call/'+encodeURIComponent(id+' '+name+' '+parts.length+' '+pageSession)]
   for(let batch=[];commands.length;){
     batch.push(commands.shift())
     if(!commands.length||batch.join(';').length+commands[0].length>2000){await reaperCall(batch.join(';'));batch=[]}
@@ -683,8 +687,15 @@ async function callScript(name,arg){
     if(!answer.startsWith(id+' '))continue
     const [,status,...message]=answer.split(' ')
     if(status==='ok')return message.join(' ')
+    if(message.join(' ')===otherTab&&!displaced){
+      displaced=true
+      reaperLink=null
+      reaperStatus(otherTab+' Reload this page to use it here.',true)
+    }
     throw Error(message.join(' '))
   }
+  // Take the call back, in case the script hasn't read it yet: a later call mustn't lend it its arguments.
+  reaperCall('DEL/EXTSTATE/EasyMidi/call').catch(()=>{})
   throw Error(noScript)
 }
 function webBridge(){
@@ -696,7 +707,7 @@ function webBridge(){
     easyMidiSaveLanes:text=>scriptCall('lanes',text),
     easyMidiTransport:async(...bars)=>JSON.parse(await scriptCall('transport',bars.join(' '))),
     easyMidiPlay:(start,length)=>scriptCall('play',start+' '+length),
-    easyMidiReady:()=>scriptCall('ready'),
+    easyMidiReady:again=>scriptCall('ready',again),
   })
 }
 // The item ends with the last bar that has a note (at least one bar), so stepping onto an
@@ -721,8 +732,9 @@ let reaperLink=null,synced=null,syncing=false,syncAgain=false,wantNew=false,wrot
 // freshItem: empty bars for a selected track, whose first note creates the item. loadGen counts
 // loads, so a transport answer asked for before one is dropped.
 let opening=false,openAgain=false,againChanged=false,itemTrack='',freshItem=false,loadGen=0
-// Web interface only: served by REAPER, and the script stopped answering.
-let served=false,lostContact=false
+// Web interface only: served by REAPER, the script stopped answering, webBridge() ran, and the
+// script knows this page is ready (asking: that call is under way).
+let served=false,lostContact=false,bridged=false,readyDone=false,readyAsking=false
 // What REAPER needs to see: the payload without the editor's own playback tempo.
 const syncKey=()=>reaperPayload().replace(/\|bpm [^|]*/,'')
 async function checkReaper(){
@@ -730,11 +742,19 @@ async function checkReaper(){
   watchScript()
 }
 async function startBridge(){
+  // Ready goes first: the script serves only the browser tab that said it last.
+  sayReady()
   pollTransport()
   linkReaper('native')
-  // The extension sends what is selected in REAPER once the page is ready, and again
-  // whenever the selection moves to another item or track.
-  if(await window.easyMidiReady?.()==='open')openReaperItem()
+}
+// The extension sends what is selected in REAPER once the page is ready, and again
+// whenever the selection moves to another item or track.
+// again: the script was run again while this page stayed open, so it goes on with what it shows.
+async function sayReady(again=false){
+  if(readyAsking)return
+  readyAsking=true
+  try{if(await window.easyMidiReady?.(again?'again':'')==='open')openReaperItem();readyDone=true}
+  catch{}finally{readyAsking=false}
 }
 // In REAPER's web interface: links up once the script runs, and keeps checking that it does.
 async function watchScript(){
@@ -742,15 +762,21 @@ async function watchScript(){
     const bridge=await reaperState('bridge'),ready=bridge==='v2'
     served=true
     $('reaper').hidden=false
-    if(ready&&lostContact){
-      // Back in contact (the action was run again): clear the warning and send what changed meanwhile.
+    if(displaced)return
+    if(ready){
+      const back=lostContact
       lostContact=false
-      reaperLink='native'
-      reaperStatus(synced===syncKey()?'Changes go to REAPER':'')
-      window.easyMidiReady().catch(()=>{})
-      queueSync()
-    }else if(ready&&!reaperLink){webBridge();startBridge()}
-    if(!ready){
+      if(!bridged){bridged=true;webBridge();startBridge()}
+      else if(back){
+        // Back in contact (the action was run again): clear the warning and send what changed meanwhile.
+        reaperLink='native'
+        readyDone=false
+        reaperStatus(synced===syncKey()?'Changes go to REAPER':'')
+        queueSync()
+      }
+      // Until the script has heard it (a restarted script hasn't), it doesn't follow REAPER's selection here.
+      if(!readyDone)sayReady(back)
+    }else{
       lostContact=true
       reaperLink=null
       reaperStatus(bridge==='ready'?'Update the Easy Midi script in REAPER (Extensions › ReaPack › Synchronize packages)':'Run the “Easy Midi” action in REAPER',true)
@@ -986,7 +1012,11 @@ async function openReaperItem(changed=false){
     await storeLanes()
     let text
     try{text=await window.easyMidiOpenItem()}
-    catch(error){return reaperStatus('REAPER: '+(error?.message??error),true)}
+    catch(error){
+      // Unanswered: the script may still link what is selected, so the bars shown must never go into it.
+      if(error?.message===noScript)wroteOnce=false
+      return reaperStatus('REAPER: '+(error?.message??error),true)
+    }
     let result
     try{result=loadItem(text)}
     catch(error){

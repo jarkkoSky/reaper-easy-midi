@@ -9,13 +9,13 @@ assert(Bridge.webPort('[reaper]\n') == nil)
 
 -- Files a call the way the page does (the argument split into parts of `size`) and runs it.
 local count = 0
-local function call(name, arg, size)
+local function call(name, arg, size, page)
   count = count + 1
   local id, parts = 'c' .. count, {}
   arg = arg or ''
   for i = 1, #arg, size or 900 do parts[#parts + 1] = arg:sub(i, i + (size or 900) - 1) end
   for i, p in ipairs(parts) do M.state['EasyMidi/arg' .. i] = p end
-  M.state['EasyMidi/call'] = id .. ' ' .. name .. ' ' .. #parts
+  M.state['EasyMidi/call'] = id .. ' ' .. name .. ' ' .. #parts .. ' ' .. (page or 'tab1')
   Bridge.handle()
   assert(M.state['EasyMidi/call'] == nil and M.state['EasyMidi/arg1'] == nil, 'the call and its arguments are consumed')
   local answer = M.state['EasyMidi/answer']
@@ -87,8 +87,10 @@ reaper.MIDI_InsertNote(opened.take, false, false, 0, 960, 0, 60, 100)
 reaper.MIDI_InsertNote(opened.take, false, true, 960, 1920, 0, 62, 100)
 reaper.MIDI_InsertNote(opened.take, false, false, 1920, 2400, 0, 64, 80)
 opened.ext['P_EXT:easymidi_groove'] = '58 16 40 30 7'
+-- A page that says it is ready is sent what is selected (the Drums track), like a new window.
 check(call('ready'), 'ok ')
-check(call('transport', '4'):match('"open":(%d)'), '0')
+check(call('transport', '4'):match('"open":(%d)'), '1')
+check(call('transport', '4'):match('"open":(%d)'), '0', 'only once')
 opened.selected = true
 check(call('transport', '4'):match('"open":(%d)'), '1')
 check(call('transport', '4'):match('"open":(%d)'), '0', 'only once')
@@ -102,8 +104,16 @@ check(opened.ext['P_EXT:easymidi_groove'], '')
 opened.take.notes[1].pitch = 50
 assert(call('sync', 'easymidi 1|ppq 3360|length 13440|note 0 3360 0 69 100'):match('^error the item was changed in REAPER'))
 check(call('transport', '4'):match('"open":(%d)'), '2')
+check(call('transport', '4'):match('"open":(%d)'), '2', 'until it has been shown again')
 assert(call('open'):match('note 0 3360 0 50 100'))
 check(call('sync', 'easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 3360 0 69 100'), 'ok Keys · 1 note')
+-- Another browser tab that says it is ready takes over; the first one is turned away.
+check(call('ready', nil, nil, 'tab2'), 'ok ')
+check(call('transport', '4'), 'error Easy Midi is open in another browser tab.')
+check(call('ready'), 'ok ')
+check(call('transport', '4', nil, 'tab2'), 'error Easy Midi is open in another browser tab.')
+call('transport', '4')
+
 -- Selecting the edited item's track away from its items keeps the item.
 opened.selected = false
 drums.selected, keys.selected = false, true

@@ -635,6 +635,7 @@ test.describe('REAPER web interface', () => {
     server.kill();
     await gone;
   });
+  test.beforeEach(async () => { await fetch(`http://127.0.0.1:${port}/reset`); });
   const items = async () => (await (await fetch(`http://127.0.0.1:${port}/items`)).json()) as number[][][];
 
   test('changes update one item; New item starts another', async ({ page }) => {
@@ -680,28 +681,50 @@ test.describe('REAPER web interface', () => {
     const want = await noteCount(page);
     expect(await page.evaluate(() => reaperPayload().match(/.{1,900}/g)!.length)).toBeGreaterThan(1);
     await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${want} notes`, { timeout: 10000 });
-    // A new page session wrote a new item rather than over the last test's item.
-    expect(await items()).toHaveLength(3);
-    expect((await items())[2]).toHaveLength(want);
+    expect(await items()).toHaveLength(1);
+    expect((await items())[0]).toHaveLength(want);
   });
 
   test('says when the script stops or is too old, and catches up once it runs again', async ({ page }) => {
     const setBridge = (v: string) => fetch(`http://127.0.0.1:${port}/_/SET/EXTSTATE/EasyMidi/bridge/${v}`);
     await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(status(page)).toHaveText('Changes go to REAPER');
     await loadStarter(page);
-    await page.keyboard.press('Enter');
+    await page.evaluate(() => { change(1); mask = 1n; duration(4); add(false); });
     await expect(status(page)).toHaveText(/^In REAPER: /);
-    expect(await items()).toHaveLength(4);
+    const count = (await items()).length;
     await setBridge('stopped');
     await expect(status(page)).toHaveText('Run the “Easy Midi” action in REAPER');
-    await page.keyboard.press('Enter');
+    await page.evaluate(() => { mask = 2n; duration(4); add(false); });
     await setBridge('ready'); // the script of an earlier release
     await expect(status(page)).toHaveText(/^Update the Easy Midi script/);
     await setBridge('v2');
     // The change made meanwhile goes into the same item.
+    const want = await noteCount(page);
+    await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${want} notes`);
+    expect(await items()).toHaveLength(count);
+    expect((await items()).some(notes => notes.length === want)).toBe(true);
+  });
+
+  test('a page opened before the script runs links up once it does', async ({ page }) => {
+    await fetch(`http://127.0.0.1:${port}/_/SET/EXTSTATE/EasyMidi/bridge/stopped`);
+    await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(status(page)).toHaveText('Run the “Easy Midi” action in REAPER');
+    await fetch(`http://127.0.0.1:${port}/_/SET/EXTSTATE/EasyMidi/bridge/v2`);
+    await expect(status(page)).toHaveText('Changes go to REAPER');
+    await loadStarter(page);
+    await page.keyboard.press('Enter');
     await expect(status(page)).toHaveText(`In REAPER: Easy Midi · ${await noteCount(page)} notes`);
-    expect(await items()).toHaveLength(4);
-    expect((await items())[3]).toHaveLength(await noteCount(page));
+  });
+
+  test('a second tab takes over, and the first one says so', async ({ page, context }) => {
+    await page.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(status(page)).toHaveText('Changes go to REAPER');
+    const other = await context.newPage();
+    await other.goto(`http://127.0.0.1:${port}/easy_midi.html`);
+    await expect(status(other)).toHaveText('Changes go to REAPER');
+    // The second tab's first call can go missing in the crowd: it says ready again within 3 s.
+    await expect(status(page)).toHaveText('Easy Midi is open in another browser tab. Reload this page to use it here.', { timeout: 15000 });
   });
 
   test('follows REAPER\'s tempo through the script', async ({ page }) => {
