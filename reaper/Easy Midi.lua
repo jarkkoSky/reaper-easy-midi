@@ -90,6 +90,8 @@ local linkedState = ''
 -- The editor must read the linked item again: changed in REAPER (no writes until it has), or
 -- grown over notes it never had (writes go on).
 local reloadPending, exposed = false, false
+-- Told the page to show the changed item again, and it hasn't tried to yet.
+local reloadAsked = false
 local lastSelection = ''
 
 local function project() return (r.EnumProjects(-1)) end
@@ -408,12 +410,12 @@ end
 function Bridge.selectionChanged()
   local take = linkedTake()
   if take then
-    -- Until the editor has read it again: an answer the page never got mustn't leave it stuck.
-    if reloadPending then return 2 end
+    -- Until the editor tries to read it again: an answer the page never got mustn't leave it stuck.
+    if reloadPending and reloadAsked then return 2 end
     local state = stateOf(linked, take)
     if state ~= linkedState then
       linkedState = state
-      reloadPending = true -- until openSelection() has read it
+      reloadPending, reloadAsked = true, true -- until openSelection() has read it
       return 2
     end
     if exposed then
@@ -590,6 +592,8 @@ end
 
 local pageReady, owner = false, nil
 local OTHER_TAB = 'Easy Midi is open in another browser tab.'
+-- The answer until a page has said ready, e.g. right after the action was run again.
+local NOT_READY = 'Easy Midi is starting.'
 local calls = {}
 function calls.sync(arg) return Bridge.sync(Bridge.parse(arg)) end
 function calls.new(arg)
@@ -597,7 +601,10 @@ function calls.new(arg)
   Bridge.unlink()
   return Bridge.sync(song)
 end
-function calls.open() return Bridge.openSelection() end
+function calls.open()
+  reloadAsked = false
+  return Bridge.openSelection()
+end
 function calls.track() return Bridge.trackLanes() end
 function calls.lanes(arg) return Bridge.saveLanes(arg) end
 function calls.transport(arg) return Bridge.transport(numbers(arg), pageReady) end
@@ -609,8 +616,10 @@ end
 -- selected in REAPER: the next transport answer says "open". "again": a page that stayed open
 -- while the script was run again goes on with what it shows, and follows later changes.
 function calls.ready(arg, page)
+  local same = page == owner
   pageReady, owner = true, page
-  if arg == 'again' then
+  -- The page's own ready again (its answer went missing) changes nothing either.
+  if arg == 'again' or same then
     lastSelection = selectionKey(currentSelection())
   else
     -- A new page never writes into an item it hasn't shown: it opens one, or starts a new one.
@@ -635,7 +644,8 @@ function Bridge.handle()
   local fn = calls[name]
   local ok, result = pcall(function()
     if not fn then error('This version of the editor needs a newer Easy Midi script.', 0) end
-    if owner and page ~= owner and name ~= 'ready' then error(OTHER_TAB, 0) end
+    if name ~= 'ready' and not owner then error(NOT_READY, 0) end
+    if name ~= 'ready' and page ~= owner then error(OTHER_TAB, 0) end
     return fn(table.concat(parts), page)
   end)
   if not ok then result = tostring(result):gsub('^.-:%d+: ', '') end
@@ -668,8 +678,9 @@ function Bridge.run()
   local port = Bridge.port()
   if not port then return end
   if r.set_action_options then r.set_action_options(1 | 4) end -- run again to stop; toggle on
+  -- A call an open page filed while the script was stopped is answered too: "starting", so
+  -- the page says ready at once.
   Bridge.relink()
-  r.DeleteExtState(SECTION, 'call', false)
   r.SetExtState(SECTION, 'bridge', PROTOCOL, false)
   r.atexit(function()
     Bridge.restoreNow()

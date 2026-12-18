@@ -8,14 +8,14 @@ assert(Bridge.webPort("csurf_0=HTTP 4 9001 'a:b' 'x.html' 0 ''") == 9001)
 assert(Bridge.webPort('[reaper]\n') == nil)
 
 -- Files a call the way the page does (the argument split into parts of `size`) and runs it.
-local count = 0
+local count, tab = 0, 'tab1' -- the browser tab that calls
 local function call(name, arg, size, page)
   count = count + 1
   local id, parts = 'c' .. count, {}
   arg = arg or ''
   for i = 1, #arg, size or 900 do parts[#parts + 1] = arg:sub(i, i + (size or 900) - 1) end
   for i, p in ipairs(parts) do M.state['EasyMidi/arg' .. i] = p end
-  M.state['EasyMidi/call'] = id .. ' ' .. name .. ' ' .. #parts .. ' ' .. (page or 'tab1')
+  M.state['EasyMidi/call'] = id .. ' ' .. name .. ' ' .. #parts .. ' ' .. (page or tab)
   Bridge.handle()
   assert(M.state['EasyMidi/call'] == nil and M.state['EasyMidi/arg1'] == nil, 'the call and its arguments are consumed')
   local answer = M.state['EasyMidi/answer']
@@ -27,6 +27,10 @@ local function check(got, want) assert(got == want, ('got %q, want %q'):format(t
 -- One bar of 4/4: kick on beat 1 (drums, ch 10), C4 eighth note on beat 2 (ch 1).
 local payload = 'easymidi 1|ppq 3360|bpm 100|length 13440|meter 0 4 4|note 0 1680 9 36 100|note 3360 1680 0 60 90'
 local two = 'easymidi 1|ppq 3360|bpm 100|length 26880|meter 0 4 4|meter 13440 4 4|note 0 1680 9 36 100'
+
+-- Until a page says it is ready, the script only asks for that.
+check(call('sync', payload), 'error Easy Midi is starting.')
+check(call('ready'), 'ok ')
 
 -- First change of a page: no track selected, so a new "Easy Midi" track, at the start of the
 -- edit cursor's bar. Cursor at 2.5 s = quarter note 5, in the bar that starts at quarter note 4.
@@ -88,6 +92,7 @@ reaper.MIDI_InsertNote(opened.take, false, true, 960, 1920, 0, 62, 100)
 reaper.MIDI_InsertNote(opened.take, false, false, 1920, 2400, 0, 64, 80)
 opened.ext['P_EXT:easymidi_groove'] = '58 16 40 30 7'
 -- A page that says it is ready is sent what is selected (the Drums track), like a new window.
+tab = 'tab3' -- a newly opened page
 check(call('ready'), 'ok ')
 check(call('transport', '4'):match('"open":(%d)'), '1')
 check(call('transport', '4'):match('"open":(%d)'), '0', 'only once')
@@ -171,6 +176,8 @@ assert(call('open'):match('^ok easymidi 1|ppq 3360|length 13440'))
 check(M.state['EasyMidi/linked'], M.items[7].guid)
 Bridge = dofile('reaper/Easy Midi.lua')
 Bridge.relink()
+check(call('transport', '4'), 'error Easy Midi is starting.')
+check(call('ready', 'again'), 'ok ') -- the page that stayed open
 check(call('sync', two), 'ok Drums · 1 note')
 assert(#M.items == 7 and #M.items[7].take.notes == 1)
 print('bridge tests passed')

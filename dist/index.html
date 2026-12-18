@@ -665,7 +665,7 @@ function scriptCall(name,arg=''){
   scriptQueue=run.catch(()=>{})
   return run
 }
-const noScript='no answer. Is the “Easy Midi” action running?',otherTab='Easy Midi is open in another browser tab.'
+const noScript='no answer. Is the “Easy Midi” action running?',otherTab='Easy Midi is open in another browser tab.',notReady='Easy Midi is starting.'
 // Each page tells the script who it is: the page that said ready last is the one it serves.
 // A page another tab took over stops talking to the script (displaced).
 const pageSession=Math.random().toString(36).slice(2,10)
@@ -687,15 +687,19 @@ async function callScript(name,arg){
     if(!answer.startsWith(id+' '))continue
     const [,status,...message]=answer.split(' ')
     if(status==='ok')return message.join(' ')
-    if(message.join(' ')===otherTab&&!displaced){
+    const text=message.join(' ')
+    // The script was started again and doesn't know this page yet, or this page's ready went
+    // missing: say it (again). Only a tab that was served is turned away for another one.
+    if(text===notReady||text===otherTab&&!readyOnce){readyDone=false;sayReady(readyOnce)}
+    else if(text===otherTab&&!displaced){
       displaced=true
       reaperLink=null
       reaperStatus(otherTab+' Reload this page to use it here.',true)
     }
-    throw Error(message.join(' '))
+    throw Error(text)
   }
   // Take the call back, in case the script hasn't read it yet: a later call mustn't lend it its arguments.
-  reaperCall('DEL/EXTSTATE/EasyMidi/call').catch(()=>{})
+  await reaperCall('DEL/EXTSTATE/EasyMidi/call').catch(()=>{})
   throw Error(noScript)
 }
 function webBridge(){
@@ -734,7 +738,7 @@ let reaperLink=null,synced=null,syncing=false,syncAgain=false,wantNew=false,wrot
 let opening=false,openAgain=false,againChanged=false,itemTrack='',freshItem=false,loadGen=0
 // Web interface only: served by REAPER, the script stopped answering, webBridge() ran, and the
 // script knows this page is ready (asking: that call is under way).
-let served=false,lostContact=false,bridged=false,readyDone=false,readyAsking=false
+let served=false,lostContact=false,bridged=false,readyDone=false,readyAsking=false,readyOnce=false
 // What REAPER needs to see: the payload without the editor's own playback tempo.
 const syncKey=()=>reaperPayload().replace(/\|bpm [^|]*/,'')
 async function checkReaper(){
@@ -753,7 +757,7 @@ async function startBridge(){
 async function sayReady(again=false){
   if(readyAsking)return
   readyAsking=true
-  try{if(await window.easyMidiReady?.(again?'again':'')==='open')openReaperItem();readyDone=true}
+  try{if(await window.easyMidiReady?.(again?'again':'')==='open')openReaperItem();readyDone=readyOnce=true}
   catch{}finally{readyAsking=false}
 }
 // In REAPER's web interface: links up once the script runs, and keeps checking that it does.
@@ -775,7 +779,7 @@ async function watchScript(){
         queueSync()
       }
       // Until the script has heard it (a restarted script hasn't), it doesn't follow REAPER's selection here.
-      if(!readyDone)sayReady(back)
+      if(!readyDone)sayReady(readyOnce)
     }else{
       lostContact=true
       reaperLink=null
@@ -788,7 +792,8 @@ async function watchScript(){
     reaperLink=null
     reaperStatus('REAPER is not answering',true)
   }
-  setTimeout(watchScript,3000)
+  // Quicker while waiting for the script, so a page left open links up before the script opens another.
+  setTimeout(watchScript,lostContact?1000:3000)
 }
 function linkReaper(kind){
   reaperLink=kind
