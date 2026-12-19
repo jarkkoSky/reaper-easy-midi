@@ -22,6 +22,7 @@ struct Playing {
   MediaTrack *track = nullptr;
   std::filesystem::path file;
   double seconds = 0; // how long the note sounds
+  double length = 0; // the source's length, as REAPER counts the preview's position
   std::chrono::steady_clock::time_point started;
 };
 std::vector<Playing *> g_playing;
@@ -48,6 +49,19 @@ MediaTrack *instrumentTrack(MediaTrack *track) {
     if (dest && TrackFX_GetInstrument(dest) >= 0) return dest;
   }
   return nullptr;
+}
+
+double position(preview_register_t &reg) {
+#ifdef _WIN32
+  EnterCriticalSection(&reg.cs);
+  const double pos = reg.curpos;
+  LeaveCriticalSection(&reg.cs);
+#else
+  pthread_mutex_lock(&reg.mutex);
+  const double pos = reg.curpos;
+  pthread_mutex_unlock(&reg.mutex);
+#endif
+  return pos;
 }
 
 void finish(Playing *p) {
@@ -165,6 +179,7 @@ bool play(int chan, int pitch, int vel, double seconds, double volume) {
   p->reg.loop = false;
   p->reg.volume = std::max(0.0, std::min(volume, 1.0));
   p->seconds = seconds;
+  p->length = p->reg.src->GetLength();
   p->started = std::chrono::steady_clock::now();
   if (!PlayTrackPreview2Ex(p->project, &p->reg, 0, -1)) {
     PCM_Source_Destroy(p->reg.src);
@@ -185,11 +200,14 @@ void onTimer() {
   const auto now = std::chrono::steady_clock::now();
   g_playing.erase(std::remove_if(g_playing.begin(), g_playing.end(),
                                  [&](Playing *p) {
-                                   // By the clock: the note-off has played a little after its length.
                                    const double elapsed = std::chrono::duration<double>(now - p->started).count();
-                                   // A track deleted meanwhile (an undo of a new track) stops its preview at once.
-                                   const bool there = ValidatePtr2(p->project, p->track, "MediaTrack*");
-                                   if (there && elapsed < p->seconds + 0.3) return false;
+                                   // A closed project tab or a deleted track (an undo of a new track) ends it at once.
+                                   const bool there = ValidatePtr2(nullptr, p->project, "ReaProject*") &&
+                                                      ValidatePtr2(p->project, p->track, "MediaTrack*");
+                                   // Otherwise once the source has played to its end, so its note-off was sent,
+                                   // and the note has had its time. A few seconds on, in any case.
+                                   const bool over = position(p->reg) >= p->length && elapsed >= p->seconds + 0.2;
+                                   if (there && !over && elapsed < p->seconds + 3) return false;
                                    finish(p);
                                    return true;
                                  }),
