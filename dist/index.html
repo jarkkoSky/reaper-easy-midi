@@ -338,7 +338,7 @@ h2{font-size:16px}
 <label for=humanVelocity>Humanize velocity<output class=push id=humanVelocityOut></output></label><input id=humanVelocity onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({velocity:+this.value})">
 <div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove(grooveDefault)">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. In REAPER, move REAPER’s edit cursor instead: the editor shows the bar it is in. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -766,8 +766,9 @@ async function reaperWrite(payload,mode){
 }
 // Transport (extension window only): tempo, time signatures and the play cursor come from
 // REAPER, and Play loops the bar in REAPER, so you hear the track's own instrument.
-// follow is REAPER's last answer: {state,pos,bpm,meters,clash}; null outside REAPER.
-let follow=null,followBar=-1,following=false
+// follow is REAPER's last answer: {state,pos,cursor,at,bpm,meters,clash}; null outside REAPER.
+// followCursor: the edit cursor (at) last seen, null until the first answer after a load.
+let follow=null,followBar=-1,followCursor=null,following=false
 const barLength=([num,den])=>num*4*beat/den
 const barStart=j=>meters.slice(0,j).reduce((t,m)=>t+barLength(m),0)
 async function pollTransport(){
@@ -791,6 +792,8 @@ function followReaper(next){
     $('bpm').readOnly=true
     $('bpm').title='REAPER’s tempo where the item starts'
     $('play').title='Loop current bar in REAPER (Space)'
+    // Move REAPER's edit cursor to change bars instead.
+    for(const b of document.querySelectorAll('[aria-label="Previous bar"],[aria-label="Next bar"]'))b.hidden=true
     // REAPER plays the loop, so the volume only reaches the previews while you write.
     $('mute').title='Mute the editor’s previews (V)'
     $('volume').title='Volume of the editor’s previews. REAPER plays at its own level.'
@@ -802,12 +805,13 @@ function followReaper(next){
   // REAPER's time signature at each bar, unless the bar's notes don't fit in it. Once a bar
   // changes, the bars after it start elsewhere, so they wait for the next answer.
   const clashes=[]
+  let adopted=false
   for(let j=0;j<next.meters.length&&j<meters.length;j++){
     const [num,den]=next.meters[j],m=meters[j]
     if(m[0]===num&&m[1]===den)continue
     if(!(num>=1&&num<=32&&[1,2,4,8,16,32].includes(den))){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, which Easy Midi can’t show.');continue}
     if(barEvents(j).some(v=>v.start+v.n>num*4*beat/den)){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but its notes run past that. Shorten them to fit.');continue}
-    meters[j]=[num,den];redraw=true
+    meters[j]=[num,den];redraw=adopted=true
     break
   }
   if(untouched)synced=syncKey()
@@ -827,12 +831,41 @@ function followReaper(next){
   }
   if(next.state&1&&j>=0&&j!==followBar&&j!==idx&&!drag){idx=j;cursorTick=null;warning='';redraw=true}
   followBar=next.state&1?j:-1
+  // REAPER's edit cursor is how you move between bars here: when it moves while REAPER is
+  // stopped, the editor shows the bar it moved into, and after an item opens, the bar it is in.
+  // Past the item's last bar it adds empty bars up to it, which write nothing until a note goes
+  // there. A move during playback counts as seen, so stopping doesn't jump; one during a drag
+  // waits for the drag to end.
+  // Right after an item opens, a cursor past it (e.g. where you clicked to select it) adds nothing.
+  // While bars take REAPER's time signatures (one per answer) they move, so a cursor move is
+  // looked at once they have all settled. NaN: bars were added for the cursor, so look it up
+  // again then (NaN never equals a cursor, and isn't "just opened").
+  if(!adopted&&next.at!=null&&next.at!==followCursor&&!drag){
+    const opened=followCursor==null
+    followCursor=next.at
+    const t=next.cursor*beat+0.5,k=next.state&3||next.cursor==null?-1:barIndexAt(t)
+    if(k>=0&&k!==idx){idx=k;cursorTick=null;warning='';redraw=true}
+    else if(k<0&&next.cursor!=null&&!(next.state&3)&&!opened&&!freshItem&&t>=barStart(meters.length)){
+      // New bars take the last one's time signature until REAPER's answers give them their own.
+      const m=meters.at(-1),n=meters.length+Math.floor((t-barStart(meters.length))/barLength(m))+1
+      if(n<=999){
+        while(meters.length<n){bars[meters.length]??=[];meters.push([...m])}
+        idx=n-1;cursorTick=null;warning='';redraw=true;followCursor=NaN
+      }
+    }
+  }
   if(redraw)draw()
   $('play').textContent=next.state&1?'■':'▶'
   const t=j>=0?next.pos*beat-at:null
   showNeedle(j===idx?t:null)
   if(t!=null)updateClock(t,j)
   else if(was?.pos!=null||first)updateClock(cursorTickNow())
+}
+// The bar the tick t (from bar 1) is in, or -1 outside the bars.
+function barIndexAt(t){
+  if(!(t>=0))return -1
+  for(let j=0,at=0;j<meters.length;j++){at+=barLength(meters[j]);if(t<at)return j}
+  return -1
 }
 function playInReaper(){
   readMeter()
@@ -1069,7 +1102,7 @@ function loadItem(text){
   editing=-1
   bars=newMeters.map(()=>[]);layers=newLayers.map(v=>v.sort((a,b)=>a.start-b.start));meters=newMeters;lanes=newLanes
   idx=0;cursorTick=0;historyList=[];lastWrite=null;warning='';itemLength=length;itemTrack=track
-  freshItem=fresh;followBar=-1;loadGen++
+  freshItem=fresh;followBar=-1;followCursor=null;loadGen++
   // An item keeps its own groove (none: straight). Empty bars for a track keep the one set here.
   if(!fresh)groove=itemGroove??{...grooveDefault}
   mask=newMask||(lanes.length?1n:0n)
@@ -1093,6 +1126,8 @@ function undo(){
   stopLoop()
   if(historyList.at(-1)?.laneEdit)lanesChanged=true // undoing a lane change is one too
   if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics,groove]=historyList.pop()
+  // In REAPER the bar shown is the edit cursor's: look it up again for the bars undo brought back.
+  if(follow&&followCursor!=null)followCursor=NaN
   lastWrite=null
   warning='';draw()
 }

@@ -40,6 +40,9 @@ void unlink();
 // selected track's items there).
 double anchorQN();
 
+// REAPER's edit cursor in seconds; while Easy Midi loops a bar, where it was before that.
+double editCursorTime();
+
 // Keeps anchorQN() and new items at this time (seconds) in the current project while Easy Midi
 // has moved its edit cursor to loop a bar. A negative time releases it.
 void holdCursor(double time);

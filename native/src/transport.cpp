@@ -49,6 +49,11 @@ std::string state(const std::vector<double> &barLengthsQN) {
   TimeMap_GetTimeSigAtTime(project, TimeMap2_QNToTime(project, anchor), &num, &den, &bpm);
   std::string json = "{\"state\":" + std::to_string(playState) + ",\"pos\":";
   json += playState & 3 ? number(TimeMap2_timeToQN(project, GetPlayPositionEx(project)) - anchor) : "null";
+  // The edit cursor, only while bar 1 is the shown item's or empty bars' (not a fallback that
+  // itself moves with the cursor): "at" in seconds, to tell a move of the cursor from one of bar 1.
+  const double cursor = editCursorTime();
+  json += ",\"cursor\":" + (editedTrack() ? number(TimeMap2_timeToQN(project, cursor) - anchor) : "null");
+  json += ",\"at\":" + number(cursor);
   json += ",\"bpm\":" + number(bpm) + ",\"meters\":[";
   double qn = anchor;
   for (size_t j = 0; j < barLengthsQN.size() && j < 10000; j++) {
