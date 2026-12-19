@@ -422,7 +422,7 @@ const ezdGm=ezd.map((name,p)=>name?ezdSounds.find(([r])=>r.test(name))[1]:p)
 // Which map drum notes follow: chosen in Lane presets, or "auto", from the track's instrument in REAPER.
 let drumMapSetting='auto',trackInstrument=''
 try{const v=localStorage.getItem('easyMidiDrumMap');if(['gm','ezd'].includes(v))drumMapSetting=v}catch{}
-const instrumentMap=name=>/ezdrummer|superior drummer|toontrack/i.test(name)?'ezd':'gm'
+const instrumentMap=name=>/ezdrummer|superior drummer/i.test(name)?'ezd':'gm'
 const drumMap=()=>drumMapSetting==='auto'?instrumentMap(trackInstrument):drumMapSetting
 const drumName=(p,map=drumMap())=>(map==='ezd'?ezd[p]:gm[p-35])||''
 const defaultName=(kind,p,map)=>kind?pitchName(p):drumName(p,map)||'Drum '+p
@@ -889,9 +889,9 @@ async function pickUpTrack(){
   if(busy())return
   const [guid,name,saved,instrument='']=answer.split('\n')
   if(!guid)return
-  setInstrument(instrument)
-  if(guid===laneTrack)return storeLanes()
+  if(guid===laneTrack){await storeLanes();return setInstrument(instrument)}
   await storeLanes() // what you changed on the track you leave stays with it
+  setInstrument(instrument)
   if(busy())return // a dialog or drag started meanwhile: renumbering lanes now would confuse it
   // Lanes set up before any track was known belong to the first one: keep them and save them there.
   if(laneTrack===null&&lanesChanged){laneTrack=guid;return storeLanes()}
@@ -902,27 +902,29 @@ async function pickUpTrack(){
   const stored=readLanes(saved)
   if(adoptLanes(stored??[])&&stored)reaperStatus('Lanes of '+(name||'this track'))
 }
+// Renames the lanes on screen and in the undo history, so an undo never brings back a name of
+// the map that no longer applies. Returns whether any lane on screen changed.
+function relabelAll(from,to){
+  for(const entry of historyList)relabel(entry[5],from,to)
+  return relabel(lanes,from,to)
+}
 // The track's instrument picks the drum map when it is on Auto. Lanes on screen still named after
-// the other map's notes are renamed, on screen only: a lane edit saves them.
+// General MIDI notes get EZdrummer's names, on screen only: a lane edit saves them. Never the
+// other way: EZdrummer names on a track Auto can't tell (EZdrummer fed by a send) may be yours.
 function setInstrument(name){
   const before=drumMap()
   trackInstrument=name
   if(drumMap()===before)return
-  relabel(lanes,before,drumMap())
+  if(drumMap()==='ezd')relabelAll(before,'ezd')
   draw()
 }
-// Choosing the drum map in Lane presets: lanes still named after the old map's notes get the new
-// names, as one lane edit you can undo, saved with the track.
+// Choosing the drum map in Lane presets renames the lanes still named after the old map's notes
+// and saves them with the track.
 function chooseDrumMap(value){
   const before=drumMap()
   drumMapSetting=['gm','ezd'].includes(value)?value:'auto'
   try{localStorage.setItem('easyMidiDrumMap',drumMapSetting)}catch{}
-  const after=drumMap()
-  if(relabel(structuredClone(lanes),before,after)){
-    save()
-    relabel(lanes,before,after)
-    laneEdit()
-  }
+  if(relabelAll(before,drumMap()))lanesChanged=true
   showDrumMap()
   draw()
 }
@@ -952,7 +954,7 @@ function readLanes(text){
       if(![0,1].includes(kind)||!Number.isInteger(p)||p<0||p>127||out.some(o=>o.kind===kind&&o.p===p))continue
       out.push({kind,p,name:String(v.name??'').trim().slice(0,36)||defaultName(kind,p)})
     }
-    relabel(out,drumMap()==='ezd'?'gm':'ezd',drumMap())
+    if(drumMap()==='ezd')relabel(out,'gm','ezd')
     return out.length?out:null
   }catch{return null}
 }
