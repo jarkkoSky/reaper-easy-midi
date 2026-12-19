@@ -15,8 +15,9 @@ bool validLanes(const std::string &encoded);
 // Throws std::runtime_error with a message for the user.
 void saveLanes(const std::string &request);
 
-// "guid\nname\nlanes" for the first selected track, where lanes are the track's own, or else
-// those saved for its instrument, or else empty. Empty with no track selected.
+// "guid\nname\nlanes\ninstrument" for the first selected track, where lanes are the track's own,
+// or else those saved for its instrument, or else empty, and instrument is the name of the track's
+// first instrument FX (empty without one). Empty with no track selected.
 std::string selectedTrackLanes();
 
 } // namespace easymidi

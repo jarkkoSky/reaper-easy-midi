@@ -16,6 +16,12 @@ declare function add(rest: boolean): void;
 declare let mask: bigint;
 declare let lanes: { kind: number; p: number; name: string; velocity?: number }[];
 declare let meters: number[][];
+declare function showDrumMap(): void;
+declare function chooseDrumMap(value: string): void;
+declare function followTrack(now?: boolean): Promise<void>;
+declare function storeLanes(): Promise<void>;
+declare function staffY(lane: { kind: number; p: number }): number;
+declare function $(id: string): HTMLDialogElement;
 
 type Call = { kind: 'sync' | 'new' | 'open'; payload: string };
 const status = (page: Page) => page.locator('#reaperStatus');
@@ -599,6 +605,60 @@ test.describe('following REAPER\'s selection', () => {
     await open(page);
     expect(await page.evaluate('laneTrack')).toBe('{t1}');
     expect(await page.evaluate(() => lanes[0].name)).toBe('Big kick');
+  });
+
+  test('a track playing EZdrummer names its notes after EZdrummer\'s map', async ({ page }) => {
+    // Saved with General MIDI names; 70 is maracas in General MIDI but a snare in EZdrummer.
+    const saved = encodeURIComponent(JSON.stringify([{ kind: 0, p: 36, name: 'Kick' }, { kind: 0, p: 50, name: 'High tom' }, { kind: 0, p: 38, name: 'My snare' }]));
+    await page.addInitScript(saved => {
+      const w = window as unknown as Record<string, unknown>;
+      w.trackAnswer = `{t1}\nDrums\n${saved}\nVSTi: EZdrummer 3 (Toontrack)`;
+      w.easyMidiTrack = async () => w.trackAnswer;
+    }, saved);
+    await extension('easymidi 1|ppq 3360|length 13440|meter 0 4 4|note 0 840 9 36 100|note 840 840 9 70 100|skipped 0|track {t1}|where Drums')({ page });
+    await open(page);
+    const names = () => page.evaluate(() => (lanes as { p: number; name: string }[]).map(l => l.p + ' ' + l.name));
+    // Names you gave stay; the notes' own names follow EZdrummer, on screen only.
+    expect(await names()).toEqual(['36 Kick', '50 Crash 1 mute', '38 My snare', '70 Snare']);
+    expect(await page.evaluate('lanesChanged')).toBe(false);
+    // Its preview plays a snare, and it is drawn where a snare goes on the staff.
+    expect(await page.evaluate('gmOf(70)')).toBe(38);
+    expect(await page.evaluate(() => staffY({ kind: 0, p: 70 }))).toBe(63);
+    // The Drums preset uses EZdrummer's notes: no muted crash where General MIDI has its high tom.
+    await page.evaluate(() => { showDrumMap(); $('presetDialog').showModal(); });
+    await expect(page.locator('#drumMapInfo')).toHaveText('This track plays EZdrummer 3 (Toontrack), so its drums follow the EZdrummer notes.');
+    await page.locator('#presetDialog').getByRole('button', { name: 'Drums · EZdrummer' }).click();
+    expect((await names()).slice(0, 8)).toEqual(['49 Crash 1', '51 Ride', '46 Open hat 2', '42 Closed hat', '48 Tom 1', '41 Floor tom 2', '38 Snare', '36 Kick']);
+    // Another instrument: General MIDI again.
+    await page.evaluate(() => { const w = window as unknown as Record<string, unknown>; w.trackAnswer = String(w.trackAnswer).replace('VSTi: EZdrummer 3 (Toontrack)', 'VSTi: ReaSynth (Cockos)'); });
+    await page.evaluate(() => followTrack(true));
+    expect((await names()).slice(0, 2)).toEqual(['49 Crash', '51 Ride']);
+    expect(await page.evaluate('gmOf(70)')).toBe(70);
+  });
+
+  test('choosing the drum notes renames the lanes still named after the old map, as an undoable edit', async ({ page }) => {
+    await page.addInitScript(() => {
+      const saved = encodeURIComponent(JSON.stringify([{ kind: 0, p: 70, name: 'Maracas' }, { kind: 0, p: 36, name: 'Boom' }]));
+      (window as unknown as Record<string, unknown>).easyMidiTrack = async () => `{t1}\nDrums\n${saved}\nVSTi: Some Drums`;
+      (window as unknown as Record<string, unknown>).saved = [];
+      (window as unknown as Record<string, unknown>).easyMidiSaveLanes = async (v: string) => { ((window as unknown as Record<string, unknown>).saved as string[]).push(v); };
+    });
+    await extension(item)({ page });
+    await open(page);
+    const names = () => page.evaluate(() => (lanes as { name: string; carried?: boolean }[]).filter(v => !v.carried).map(l => l.name));
+    expect(await names()).toEqual(['Maracas', 'Boom']);
+    await page.getByRole('button', { name: 'Presets' }).click();
+    await page.locator('#drumMap').selectOption('ezd');
+    expect(await names()).toEqual(['Snare', 'Boom']);
+    expect(await page.evaluate('localStorage.getItem("easyMidiDrumMap")')).toBe('ezd');
+    await page.locator('#presetDialog').getByRole('button', { name: 'Cancel' }).click();
+    await page.evaluate(() => storeLanes());
+    expect(decodeURIComponent((await page.evaluate('saved.at(-1)') as string).split(' ')[1])).toContain('"name":"Snare"');
+    await page.keyboard.press('Backspace');
+    expect(await names()).toEqual(['Maracas', 'Boom']);
+    // Back to General MIDI and Auto: nothing named after EZdrummer is left to rename.
+    await page.evaluate(() => chooseDrumMap('auto'));
+    expect(await page.evaluate('localStorage.getItem("easyMidiDrumMap")')).toBe('auto');
   });
 
   test('if the item can\'t be shown, the next change makes a new item instead of overwriting it', async ({ page }) => {

@@ -90,7 +90,7 @@ void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
   bindTransport();
-  // Drum maps per track, see lanes.h. easyMidiTrack() answers "guid\nname\nlanes" for the
+  // Drum maps per track, see lanes.h. easyMidiTrack() answers "guid\nname\nlanes\ninstrument" for the
   // selected track; easyMidiSaveLanes("guid lanes") saves the lanes with that track.
   g_view->bind(
       "easyMidiTrack",

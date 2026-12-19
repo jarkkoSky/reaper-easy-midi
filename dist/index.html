@@ -330,7 +330,7 @@ h2{font-size:16px}
 <div class=formActions><button type=button id=remove class=danger onclick="askDelete()">Delete</button><button type=button class=push onclick="$('laneDialog').close()">Cancel</button><button class=green id=apply>Save</button></div>
 </form>
 </dialog>
-<dialog id=presetDialog aria-labelledby=presetTitle><h2 id=presetTitle>Lane presets</h2><p>Replaces the lanes. Lanes that have notes stay, after the preset's. You can undo this.</p><div class=presets role=group aria-label="Presets"></div><div class=formActions><button class=push onclick="$('presetDialog').close()">Cancel</button></div></dialog>
+<dialog id=presetDialog aria-labelledby=presetTitle><h2 id=presetTitle>Lane presets</h2><p>Replaces the lanes. Lanes that have notes stay, after the preset's. You can undo this.</p><div class=presets role=group aria-label="Presets"></div><label for=drumMap>Drum notes</label><select id=drumMap onchange="chooseDrumMap(this.value)"><option value=auto>Auto · from the track's instrument</option><option value=gm>General MIDI</option><option value=ezd>EZdrummer · Superior Drummer (Toontrack)</option></select><p id=drumMapInfo></p><div class=formActions><button class=push onclick="$('presetDialog').close()">Cancel</button></div></dialog>
 <dialog id=grooveDialog aria-labelledby=grooveTitle><h2 id=grooveTitle>Groove</h2><p>Notes stay on the grid here. Swing and humanize move them only as they play: in the editor, in MIDI export and in REAPER. You can undo each change.</p>
 <label for=swing>Swing<output class=push id=swingOut></output></label><input id=swing onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=50 max=75 step=1 oninput="showGroove(this)" onchange="setGroove({swing:+this.value})">
 <label for=swingUnit>Swing on</label><select id=swingUnit onchange="setGroove({unit:+this.value})"><option value=16>16th notes</option><option value=8>Eighth notes</option></select>
@@ -338,7 +338,7 @@ h2{font-size:16px}
 <label for=humanVelocity>Humanize velocity<output class=push id=humanVelocityOut></output></label><input id=humanVelocity onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({velocity:+this.value})">
 <div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove(grooveDefault)">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. Drum notes follow General MIDI, or EZdrummer's own map (Toontrack Standard, where 70 is a snare) on a track that plays EZdrummer or Superior Drummer. Choose it under Presets, Drum notes. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -410,16 +410,40 @@ function size(){let [,,a,b]=rhythms[rhythm];return sizes[l]*(beat/8)*a/b}
 let bars=[[]],idx=0,mask=0n,l=3,historyList=[],warning='',timer,ctx,position=-1
 const gm='Bass drum|Kick|Side stick|Snare|Hand clap|Electric snare|Floor tom|Closed hat|High floor tom|Pedal hat|Low tom|Open hat|Low mid tom|High mid tom|Crash|High tom|Ride|China cymbal|Ride bell|Tambourine|Splash|Cowbell|Crash 2|Vibraslap|Ride 2|High bongo|Low bongo|Mute high conga|Open high conga|Low conga|High timbale|Low timbale|High agogô|Low agogô|Cabasa|Maracas|Short whistle|Long whistle|Short güiro|Long güiro|Claves|High wood block|Low wood block|Mute cuíca|Open cuíca|Mute triangle|Open triangle'.split('|')
 const pitchName=p=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][p%12]+(Math.floor(p/12)-1)
-const defaultName=(kind,p)=>kind?pitchName(p):gm[p-35]||'Drum '+p
+// EZdrummer 3 and Superior Drummer use Toontrack's own note map ("Toontrack Standard"), not
+// General MIDI: there 70 is a snare, not maracas. The note numbers stay the same from kit to
+// kit; the kit decides which drum a slot plays (with two rack toms, 45 plays Tom 2).
+const ezd='|One shot|Shaker|Tambourine|||Snare trigger|Hat edge trigger|Hat tip trigger|Hat tip trigger|Pedal hat|Closed hat|Open hat 0|Open hat 1|Open hat 2|Open hat 3|Open hat 4|Open hat 4|Hat edge trigger|Hat tip trigger|Hat tip trigger|Pedal hat|Closed hat edge|Pedal hat open|Open hat 1|Open hat 2|Open hat 3|China 1|China 1|Spock|Spock|Crash ride|Crash ride|Snare edge|Kick|Kick|Kick|Side stick|Snare|Snare|Snare rimshot|Floor tom 2|Closed hat|Floor tom 1|Pedal hat|Tom 2|Open hat 2|Tom 2|Tom 1|Crash 1|Crash 1 mute|Ride|China 2|Ride bell|China 2 mute|Splash|Splash mute|Crash 2|Crash 2 mute|Ride edge|Open hat 4|Closed hat|Tight hat edge|Tight hat|Open hat 0|Closed hat edge|Snare|Side stick|Snare|Snare|Snare|Snare rim|Floor tom 2|Floor tom 2|Floor tom 1|Floor tom 1|Side stick|Tom 2|Tom 2|Tom 2|Tom 2|Tom 1|Tom 1|Ride mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Crash 1 mute|China 1 mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Crash 2 mute|Crash ride mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride mute|Closed hat|Open hat 1|Open hat 3|Closed hat edge|Open hat 1|Open hat 3|Snare|Snare rimshot|Side stick'.split('|')
+// The General MIDI sound that stands in for each EZdrummer note in the preview, colors and staff.
+const ezdSounds=[[/^Kick/,36],[/^Side stick/,37],[/^Snare|^One shot/,38],[/^Floor tom 2/,41],[/^Floor tom 1/,43],[/^Tom 2/,47],[/^Tom 1/,48],
+  [/^Pedal hat open|^Open hat/,46],[/^Pedal hat/,44],[/hat|trigger/i,42],[/^Crash 2/,57],[/^Crash/,49],[/^China|^Spock/,52],[/^Splash/,55],
+  [/^Ride bell/,53],[/^Ride edge/,59],[/^Ride/,51],[/^Shaker/,70],[/^Tambourine/,54]]
+const ezdGm=ezd.map((name,p)=>name?ezdSounds.find(([r])=>r.test(name))[1]:p)
+// Which map drum notes follow: chosen in Lane presets, or "auto", from the track's instrument in REAPER.
+let drumMapSetting='auto',trackInstrument=''
+try{const v=localStorage.getItem('easyMidiDrumMap');if(['gm','ezd'].includes(v))drumMapSetting=v}catch{}
+const instrumentMap=name=>/ezdrummer|superior drummer|toontrack/i.test(name)?'ezd':'gm'
+const drumMap=()=>drumMapSetting==='auto'?instrumentMap(trackInstrument):drumMapSetting
+const drumName=(p,map=drumMap())=>(map==='ezd'?ezd[p]:gm[p-35])||''
+const defaultName=(kind,p,map)=>kind?pitchName(p):drumName(p,map)||'Drum '+p
+// The General MIDI drum that a drum lane's note plays, for its sound, color and place on the staff.
+const gmOf=p=>drumMap()==='ezd'?ezdGm[p]:p
+// Drum lanes still named after the other map's note get this map's name. Returns whether any did.
+function relabel(list,from,to){
+  let any=false
+  for(const v of list)if(!v.kind&&v.name===defaultName(0,v.p,from)&&v.name!==defaultName(0,v.p,to)){v.name=defaultName(0,v.p,to);any=true}
+  return any
+}
 const flag=i=>1n<<BigInt(i)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 // A new editor has no lanes: pick a preset or add your own. A REAPER track's saved map replaces this.
 const presets=[['Drums',0,[49,51,46,42,50,41,38,36]],['Keyboard',1,[72,71,69,67,65,64,62,60]]]
+const drumPreset={gm:[49,51,46,42,50,41,38,36],ezd:[49,51,46,42,48,41,38,36]}
 let lanes=[]
 // Picking again replaces the lanes; lanes that have notes stay, after the preset's. -1 is Empty.
-const presetButtons=()=>presets.map(([name],i)=>`<button onclick="usePreset(${i})">${name}</button>`).join('')
+const presetButtons=()=>presets.map(([name,kind],i)=>`<button onclick="usePreset(${i})">${name}${!kind&&drumMap()==='ezd'?' · EZdrummer':''}</button>`).join('')
 function usePreset(i){
-  const [,kind,pitches]=presets[i]??[,0,[]]
+  const [,kind,list]=presets[i]??[,0,[]],pitches=kind||!list.length?list:drumPreset[drumMap()]
   save()
   ;[layers,lanes,mask]=remapLanes(pitches.map(p=>({kind,p,name:defaultName(kind,p)})),[bars,layers,lanes,mask])
   if(!lanes.length)mask=0n
@@ -428,29 +452,29 @@ function usePreset(i){
   draw()
 }
 const laneColor=i=>{
-  const {kind,p}=lanes[i]
+  const {kind}=lanes[i],p=kind?lanes[i].p:gmOf(lanes[i].p)
   return kind?'#70638b':[35,36].includes(p)?'#527aa3':[38,40].includes(p)?'#cd7650':[42,44,46].includes(p)?'#338774':['#856a48','#667a86','#9a5363','#687450'][i%4]
 }
 function staffY({kind,p}){
-  if(!kind)return ({35:83,36:83,37:63,38:63,40:63,41:73,42:38,43:73,44:93,45:68,46:38,47:58,48:58,49:33,50:53,51:43,52:28,53:43,55:28,57:33,59:43})[p]??48
+  if(!kind)return ({35:83,36:83,37:63,38:63,40:63,41:73,42:38,43:73,44:93,45:68,46:38,47:58,48:58,49:33,50:53,51:43,52:28,53:43,55:28,57:33,59:43})[gmOf(p)]??48
   return 98-5*((Math.floor(p/12)-5)*7+[0,0,1,1,2,3,3,4,4,5,5,6][p%12])
 }
 function bitsFor(fn){return lanes.reduce((b,l,i)=>fn(l)?b|flag(i):b,0n)}
 let editing=-1,allLanes=true,autoName=''
 function chooseType(){
   const k=+$('kind').value
-  const p=(k?[60,61,62,63,64,65,66,67,68,69,70,71]:[39,54,56,37,44,45,48,57,59]).concat(Array.from({length:128},(_,i)=>i)).find(p=>!lanes.some((v,i)=>i!==editing&&v.kind===k&&v.p===p))
+  const p=(k?[60,61,62,63,64,65,66,67,68,69,70,71]:drumMap()==='ezd'?[37,40,44,53,59,57,55,47,43]:[39,54,56,37,44,45,48,57,59]).concat(Array.from({length:128},(_,i)=>i)).find(p=>!lanes.some((v,i)=>i!==editing&&v.kind===k&&v.p===p))
   $('pitch').value=p??0
   pitchChanged()
 }
 function pitchChanged(){
   const k=+$('kind').value,p=+$('pitch').value
-  $('pitch').innerHTML=Array.from({length:128},(_,j)=>'<option value="'+j+'"'+(j===p?' selected':'')+'>'+j+' · '+pitchName(j)+(!k&&gm[j-35]?' · '+gm[j-35]:'')+'</option>').join('')
+  $('pitch').innerHTML=Array.from({length:128},(_,j)=>'<option value="'+j+'"'+(j===p?' selected':'')+'>'+j+' · '+pitchName(j)+(!k&&drumName(j)?' · '+drumName(j):'')+'</option>').join('')
   const name=$('laneName')
   const replace=!name.value||name.value===autoName
   autoName=defaultName(k,p)
   if(replace)name.value=autoName
-  $('laneInfo').textContent=!k&&!gm[p-35]?'Custom drum mapping. Preview uses a pitched tone outside the General MIDI drum range (35–81).':'Middle C = C4 (60). Changes apply across all bars.'
+  $('laneInfo').textContent=!k&&!drumName(p)?'Custom drum mapping. Preview uses a pitched tone outside the General MIDI drum range (35–81).':'Middle C = C4 (60). Changes apply across all bars.'
   $('problem').textContent=''
 }
 function openLane(i=-1){
@@ -863,8 +887,9 @@ async function pickUpTrack(){
   // Not while a lane is being edited or a note dragged: try again on the next poll.
   const busy=()=>!$('noteMenu').hidden||$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
   if(busy())return
-  const [guid,name,saved]=answer.split('\n')
+  const [guid,name,saved,instrument='']=answer.split('\n')
   if(!guid)return
+  setInstrument(instrument)
   if(guid===laneTrack)return storeLanes()
   await storeLanes() // what you changed on the track you leave stays with it
   if(busy())return // a dialog or drag started meanwhile: renumbering lanes now would confuse it
@@ -876,6 +901,35 @@ async function pickUpTrack(){
   // track before, and offers the presets.
   const stored=readLanes(saved)
   if(adoptLanes(stored??[])&&stored)reaperStatus('Lanes of '+(name||'this track'))
+}
+// The track's instrument picks the drum map when it is on Auto. Lanes on screen still named after
+// the other map's notes are renamed, on screen only: a lane edit saves them.
+function setInstrument(name){
+  const before=drumMap()
+  trackInstrument=name
+  if(drumMap()===before)return
+  relabel(lanes,before,drumMap())
+  draw()
+}
+// Choosing the drum map in Lane presets: lanes still named after the old map's notes get the new
+// names, as one lane edit you can undo, saved with the track.
+function chooseDrumMap(value){
+  const before=drumMap()
+  drumMapSetting=['gm','ezd'].includes(value)?value:'auto'
+  try{localStorage.setItem('easyMidiDrumMap',drumMapSetting)}catch{}
+  const after=drumMap()
+  if(relabel(structuredClone(lanes),before,after)){
+    save()
+    relabel(lanes,before,after)
+    laneEdit()
+  }
+  showDrumMap()
+  draw()
+}
+function showDrumMap(){
+  $('drumMap').value=drumMapSetting
+  $('drumMapInfo').textContent=drumMapSetting!=='auto'?'':trackInstrument?'This track plays '+trackInstrument.replace(/^\w+: /,'')+', so its drums follow '+(drumMap()==='ezd'?'the EZdrummer':'the General MIDI')+' notes.':'General MIDI notes, or EZdrummer notes on a track that plays EZdrummer or Superior Drummer.'
+  document.querySelector('#presetDialog .presets').innerHTML=presetButtons()+'<button onclick="usePreset(-1)">Empty</button>'
 }
 // Saves the lanes with the track they belong to once you add, edit or delete a lane (or undo
 // that). Selecting a track, writing notes or undoing a note edit saves nothing.
@@ -898,6 +952,7 @@ function readLanes(text){
       if(![0,1].includes(kind)||!Number.isInteger(p)||p<0||p>127||out.some(o=>o.kind===kind&&o.p===p))continue
       out.push({kind,p,name:String(v.name??'').trim().slice(0,36)||defaultName(kind,p)})
     }
+    relabel(out,drumMap()==='ezd'?'gm':'ezd',drumMap())
     return out.length?out:null
   }catch{return null}
 }
@@ -1476,7 +1531,7 @@ sizes.forEach((v,i)=>rhythms.forEach(([name,key,a,b],r)=>{
 // Display voices follow the instruments and onset times, independent of entry order.
 function scoreEvents(m){
   const part=bitsFor(v=>v.kind===m)
-  const kicks=bitsFor(v=>!v.kind&&[35,36].includes(v.p))
+  const kicks=bitsFor(v=>!v.kind&&[35,36].includes(gmOf(v.p)))
   const filter=e=>({...e,b:e.b&part})
   const base=timedSteps(steps()).map(filter)
   const added=hits().filter(v=>(v.b&part)||v.rest).map(filter)
@@ -1585,7 +1640,7 @@ function drawScore(m){
         if(m&&which(b).some(j=>ys[j]===y&&pitchName(lanes[j].p).includes('♯')))glyph+='<text x="-5" y="'+(y+5)+'" font-size="16">♯</text>'
         if(!m&&y<=43){
           glyph+=line(x-4,y-4,x+4,y+4,2)+line(x-4,y+4,x+4,y-4,2)
-          if((y===38&&(b&bitsFor(v=>v.p===46)))||i<2)glyph+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${ink}"/>`
+          if((y===38&&(b&bitsFor(v=>!v.kind&&gmOf(v.p)===46)))||i<2)glyph+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${ink}"/>`
         }else glyph+=`<ellipse cx="${x}" cy="${y}" rx="5.4" ry="3.7" transform="rotate(-18 ${x} ${y})" fill="${i>=2?ink:'#fffef9'}" stroke="${ink}" stroke-width="1.6"/>`
         // Ghost notes in parentheses.
         if(which(b&g).some(j=>ys[j]===y))glyph+=`<text class=paren x="${x-12}" y="${y+4.5}" font-size="13">(</text><text class=paren x="${x+7}" y="${y+4.5}" font-size="13">)</text>`
@@ -1664,7 +1719,7 @@ function draw(){
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
   const listTop=$('grid').querySelector?.('.list')?.scrollTop||0
   const lastScroll=$('tracks')?.scrollTop||0
-  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="$(\'presetDialog\').showModal()">Presets</button><button onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
+  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="showDrumMap();$(\'presetDialog\').showModal()">Presets</button><button onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
   let head=html
   html=''
   for(const k of parts){
@@ -1829,6 +1884,7 @@ function playPitch(mode,i,len,when,gain=1){
   ctx??=new AudioContext()
   ctx.resume()
   const t=when??ctx.currentTime
+  if(!mode)i=gmOf(i)
   if(!mode&&acousticKit[i])return drumHit(i,t,when!=null,gain)
   const g=ctx.createGain(),o=ctx.createOscillator()
   o.type='triangle'
@@ -1875,7 +1931,7 @@ const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)
 if(a){e.preventDefault();if(!e.repeat||e.key==='ArrowLeft'||e.key==='ArrowRight')a()}}
-document.querySelector('#presetDialog .presets').innerHTML=presetButtons()+'<button onclick="usePreset(-1)">Empty</button>'
+showDrumMap()
 draw()
 showVolume()
 checkReaper()

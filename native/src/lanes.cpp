@@ -28,13 +28,20 @@ std::string guidOf(MediaTrack *track) {
   return guid;
 }
 
-// ExtState key for the track's instrument, e.g. "lanes VSTi_MT_PowerDrumKit". Empty without one.
-std::string instrumentKey(MediaTrack *track) {
+// The track's instrument as REAPER shows it, e.g. "VSTi: EZdrummer 3 (Toontrack)". Empty without one.
+std::string instrumentName(MediaTrack *track) {
   const int fx = TrackFX_GetInstrument(track);
   char name[512] = "";
-  if (fx < 0 || !TrackFX_GetFXName(track, fx, name, sizeof(name)) || !name[0]) return "";
+  if (fx < 0 || !TrackFX_GetFXName(track, fx, name, sizeof(name))) return "";
+  return name;
+}
+
+// ExtState key for the track's instrument, e.g. "lanes VSTi_MT_PowerDrumKit". Empty without one.
+std::string instrumentKey(MediaTrack *track) {
+  const std::string name = instrumentName(track);
+  if (name.empty()) return "";
   std::string key = "lanes ";
-  for (const unsigned char c : std::string(name)) key += std::isalnum(c) ? (char)c : '_';
+  for (const unsigned char c : name) key += std::isalnum(c) ? (char)c : '_';
   return key;
 }
 
@@ -75,7 +82,10 @@ std::string selectedTrackLanes() {
   std::string name = trackString(track, "P_NAME");
   for (char &c : name) if (c == '\n' || c == '\r') c = ' ';
   if (name.empty()) name = "Track " + std::to_string((int)GetMediaTrackInfo_Value(track, "IP_TRACKNUMBER"));
-  return guidOf(track) + "\n" + name + "\n" + lanes;
+  // The instrument tells the page which drum map the notes follow (EZdrummer or General MIDI).
+  std::string instrument = instrumentName(track);
+  for (char &c : instrument) if (c == '\n' || c == '\r') c = ' ';
+  return guidOf(track) + "\n" + name + "\n" + lanes + "\n" + instrument;
 }
 
 } // namespace easymidi
