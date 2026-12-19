@@ -102,3 +102,26 @@ test('notes you pick play through the track\'s instrument in REAPER', async ({ p
   await page.waitForTimeout(200);
   expect((await fake(page)).previews.length).toBe(before);
 });
+
+test('notes unmuted in REAPER turn mute and solo off, and the rest are unmuted too', async ({ page }) => {
+  // Snare muted here, but one of its notes came back unmuted: changed in REAPER.
+  const item = 'easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix m9:38|note 0 1680 9 36 100|note 3360 1680 9 38 100|note 10080 1680 9 38 100 1|skipped 0|track {t1}|where Drums';
+  await page.evaluate(item => { (window as unknown as Record<string, unknown>).easyMidiOpenItem = async () => item; }, item);
+  await page.evaluate(() => openReaperItem());
+  await expect(page.locator('#guide')).toContainText('mute and solo are off');
+  await expect(page.locator('button[title="mute Snare"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => lastWrite(page)).toContain('note ');
+  expect(await lastWrite(page)).not.toContain('|mix');
+  expect(notesOf(await lastWrite(page)).every(l => l.split(' ').length === 6)).toBe(true);
+});
+
+test('undo leaves mute and solo as they are', async ({ page }) => {
+  await page.evaluate(() => { (window as unknown as { mask: bigint }).mask = 128n; });
+  await page.keyboard.press('Enter');
+  await page.locator('button[title="mute Snare"]').click();
+  await expect.poll(() => lastWrite(page)).toContain('|mix m9:38|');
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('button[title="mute Snare"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(300);
+  expect(await lastWrite(page)).toContain('|mix m9:38|');
+});

@@ -18,8 +18,10 @@ namespace {
 
 struct Playing {
   preview_register_t reg{};
+  ReaProject *project = nullptr; // the preview plays in this project tab, wherever you switch
+  MediaTrack *track = nullptr;
   std::filesystem::path file;
-  double length = 0; // seconds of the source
+  double seconds = 0; // how long the note sounds
   std::chrono::steady_clock::time_point started;
 };
 std::vector<Playing *> g_playing;
@@ -29,24 +31,30 @@ int (*PlayTrackPreview2Ex)(ReaProject *, preview_register_t *, int, double) = nu
 int (*StopTrackPreview2)(ReaProject *, preview_register_t *) = nullptr;
 PCM_source *(*PCM_Source_CreateFromFile)(const char *) = nullptr;
 void (*PCM_Source_Destroy)(PCM_source *) = nullptr;
+int (*GetTrackNumSends)(MediaTrack *, int) = nullptr;
+double (*GetTrackSendInfo_Value)(MediaTrack *, int, int, const char *) = nullptr;
+void *(*GetSetTrackSendInfo)(MediaTrack *, int, int, const char *, void *) = nullptr;
 
-void lock(preview_register_t &reg) {
-#ifdef _WIN32
-  EnterCriticalSection(&reg.cs);
-#else
-  pthread_mutex_lock(&reg.mutex);
-#endif
-}
-void unlock(preview_register_t &reg) {
-#ifdef _WIN32
-  LeaveCriticalSection(&reg.cs);
-#else
-  pthread_mutex_unlock(&reg.mutex);
-#endif
+// The track whose instrument plays the notes: the track itself, or with no instrument of its own,
+// the first track with one that it sends MIDI to. A track preview doesn't follow sends, so it plays
+// there directly. Null: no instrument hears this track.
+MediaTrack *instrumentTrack(MediaTrack *track) {
+  if (TrackFX_GetInstrument(track) >= 0) return track;
+  if (!GetTrackNumSends || !GetTrackSendInfo_Value || !GetSetTrackSendInfo) return nullptr;
+  for (int i = 0, n = GetTrackNumSends(track, 0); i < n; ++i) {
+    const int midi = (int)GetTrackSendInfo_Value(track, 0, i, "I_MIDIFLAGS");
+    if (GetTrackSendInfo_Value(track, 0, i, "B_MUTE") != 0 || (midi & 31) == 31) continue;
+    auto *dest = (MediaTrack *)GetSetTrackSendInfo(track, 0, i, "P_DESTTRACK", nullptr);
+    if (dest && TrackFX_GetInstrument(dest) >= 0) return dest;
+  }
+  return nullptr;
 }
 
 void finish(Playing *p) {
-  StopTrackPreview2(nullptr, &p->reg);
+  // With its project tab closed, REAPER dropped the preview already. If it can't be stopped,
+  // its source and register are left alone (a few bytes), never freed under the audio thread.
+  const bool open = ValidatePtr2(nullptr, p->project, "ReaProject*");
+  if (open && !StopTrackPreview2(p->project, &p->reg)) return;
   PCM_Source_Destroy(p->reg.src);
 #ifdef _WIN32
   DeleteCriticalSection(&p->reg.cs);
@@ -67,10 +75,11 @@ void varLength(std::string &out, unsigned value) {
   out += bytes;
 }
 
-// A type 0 MIDI file at 120 BPM, 960 ticks per quarter note: the note, then a little silence so
+// A type 0 MIDI file, 960 ticks per quarter note: the note, then a little silence so
 // the note-off is inside the source.
-std::string midiFile(int chan, int pitch, int vel, double seconds) {
-  const unsigned ticks = (unsigned)std::max(1.0, std::round(seconds * 2 * 960));
+// REAPER plays a MIDI source at the project's tempo, not the file's: bpm is the tempo it plays at.
+std::string midiFile(int chan, int pitch, int vel, double seconds, double bpm) {
+  const unsigned ticks = (unsigned)std::max(1.0, std::round(seconds * bpm / 60 * 960));
   std::string track;
   varLength(track, 0);
   track += "\xff\x51\x03";
@@ -104,6 +113,9 @@ void init(void *(*getFunc)(const char *name)) {
   StopTrackPreview2 = (decltype(StopTrackPreview2))getFunc("StopTrackPreview2");
   PCM_Source_CreateFromFile = (decltype(PCM_Source_CreateFromFile))getFunc("PCM_Source_CreateFromFile");
   PCM_Source_Destroy = (decltype(PCM_Source_Destroy))getFunc("PCM_Source_Destroy");
+  GetTrackNumSends = (decltype(GetTrackNumSends))getFunc("GetTrackNumSends");
+  GetTrackSendInfo_Value = (decltype(GetTrackSendInfo_Value))getFunc("GetTrackSendInfo_Value");
+  GetSetTrackSendInfo = (decltype(GetSetTrackSendInfo))getFunc("GetSetTrackSendInfo");
 }
 
 bool play(int chan, int pitch, int vel, double seconds, double volume) {
@@ -112,8 +124,9 @@ bool play(int chan, int pitch, int vel, double seconds, double volume) {
   if (!(seconds > 0)) seconds = 0.3;
   seconds = std::min(seconds, 4.0);
   MediaTrack *track = previewTrack();
+  if (track) track = instrumentTrack(track);
   // No instrument: the notes would go nowhere you can hear.
-  if (!track || TrackFX_GetInstrument(track) < 0) return false;
+  if (!track) return false;
 
   std::error_code error;
   std::filesystem::path dir = std::filesystem::temp_directory_path(error);
@@ -122,7 +135,11 @@ bool play(int chan, int pitch, int vel, double seconds, double volume) {
   p->file = dir / ("easy-midi-preview-" + std::to_string(++g_count % 1000) + ".mid");
   {
     std::ofstream out(p->file, std::ios::binary | std::ios::trunc);
-    out << midiFile(chan, pitch, vel, seconds);
+    int num = 4, den = 4;
+    double bpm = 120;
+    TimeMap_GetTimeSigAtTime(nullptr, GetPlayStateEx(nullptr) & 1 ? GetPlayPositionEx(nullptr) : GetCursorPosition(), &num, &den, &bpm);
+    if (!(bpm >= 1 && bpm <= 1000)) bpm = 120;
+    out << midiFile(chan, pitch, vel, seconds, bpm);
     if (!out) { delete p; return false; }
   }
   p->reg.src = PCM_Source_CreateFromFile(p->file.u8string().c_str());
@@ -142,12 +159,14 @@ bool play(int chan, int pitch, int vel, double seconds, double volume) {
 #endif
   p->reg.m_out_chan = -1; // through preview_track
   p->reg.preview_track = track;
+  p->project = EnumProjects(-1, nullptr, 0);
+  p->track = track;
   p->reg.curpos = 0;
   p->reg.loop = false;
   p->reg.volume = std::max(0.0, std::min(volume, 1.0));
-  p->length = p->reg.src->GetLength();
+  p->seconds = seconds;
   p->started = std::chrono::steady_clock::now();
-  if (!PlayTrackPreview2Ex(nullptr, &p->reg, 0, -1)) {
+  if (!PlayTrackPreview2Ex(p->project, &p->reg, 0, -1)) {
     PCM_Source_Destroy(p->reg.src);
 #ifdef _WIN32
     DeleteCriticalSection(&p->reg.cs);
@@ -166,12 +185,11 @@ void onTimer() {
   const auto now = std::chrono::steady_clock::now();
   g_playing.erase(std::remove_if(g_playing.begin(), g_playing.end(),
                                  [&](Playing *p) {
-                                   lock(p->reg);
-                                   const double pos = p->reg.curpos;
-                                   unlock(p->reg);
-                                   // Also by the clock, in case the source reports no length.
+                                   // By the clock: the note-off has played a little after its length.
                                    const double elapsed = std::chrono::duration<double>(now - p->started).count();
-                                   if (pos < p->length && elapsed < std::max(p->length, 0.0) + 1 && elapsed < 6) return false;
+                                   // A track deleted meanwhile (an undo of a new track) stops its preview at once.
+                                   const bool there = ValidatePtr2(p->project, p->track, "MediaTrack*");
+                                   if (there && elapsed < p->seconds + 0.3) return false;
                                    finish(p);
                                    return true;
                                  }),

@@ -139,7 +139,7 @@ int main() {
   CHECK(parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100 1").notes[0].muted);
   CHECK(!parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100").notes[0].muted);
   const Song soloed = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix s0:60|note 0 1680 9 36 100 1|note 3360 1680 0 60 90");
-  CHECK(syncSong(soloed) == "Drums · 2 notes" && mine->ext["easymidi_mix"] == "s0:60" && mine->ext["easymidi_silent"] == "1188");
+  CHECK(syncSong(soloed) == "Drums · 2 notes" && mine->ext["easymidi_mix"] == "s0:60" && mine->ext["easymidi_silent"] == "0:1188");
   auto kickNote = std::find_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36; });
   CHECK(kickNote != mine->notes.end() && kickNote->muted);
   mine->notes.push_back({1920, 2160, 0, 62, 80, true}); // muted in REAPER by the user (one more is from above)
@@ -151,7 +151,28 @@ int main() {
   CHECK(std::none_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }));
   CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62 && n.muted; }) == 1);
   mine->notes.erase(std::remove_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62; }), mine->notes.end());
+  // A kick muted in REAPER by the user, then the kick lane muted in the editor: only the editor's
+  // own muted kick is replaced on the next writes, never the user's.
+  mine->notes.push_back({2880, 3120, 9, 36, 90, true});
   openSelection(); // changed here, as in REAPER: read again before the next write
+  const Song kickMuted = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix m9:36|note 0 1680 9 36 100 1|note 3360 1680 0 60 90");
+  CHECK(syncSong(kickMuted) == "Drums · 2 notes" && mine->ext["easymidi_silent"] == "0:1188");
+  CHECK(syncSong(kickMuted) == "Drums · 2 notes");
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }) == 2);
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.s == 2880 && n.vel == 90; }) == 1);
+  CHECK(openSelection().find("|note 0 1680 9 36 100 1|note 3360 1680 0 60 90|skipped 2") != std::string::npos);
+  CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_silent"));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }) == 1);
+  mine->notes.erase(std::remove_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.s == 2880; }), mine->notes.end());
+  openSelection();
+  // A long list is kept in parts, and a shorter one clears the parts it no longer needs.
+  {
+    std::string many = "easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix m9:36";
+    for (int i = 0; i < 400; ++i) many += "|note " + std::to_string(i * 33) + " 30 9 36 100 1";
+    CHECK(syncSong(parseSong(many)) == "Drums · 400 notes" && mine->ext.count("easymidi_silent1"));
+    CHECK(openSelection().find("skipped 1|") != std::string::npos);
+    CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_silent") && !mine->ext.count("easymidi_silent1"));
+  }
 
   // A looped item that repeats its MIDI can't be edited.
   mine->loop = true, mine->sourceQN = 2;

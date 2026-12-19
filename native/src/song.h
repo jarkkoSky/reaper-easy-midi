@@ -56,9 +56,9 @@ void holdCursor(double time);
 //   easymidi 1 | ppq 3360 | length L | meter at num den ... | groove ... | note ... | skipped 2 | track {GUID} | where Drums
 // "groove" is what the page last wrote with the item, if it had one, followed by "resolution N",
 // the take's ticks per quarter note.
-// "mix" is what the page last wrote with the item. Muted notes of the pitches Easy Midi muted
-// for it (P_EXT:easymidi_silent) come as "note ... 1"; "skipped" counts other muted notes, which
-// the editor leaves alone. A selected track without a MIDI item
+// "mix" is what the page last wrote with the item. The muted notes Easy Midi wrote for it (listed
+// in P_EXT:easymidi_silent by position and pitch) come as "note ... 1"; "skipped" counts other
+// muted notes, muted in REAPER, which the editor leaves alone. A selected track without a MIDI item
 // at the cursor gives one empty bar and the line "new": the next sync creates an item there.
 // Throws std::runtime_error with a message for the user.
 std::string openSelection();

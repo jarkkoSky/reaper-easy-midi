@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 
@@ -96,28 +98,51 @@ std::string guidOf(MediaItem *item) {
   return guid;
 }
 
-const char *kSilentKey = "P_EXT:easymidi_silent";
-// The pitches whose notes Easy Midi wrote muted for the editor's mute and solo buttons, as
-// channel * 128 + pitch. Muted notes of other pitches were muted in REAPER: the editor leaves them alone.
-std::vector<int> silentOf(MediaItem *item) {
-  char value[4096] = "";
-  std::vector<int> out;
-  if (!GetSetMediaItemInfo_String(item, kSilentKey, value, false)) return out;
-  std::istringstream words(value);
-  int key = 0;
-  while (words >> key)
-    if (key >= 0 && key < 16 * 128) out.push_back(key);
-  return out;
+// The notes Easy Midi wrote muted for the editor's mute and solo buttons, each as its start in
+// take ticks and channel * 128 + pitch. Other muted notes were muted in REAPER: the editor leaves
+// them alone. Kept with the item in P_EXT:easymidi_silent, easymidi_silent1, ... (3000 characters each).
+using Silent = std::set<std::pair<long long, int>>;
+std::string silentKey(int part) { return "P_EXT:easymidi_silent" + (part ? std::to_string(part) : ""); }
+Silent silentOf(MediaItem *item) {
+  Silent out;
+  for (int part = 0;; ++part) {
+    char value[4096] = "";
+    if (!GetSetMediaItemInfo_String(item, silentKey(part).c_str(), value, false) || !value[0]) return out;
+    std::istringstream words(value);
+    std::string word;
+    while (words >> word) {
+      long long at = 0;
+      int key = 0;
+      if (std::sscanf(word.c_str(), "%lld:%d", &at, &key) == 2 && key >= 0 && key < 16 * 128) out.insert({at, key});
+    }
+  }
 }
-bool isSilent(const std::vector<int> &silent, int chan, int pitch) {
-  return std::find(silent.begin(), silent.end(), chan * 128 + pitch) != silent.end();
+void storeSilent(MediaItem *item, const Silent &silent) {
+  std::vector<std::string> parts(1);
+  for (const auto &[at, key] : silent) {
+    const std::string word = std::to_string(at) + ':' + std::to_string(key);
+    if (parts.back().size() + word.size() + 1 > 3000) parts.emplace_back();
+    parts.back() += (parts.back().empty() ? "" : " ") + word;
+  }
+  // Parts the list used before and no longer needs are cleared.
+  for (int part = 0;; ++part) {
+    char old[4096] = "";
+    const bool had = GetSetMediaItemInfo_String(item, silentKey(part).c_str(), old, false) && old[0];
+    if (part >= (int)parts.size() && !had) break;
+    std::string value = part < (int)parts.size() ? parts[part] : "";
+    GetSetMediaItemInfo_String(item, silentKey(part).c_str(), &value[0], true);
+  }
+}
+bool isSilent(const Silent &silent, double ppq, int chan, int pitch) {
+  return silent.count({std::llround(ppq), chan * 128 + pitch}) > 0;
 }
 
 // Replaces the take's notes in the first `shown` ticks (3360 per quarter note) from startQN with
 // the song's. Notes muted in REAPER and notes outside that range, which the editor doesn't show,
 // stay as they are. Positions are rounded to ticks the same way openSelection() does.
 void writeNotes(MediaItem *item, MediaItem_Take *take, double startQN, const Song &song, double shown) {
-  const std::vector<int> silent = silentOf(item);
+  const Silent silent = silentOf(item);
+  Silent nowSilent;
   int count = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   while (count-- > 0) {
@@ -125,18 +150,10 @@ void writeNotes(MediaItem *item, MediaItem_Take *take, double startQN, const Son
     double s = 0;
     int chan = 0, pitch = 0;
     if (!MIDI_GetNote(take, count, nullptr, &muted, &s, nullptr, &chan, &pitch, nullptr)) continue;
+    const bool ours = muted && isSilent(silent, s, chan, pitch);
     const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
-    if ((!muted || isSilent(silent, chan, pitch)) && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
-  }
-  // Pitches muted before stay listed while muted notes of theirs remain outside the shown range.
-  std::vector<int> nowSilent;
-  MIDI_CountEvts(take, &count, nullptr, nullptr);
-  for (int i = 0; i < count; ++i) {
-    bool muted = false;
-    int chan = 0, pitch = 0;
-    if (MIDI_GetNote(take, i, nullptr, &muted, nullptr, nullptr, &chan, &pitch, nullptr) && muted &&
-        isSilent(silent, chan, pitch) && !isSilent(nowSilent, chan, pitch))
-      nowSilent.push_back(chan * 128 + pitch);
+    if ((!muted || ours) && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
+    else if (ours) nowSilent.insert({std::llround(s), chan * 128 + pitch}); // outside the range: still ours
   }
   for (const Note &n : song.notes) {
     // Whole take ticks, the fraction dropped: the page relies on notes coming back no later than
@@ -145,13 +162,10 @@ void writeNotes(MediaItem *item, MediaItem_Take *take, double startQN, const Son
     const double e = std::floor(MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq) + 1e-6);
     const bool noSort = true;
     MIDI_InsertNote(take, false, n.muted, s, e, n.chan, n.pitch, n.vel, &noSort);
-    if (n.muted && !isSilent(nowSilent, n.chan, n.pitch)) nowSilent.push_back(n.chan * 128 + n.pitch);
+    if (n.muted) nowSilent.insert({std::llround(s), n.chan * 128 + n.pitch});
   }
   MIDI_Sort(take);
-  std::ostringstream text;
-  for (int key : nowSilent) text << (text.tellp() > 0 ? " " : "") << key;
-  std::string value = text.str();
-  GetSetMediaItemInfo_String(item, kSilentKey, &value[0], true);
+  storeSilent(item, nowSilent);
 }
 
 const char *kGrooveKey = "P_EXT:easymidi_groove";
@@ -349,14 +363,14 @@ std::string syncSong(const Song &song) {
     // Notes hidden past the item's end that a longer item would show: the editor never had
     // them, so it reads the item again after this write.
     if (song.length > length + 0.5) {
-      const std::vector<int> silent = silentOf(g_item);
+      const Silent silent = silentOf(g_item);
       int count = 0;
       MIDI_CountEvts(take, &count, nullptr, nullptr);
       for (int i = 0; i < count && !exposed; ++i) {
         bool muted = false;
         double s = 0;
         int chan = 0, pitch = 0;
-        if (!MIDI_GetNote(take, i, nullptr, &muted, &s, nullptr, &chan, &pitch, nullptr) || (muted && !isSilent(silent, chan, pitch))) continue;
+        if (!MIDI_GetNote(take, i, nullptr, &muted, &s, nullptr, &chan, &pitch, nullptr) || (muted && !isSilent(silent, s, chan, pitch))) continue;
         const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
         exposed = tick >= length && tick < song.length;
       }
@@ -433,7 +447,7 @@ std::string openSelection() {
         << std::llround(MIDI_GetPPQPosFromProjQN(take, startQN + 1) - MIDI_GetPPQPosFromProjQN(take, startQN));
   const std::string mix = mixOf(item);
   if (!mix.empty()) out << "|mix " << mix;
-  const std::vector<int> silent = silentOf(item);
+  const Silent silent = silentOf(item);
   int count = 0, skipped = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   for (int i = 0; i < count; ++i) {
@@ -444,7 +458,7 @@ std::string openSelection() {
     const double start = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * ppq);
     const double end = std::round((MIDI_GetProjQNFromPPQPos(take, e) - startQN) * ppq);
     if (start < 0 || start >= length) continue; // hidden by the item's edges: kept, not shown
-    if (chan < 0 || chan > 15 || pitch < 0 || pitch > 127 || (muted && !isSilent(silent, chan, pitch))) { ++skipped; continue; }
+    if (chan < 0 || chan > 15 || pitch < 0 || pitch > 127 || (muted && !isSilent(silent, s, chan, pitch))) { ++skipped; continue; }
     out << "|note " << (long long)start << ' ' << (long long)std::max(1.0, end - start) << ' ' << chan << ' ' << pitch << ' '
         << std::max(1, std::min(vel, 127)) << (muted ? " 1" : "");
   }
