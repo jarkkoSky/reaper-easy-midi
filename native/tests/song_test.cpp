@@ -133,6 +133,46 @@ int main() {
   CHECK(openSelection().find("|meter 0 4 4|groove 66 16 0 0 1|resolution 960|note ") != std::string::npos);
   CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_groove"));
   CHECK(openSelection().find("groove") == std::string::npos);
+  // Lanes muted or soloed in the editor: their notes are written muted, so REAPER plays what the
+  // editor would, and come back as the editor's notes with the mix. Notes muted in REAPER stay skipped.
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|mix m9:36 s0:60 x;|").mix == "m9:36 s0:60");
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100 1").notes[0].muted);
+  CHECK(!parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100").notes[0].muted);
+  const Song soloed = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix s0:60|note 0 1680 9 36 100 1|note 3360 1680 0 60 90");
+  CHECK(syncSong(soloed) == "Drums · 2 notes" && mine->ext["easymidi_mix"] == "s0:60" && mine->ext["easymidi_silent"] == "0:1188");
+  auto kickNote = std::find_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36; });
+  CHECK(kickNote != mine->notes.end() && kickNote->muted);
+  mine->notes.push_back({1920, 2160, 0, 62, 80, true}); // muted in REAPER by the user (one more is from above)
+  const std::string opened = openSelection();
+  CHECK(opened.find("|resolution") == std::string::npos && opened.find("|mix s0:60|note 0 1680 9 36 100 1|note 3360 1680 0 60 90|skipped 2") != std::string::npos);
+  // Unsoloing writes the kick back unmuted, once, and leaves the user's muted note alone.
+  CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_mix") && !mine->ext.count("easymidi_silent"));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36; }) == 1);
+  CHECK(std::none_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62 && n.muted; }) == 1);
+  mine->notes.erase(std::remove_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62; }), mine->notes.end());
+  // A kick muted in REAPER by the user, then the kick lane muted in the editor: only the editor's
+  // own muted kick is replaced on the next writes, never the user's.
+  mine->notes.push_back({2880, 3120, 9, 36, 90, true});
+  openSelection(); // changed here, as in REAPER: read again before the next write
+  const Song kickMuted = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix m9:36|note 0 1680 9 36 100 1|note 3360 1680 0 60 90");
+  CHECK(syncSong(kickMuted) == "Drums · 2 notes" && mine->ext["easymidi_silent"] == "0:1188");
+  CHECK(syncSong(kickMuted) == "Drums · 2 notes");
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }) == 2);
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.s == 2880 && n.vel == 90; }) == 1);
+  CHECK(openSelection().find("|note 0 1680 9 36 100 1|note 3360 1680 0 60 90|skipped 2") != std::string::npos);
+  CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_silent"));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }) == 1);
+  mine->notes.erase(std::remove_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.s == 2880; }), mine->notes.end());
+  openSelection();
+  // A long list is kept in parts, and a shorter one clears the parts it no longer needs.
+  {
+    std::string many = "easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix m9:36";
+    for (int i = 0; i < 400; ++i) many += "|note " + std::to_string(i * 33) + " 30 9 36 100 1";
+    CHECK(syncSong(parseSong(many)) == "Drums · 400 notes" && mine->ext.count("easymidi_silent1"));
+    CHECK(openSelection().find("skipped 1|") != std::string::npos);
+    CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_silent") && !mine->ext.count("easymidi_silent1"));
+  }
 
   // A looped item that repeats its MIDI can't be edited.
   mine->loop = true, mine->sourceQN = 2;
@@ -159,6 +199,21 @@ int main() {
   // A track without an item at the cursor: the next sync creates one there.
   mock::state.cursor = 50;
   CHECK(openSelection().find("|length 0|meter 0 3 4|new|track {track-1}|where Easy Midi") != std::string::npos);
+  // Before anything is written, the empty bars follow the edit cursor to another bar (QN 103..106),
+  // but not within their own bar.
+  CHECK(!selectionChanged());
+  mock::state.cursor = 51; // QN 102, still in bar 100..103
+  CHECK(!selectionChanged());
+  mock::state.cursor = 52;
+  CHECK(selectionChanged() == SelectionMoved && !selectionChanged());
+  // A move while REAPER plays is taken as seen: the bars stay.
+  mock::state.playState = 1, mock::state.cursor = 53; // QN 106
+  CHECK(!selectionChanged());
+  mock::state.playState = 0;
+  CHECK(!selectionChanged());
+  mock::state.cursor = 50;
+  CHECK(selectionChanged() == SelectionMoved);
+  CHECK(openSelection().find("|new|") != std::string::npos && !selectionChanged());
   // The item goes on that track at that cursor, even if the selection or cursor moved meanwhile.
   mock::state.tracks[0]->selected = false, mock::state.cursor = 70;
   CHECK(syncSong(one) == "Easy Midi · 2 notes" && mock::state.items.size() == count + 1 && mock::state.items.back()->startQN == 100);
@@ -218,27 +273,30 @@ int main() {
   mock::state.tracks.push_back(new mock::Track{"", 30, true});
   auto *drums = mock::state.tracks.back();
   drums->instrument = "VSTi: Drum Kit (Maker)";
-  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n");
+  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n\nVSTi: Drum Kit (Maker)");
   const size_t itemsBefore = mock::state.items.size(), undoBefore = mock::state.undo.size();
   saveLanes("{track-30} " + kick);
   CHECK(drums->ext["easymidi_lanes"] == kick && drums->name.empty() && mock::state.dirty == 1);
   CHECK(mock::state.extState["EasyMidi/lanes VSTi__Drum_Kit__Maker_"] == kick);
   CHECK(mock::state.items.size() == itemsBefore && mock::state.undo.size() == undoBefore);
-  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n" + kick);
+  CHECK(selectedTrackLanes() == "{track-30}\nTrack 30\n" + kick + "\nVSTi: Drum Kit (Maker)");
   // Another track with the same instrument starts from that map until it has its own.
   drums->selected = false;
   mock::state.tracks.push_back(new mock::Track{"Drums 2", 40, true});
   auto *drums2 = mock::state.tracks.back();
   drums2->instrument = drums->instrument;
-  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + kick);
+  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + kick + "\nVSTi: Drum Kit (Maker)");
   saveLanes("{track-40} " + snare);
-  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + snare && drums->ext["easymidi_lanes"] == kick);
+  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + snare + "\nVSTi: Drum Kit (Maker)" && drums->ext["easymidi_lanes"] == kick);
   // A track that is gone saves nothing; text the page can't have sent is refused.
   saveLanes("{track-99} " + kick);
   CHECK(mock::state.dirty == 2);
   bool refused = false;
   try { saveLanes("{track-30} {\"x\":1}"); } catch (const std::runtime_error &) { refused = true; }
   CHECK(refused && drums->ext["easymidi_lanes"] == kick);
+  // No instrument: the last line is empty.
+  drums2->instrument = "";
+  CHECK(selectedTrackLanes() == "{track-40}\nDrums 2\n" + snare + "\n");
   CHECK(!validLanes(std::string(60001, 'a')) && validLanes(kick) && !validLanes(""));
 
   CHECK(errorOf("easymidi 2|ppq 3360|length 10") == "This version of the editor needs a newer Easy Midi extension.");

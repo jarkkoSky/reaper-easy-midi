@@ -23,7 +23,8 @@ function Bridge.webPort(ini)
 end
 
 -- Payload: "|"-separated lines.
---   easymidi 1 | ppq 3360 | bpm 100 | length 13440 | meter 0 4 4 | note start length channel pitch velocity
+--   easymidi 1 | ppq 3360 | bpm 100 | length 13440 | meter 0 4 4 | note start length channel pitch velocity [1]
+-- A note ending in 1 is silenced by the editor's mute and solo buttons: it is written muted.
 function Bridge.parse(text)
   local song = {notes = {}, meters = {}}
   for line in text:gmatch('[^|]+') do
@@ -37,7 +38,7 @@ function Bridge.parse(text)
     elseif key == 'length' then song.length = n[1]
     elseif key == 'meter' then song.meters[#song.meters + 1] = {at = n[1], num = n[2], den = n[3]}
     elseif key == 'note' then
-      song.notes[#song.notes + 1] = {start = n[1], length = n[2], chan = n[3], pitch = n[4], vel = n[5]}
+      song.notes[#song.notes + 1] = {start = n[1], length = n[2], chan = n[3], pitch = n[4], vel = n[5], muted = n[6] == 1}
     end
   end
   if song.version ~= 1 then error('This version of the editor needs a newer Easy Midi script.') end
@@ -68,7 +69,7 @@ local function writeNotes(take, startQN, song)
   for _, v in ipairs(song.notes) do
     local s = r.MIDI_GetPPQPosFromProjQN(take, startQN + v.start / song.ppq)
     local e = r.MIDI_GetPPQPosFromProjQN(take, startQN + (v.start + v.length) / song.ppq)
-    r.MIDI_InsertNote(take, false, false, s, e, v.chan, v.pitch, v.vel, true)
+    r.MIDI_InsertNote(take, false, v.muted, s, e, v.chan, v.pitch, v.vel, true)
   end
   r.MIDI_Sort(take)
 end

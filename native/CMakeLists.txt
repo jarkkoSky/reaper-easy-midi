@@ -47,7 +47,7 @@ if(NOT WIN32)
   target_compile_definitions(easymidi_core PUBLIC SWELL_PROVIDED_BY_APP)
 endif()
 
-set(PLUGIN_SOURCES src/main.cpp src/editor.cpp)
+set(PLUGIN_SOURCES src/main.cpp src/editor.cpp src/preview.cpp)
 if(NOT WIN32)
   # Receives SWELL's function table from REAPER (SWELL_dllMain).
   list(APPEND PLUGIN_SOURCES ${wdl_SOURCE_DIR}/WDL/swell/swell-modstub-generic.cpp)
@@ -75,7 +75,7 @@ if(EASYMIDI_TESTS)
   add_test(NAME transport_test COMMAND transport_test)
   if(NOT WIN32)
     # Opens the real page in the web view outside REAPER and sends a pattern through the bridge.
-    add_executable(editor_test tests/editor_test.cpp tests/mock_reaper.cpp src/editor.cpp)
+    add_executable(editor_test tests/editor_test.cpp tests/mock_reaper.cpp src/editor.cpp src/preview.cpp)
     target_link_libraries(editor_test PRIVATE easymidi_core webview::core)
     target_compile_definitions(editor_test PRIVATE EASYMIDI_PAGE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../dist")
     # Loads the built extension like REAPER does and runs its action.

@@ -294,6 +294,28 @@ dialog{padding:18px}
 dialog label{margin:10px 0 4px}
 h2{font-size:16px}
 @media(max-width:850px){:root{--tracks:200px minmax(0,1fr)}header,.tools,.transport{gap:4px;padding:4px 6px}header button{padding:4px 6px}.transport{gap:3px}#clock{font-size:12px;padding:4px 6px}#bpm{width:42px;padding:2px}.dock button{padding:4px 10px}.lane .laneName{font-size:11px}.lane .mapping{width:34px}.grid>.ticks:not(.ruler) small{display:none}}
+/* Pitched lanes as piano keys (white and black), with compact piano-roll rows when only pitched
+   lanes are on screen. The full keyboard scrolls; fitting the REAPER window gives it at most 24 rows. */
+.lane.white{background:#f6f6f1}
+.lane.black{background:linear-gradient(90deg,#2d3437 0 60%,#e4e8e6 60%)}
+.lane.black .laneName{color:#e8eeec}
+.lane.key:has(.active){background:#c4e6d7}
+.lane.black:has(.active){background:linear-gradient(90deg,var(--green) 0 60%,#c4e6d7 60%)}
+.lane.black .laneName.active{color:white}
+.track.black{background:repeating-linear-gradient(90deg,#c2cacb 0 1px,#e1e6e6 1px var(--cell))}
+.lane.c,.track.c{border-bottom-color:#8d999c}
+#tracks.piano{--row:20px;--minrow:20px}
+/* Held notes: a square right end and an arrow where a note goes on into the next bar; the part
+   held from an earlier bar has a square left end and stripes. */
+.note.tied{border-top-right-radius:0;border-bottom-right-radius:0;border-right:2px dashed #fffc}
+.note.held{border-top-left-radius:0;border-bottom-left-radius:0;opacity:.8;background-image:repeating-linear-gradient(135deg,#ffffff38 0 4px,transparent 4px 9px)}
+.note.held:before{display:none}
+#tracks.piano .lane .laneName{font-size:11px;padding-block:0}
+#tracks.piano .laneName kbd{display:none}
+#tracks.piano .lane .mapping,#tracks.piano .mute,#tracks.piano .solo{height:16px;font-size:10px;line-height:1}
+#tracks.piano .note{height:calc(100% - 4px);top:2px}
+#tracks.piano .note:before{display:none}
+.measuring #tracks.piano{max-height:calc(24 * var(--row));overflow:hidden}
 </style>
 <!-- Noto Music outlines, see NotoMusic-license.txt -->
 <svg style="position:absolute;width:0;height:0"><defs><path id="music0" transform="translate(-391.5 -445.0)" d="M50 488V512H733V488H573V378H210V488Z"/><path id="music1" transform="translate(-391.5 -311.0)" d="M50 244V268H210V378H573V268H733V244Z"/><path id="music2" transform="translate(-179.0 -500.5)" d="M147 878 307 683Q257 624 230.0 581.0Q203 538 203 494Q203 457 227.0 416.5Q251 376 303 314L287 292Q243 320 205 320Q177 320 163.0 301.5Q149 283 149 257Q149 225 162.5 196.5Q176 168 199 142L186 123Q117 173 84.0 214.0Q51 255 51 303Q51 346 78.0 366.0Q105 386 143 386Q173 386 221 363V365L67 570Q168 659 168 736Q168 797 104 878Z"/><path id="music3" transform="translate(-181.0 -499.5)" d="M155 269 251 609Q230 590 203.5 582.0Q177 574 151 574Q108 574 79.0 597.0Q50 620 50 663Q50 691 70.0 710.5Q90 730 121 730Q150 730 168.5 711.5Q187 693 187 662Q187 640 177 623Q177 617 189 617Q244 617 294 703H312L191 269Z"/><path id="music4" transform="translate(-215.0 -499.5)" d="M155 147 251 487Q230 468 203.5 460.0Q177 452 151 452Q108 452 79.0 475.0Q50 498 50 541Q50 569 69.5 588.5Q89 608 121 608Q150 608 168.5 589.5Q187 571 187 540Q187 518 177 501Q177 495 189 495Q230 495 267 541L319 731Q298 712 271.5 704.0Q245 696 219 696Q176 696 147.0 719.0Q118 742 118 785Q118 813 138.0 832.5Q158 852 189 852Q219 852 237.0 833.0Q255 814 255 784Q255 774 252.0 763.5Q249 753 245 745Q245 739 257 739Q312 739 362 825H380L191 147Z"/><path id="music5" transform="translate(-250.5 -475.5)" d="M155 -4 251 336Q230 317 203.5 309.0Q177 301 151 301Q108 301 79.0 324.0Q50 347 50 390Q50 417 70.0 437.0Q90 457 121 457Q150 457 168.5 438.5Q187 420 187 389Q187 367 177 350Q177 344 189 344Q230 344 267 390L319 580Q298 561 271.5 553.0Q245 545 219 545Q176 545 147.0 568.0Q118 591 118 634Q118 663 138.0 682.0Q158 701 189 701Q219 701 237.0 682.0Q255 663 255 633Q255 623 252.0 612.5Q249 602 245 594Q245 588 257 588Q298 588 334 633L390 834Q369 815 342.5 807.0Q316 799 290 799Q247 799 218.0 822.0Q189 845 189 888Q189 917 209.0 936.0Q229 955 260 955Q290 955 308.0 936.0Q326 917 326 887Q326 877 323.0 866.5Q320 856 316 848Q316 842 328 842Q382 842 433 928H451L191 -4Z"/><path id="music6" transform="translate(-355.5 -468.0)" d="M314 801Q300 854 291.0 906.0Q282 958 282 1012Q282 1059 288.5 1100.5Q295 1142 307 1177Q320 1217 341.0 1252.5Q362 1288 385.5 1311.0Q409 1334 427 1334Q451 1334 493 1249Q514 1206 524.0 1156.0Q534 1106 534 1049Q534 978 515.0 907.5Q496 837 459.5 775.0Q423 713 372 666L407 498Q422 500 432.0 501.0Q442 502 447 502Q508 502 556.0 467.5Q604 433 632.5 377.0Q661 321 661 254Q661 177 621.5 115.5Q582 54 503 25Q508 8 532 -117Q538 -147 541.0 -164.5Q544 -182 545.0 -195.0Q546 -208 546 -225Q546 -275 521.5 -314.5Q497 -354 455.5 -376.0Q414 -398 363 -398Q311 -398 271.0 -378.5Q231 -359 208.0 -324.5Q185 -290 185 -245Q185 -197 211.5 -165.0Q238 -133 287 -133Q329 -133 355.5 -163.5Q382 -194 382 -236Q382 -272 357.0 -299.0Q332 -326 292 -326H282Q308 -365 364 -365Q433 -365 472.0 -320.0Q511 -275 511 -205Q511 -188 507.0 -159.5Q503 -131 493 -91Q483 -51 477.5 -25.0Q472 1 470 12Q436 2 390 2Q304 2 222 52Q142 102 96.0 184.0Q50 266 50 361Q50 451 91 530Q132 609 192.5 675.0Q253 741 314 801ZM341 826Q364 838 390.0 870.5Q416 903 440.0 945.0Q464 987 479.0 1029.5Q494 1072 494 1106Q494 1142 483.0 1163.0Q472 1184 445 1184Q421 1184 398.5 1162.0Q376 1140 358.5 1103.5Q341 1067 331.0 1022.0Q321 977 321 930Q321 898 327.5 872.0Q334 846 341 826ZM398 379Q371 373 347.0 353.5Q323 334 308.5 306.5Q294 279 294 248Q294 223 307.0 196.5Q320 170 339 154Q352 142 365 136Q380 129 380 123Q380 120 370 117Q332 126 301.5 151.0Q271 176 253.5 211.5Q236 247 236 287Q236 330 253.5 370.0Q271 410 302.5 442.0Q334 474 374 490L345 641Q229 547 174.5 456.5Q120 366 120 277Q120 212 154.0 156.0Q188 100 247.0 65.5Q306 31 380 31Q400 31 420.5 35.0Q441 39 464 45ZM495 55Q593 97 593 227Q593 270 571.0 305.5Q549 341 512.0 362.0Q475 383 429 383Z"/></defs></svg>
@@ -317,7 +339,7 @@ h2{font-size:16px}
 <button id=tap onclick="tapTempo()" title="Tap quarter notes (B)">Tap</button>
 <div class=volume><button id=mute title="Mute playback (V)" aria-label="Mute playback" aria-pressed=false onclick="toggleMute()"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class=wave d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11"/><path class=cross hidden d="M16 9l6 6m0-6-6 6"/></svg></button><input id=volume type=range min=0 max=100 step=1 aria-label="Playback volume" title="Playback volume" oninput="setVolume(+this.value)" onpointerup="this.blur()" onchange="this.blur()"></div>
 <div class=signature><select id=top aria-label="Time signature numerator" onchange="setMeter(+this.value,denominator);this.blur()"></select> / <select id=bottom aria-label="Time signature denominator" onchange="setMeter(numerator,+this.value);this.blur()"></select></div><button aria-label="Previous bar" onclick="change(-1)">‹</button><strong id=title></strong><button aria-label="Next bar" onclick="change(1)">›</button></div>
-<div id=noteMenu class=menu role=menu aria-label="Note" hidden onkeydown="menuKey(event)"><div class=head></div><button role=menuitem aria-haspopup=menu aria-expanded=false onclick="openChords(true)" onpointerenter="openChords()">Chord <span aria-hidden=true>▸</span></button></div>
+<div id=noteMenu class=menu role=menu aria-label="Note" hidden onkeydown="menuKey(event)"><div class=head></div><button role=menuitem aria-haspopup=menu aria-expanded=false onclick="openChords(true)" onpointerenter="openChords()">Chord <span aria-hidden=true>▸</span></button><div id=holdItems style="display:contents"></div></div>
 <div id=chordMenu class=menu role=menu aria-label="Chord" hidden onkeydown="menuKey(event)"></div>
 <dialog id=laneDialog aria-labelledby=laneTitle>
 <form id=laneForm onsubmit="event.preventDefault();applyLane()">
@@ -330,7 +352,7 @@ h2{font-size:16px}
 <div class=formActions><button type=button id=remove class=danger onclick="askDelete()">Delete</button><button type=button class=push onclick="$('laneDialog').close()">Cancel</button><button class=green id=apply>Save</button></div>
 </form>
 </dialog>
-<dialog id=presetDialog aria-labelledby=presetTitle><h2 id=presetTitle>Lane presets</h2><p>Replaces the lanes. Lanes that have notes stay, after the preset's. You can undo this.</p><div class=presets role=group aria-label="Presets"></div><div class=formActions><button class=push onclick="$('presetDialog').close()">Cancel</button></div></dialog>
+<dialog id=presetDialog aria-labelledby=presetTitle><h2 id=presetTitle>Lane presets</h2><p>Replaces the lanes. Lanes that have notes stay, after the preset's. You can undo this.</p><div class=presets role=group aria-label="Presets"></div><label for=drumMap>Drum notes</label><select id=drumMap onchange="chooseDrumMap(this.value)"><option value=auto>Auto · from the track's instrument</option><option value=gm>General MIDI</option><option value=ezd>EZdrummer · Superior Drummer (Toontrack)</option></select><p id=drumMapInfo></p><div class=formActions><button class=push onclick="$('presetDialog').close()">Cancel</button></div></dialog>
 <dialog id=grooveDialog aria-labelledby=grooveTitle><h2 id=grooveTitle>Groove</h2><p>Notes stay on the grid here. Swing and humanize move them only as they play: in the editor, in MIDI export and in REAPER. You can undo each change.</p>
 <label for=swing>Swing<output class=push id=swingOut></output></label><input id=swing onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=50 max=75 step=1 oninput="showGroove(this)" onchange="setGroove({swing:+this.value})">
 <label for=swingUnit>Swing on</label><select id=swingUnit onchange="setGroove({unit:+this.value})"><option value=16>16th notes</option><option value=8>Eighth notes</option></select>
@@ -338,7 +360,7 @@ h2{font-size:16px}
 <label for=humanVelocity>Humanize velocity<output class=push id=humanVelocityOut></output></label><input id=humanVelocity onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({velocity:+this.value})">
 <div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove(grooveDefault)">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. The up and down arrows move the selection one lane, and with Shift a pitched lane moves an octave. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. A pitched note can hold on past the barline: right-click it and choose Hold, or drag its right edge past the barline. In the next bars, drag the held part to change where it ends, or click it to end the note at the barline. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. In REAPER, move REAPER’s edit cursor instead: the editor shows the bar it is in. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. Drum notes follow General MIDI, or EZdrummer's own map (Toontrack Standard, where 70 is a snare) on a track that plays EZdrummer or Superior Drummer. Choose it under Presets, Drum notes. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. In REAPER they mute those notes in the item, so REAPER plays what you hear here, and the item keeps them for the next time you open it. In REAPER, the notes you write or pick also play through the track’s own instrument. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -366,6 +388,10 @@ function setMeter(top,bottom){
   if(barEvents(idx).some(v=>v.start+v.n>top*4*beat/bottom)){
     draw()
     $('meterError').textContent='The notes exceed '+top+'/'+bottom+'. Shorten the bar or choose an empty one.'
+    return
+  }else if((top!==numerator||bottom!==denominator)&&barEvents(idx).some(v=>v.tie&&v.b)){
+    draw()
+    $('meterError').textContent='A note holds over this bar’s barline. Stop it at the barline first.'
     return
   }else if(top!==numerator||bottom!==denominator){
     save()
@@ -410,47 +436,77 @@ function size(){let [,,a,b]=rhythms[rhythm];return sizes[l]*(beat/8)*a/b}
 let bars=[[]],idx=0,mask=0n,l=3,historyList=[],warning='',timer,ctx,position=-1
 const gm='Bass drum|Kick|Side stick|Snare|Hand clap|Electric snare|Floor tom|Closed hat|High floor tom|Pedal hat|Low tom|Open hat|Low mid tom|High mid tom|Crash|High tom|Ride|China cymbal|Ride bell|Tambourine|Splash|Cowbell|Crash 2|Vibraslap|Ride 2|High bongo|Low bongo|Mute high conga|Open high conga|Low conga|High timbale|Low timbale|High agogô|Low agogô|Cabasa|Maracas|Short whistle|Long whistle|Short güiro|Long güiro|Claves|High wood block|Low wood block|Mute cuíca|Open cuíca|Mute triangle|Open triangle'.split('|')
 const pitchName=p=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][p%12]+(Math.floor(p/12)-1)
-const defaultName=(kind,p)=>kind?pitchName(p):gm[p-35]||'Drum '+p
+// EZdrummer 3 and Superior Drummer use Toontrack's own note map ("Toontrack Standard"), not
+// General MIDI: there 70 is a snare, not maracas. The note numbers stay the same from kit to
+// kit; the kit decides which drum a slot plays (with two rack toms, 45 plays Tom 2).
+const ezd='|One shot|Shaker|Tambourine|||Snare trigger|Hat edge trigger|Hat tip trigger|Hat tip trigger|Pedal hat|Closed hat|Open hat 0|Open hat 1|Open hat 2|Open hat 3|Open hat 4|Open hat 4|Hat edge trigger|Hat tip trigger|Hat tip trigger|Pedal hat|Closed hat edge|Pedal hat open|Open hat 1|Open hat 2|Open hat 3|China 1|China 1|Spock|Spock|Crash ride|Crash ride|Snare edge|Kick|Kick|Kick|Side stick|Snare|Snare|Snare rimshot|Floor tom 2|Closed hat|Floor tom 1|Pedal hat|Tom 2|Open hat 2|Tom 2|Tom 1|Crash 1|Crash 1 mute|Ride|China 2|Ride bell|China 2 mute|Splash|Splash mute|Crash 2|Crash 2 mute|Ride edge|Open hat 4|Closed hat|Tight hat edge|Tight hat|Open hat 0|Closed hat edge|Snare|Side stick|Snare|Snare|Snare|Snare rim|Floor tom 2|Floor tom 2|Floor tom 1|Floor tom 1|Side stick|Tom 2|Tom 2|Tom 2|Tom 2|Tom 1|Tom 1|Ride mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Crash 1 mute|China 1 mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Crash 2 mute|Crash ride mute|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride|Ride bell|Ride edge|Ride|Ride bell|Ride mute|Closed hat|Open hat 1|Open hat 3|Closed hat edge|Open hat 1|Open hat 3|Snare|Snare rimshot|Side stick'.split('|')
+// The General MIDI sound that stands in for each EZdrummer note in the preview, colors and staff.
+const ezdSounds=[[/^Kick/,36],[/^Side stick/,37],[/^Snare|^One shot/,38],[/^Floor tom 2/,41],[/^Floor tom 1/,43],[/^Tom 2/,47],[/^Tom 1/,48],
+  [/^Pedal hat open|^Open hat/,46],[/^Pedal hat/,44],[/hat|trigger/i,42],[/^Crash 2/,57],[/^Crash/,49],[/^China|^Spock/,52],[/^Splash/,55],
+  [/^Ride bell/,53],[/^Ride edge/,59],[/^Ride/,51],[/^Shaker/,70],[/^Tambourine/,54]]
+const ezdGm=ezd.map((name,p)=>name?ezdSounds.find(([r])=>r.test(name))[1]:p)
+// Which map drum notes follow: chosen in Lane presets, or "auto", from the track's instrument in REAPER.
+let drumMapSetting='auto',trackInstrument=''
+try{const v=localStorage.getItem('easyMidiDrumMap');if(['gm','ezd'].includes(v))drumMapSetting=v}catch{}
+const instrumentMap=name=>/ezdrummer|superior drummer/i.test(name)?'ezd':'gm'
+const drumMap=()=>drumMapSetting==='auto'?instrumentMap(trackInstrument):drumMapSetting
+const drumName=(p,map=drumMap())=>(map==='ezd'?ezd[p]:gm[p-35])||''
+const defaultName=(kind,p,map)=>kind?pitchName(p):drumName(p,map)||'Drum '+p
+// The General MIDI drum that a drum lane's note plays, for its sound, color and place on the staff.
+const gmOf=p=>drumMap()==='ezd'?ezdGm[p]:p
+// Drum lanes still named after the other map's note get this map's name. Returns whether any did.
+// carriedOnly: only lanes carried for an item's notes, which are never saved, so never yours.
+function relabel(list,from,to,carriedOnly=false){
+  let any=false
+  for(const v of list)if(!v.kind&&(!carriedOnly||v.carried)&&v.name===defaultName(0,v.p,from)&&v.name!==defaultName(0,v.p,to)){v.name=defaultName(0,v.p,to);any=true}
+  return any
+}
 const flag=i=>1n<<BigInt(i)
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 // A new editor has no lanes: pick a preset or add your own. A REAPER track's saved map replaces this.
-const presets=[['Drums',0,[49,51,46,42,50,41,38,36]],['Keyboard',1,[72,71,69,67,65,64,62,60]]]
+// Keyboard: the full 88-key piano, A0 to C8, high to low like a piano roll.
+const pianoKeys=Array.from({length:88},(_,i)=>108-i)
+const presets=[['Drums',0,[49,51,46,42,50,41,38,36]],['Keyboard',1,pianoKeys]]
+const drumPreset={gm:[49,51,46,42,50,41,38,36],ezd:[49,51,46,42,48,41,38,36]}
+const blackKey=p=>[1,3,6,8,10].includes(p%12)
 let lanes=[]
 // Picking again replaces the lanes; lanes that have notes stay, after the preset's. -1 is Empty.
-const presetButtons=()=>presets.map(([name],i)=>`<button onclick="usePreset(${i})">${name}</button>`).join('')
+const presetButtons=()=>presets.map(([name,kind],i)=>`<button onclick="usePreset(${i})">${name}${!kind&&drumMap()==='ezd'?' · EZdrummer':''}</button>`).join('')
 function usePreset(i){
-  const [,kind,pitches]=presets[i]??[,0,[]]
+  const [,kind,list]=presets[i]??[,0,[]],pitches=kind||!list.length?list:drumPreset[drumMap()]
   save()
   ;[layers,lanes,mask]=remapLanes(pitches.map(p=>({kind,p,name:defaultName(kind,p)})),[bars,layers,lanes,mask])
   if(!lanes.length)mask=0n
+  // A fresh keyboard starts at middle C, not at the top key.
+  if(kind&&mask===1n&&!notes().some(v=>v.b&1n)){const c4=lanes.findIndex(v=>v.kind===1&&v.p===60);if(c4>=0)mask=flag(c4)}
   laneEdit()
   $('presetDialog').close()
   draw()
 }
 const laneColor=i=>{
-  const {kind,p}=lanes[i]
+  const {kind}=lanes[i],p=kind?lanes[i].p:gmOf(lanes[i].p)
   return kind?'#70638b':[35,36].includes(p)?'#527aa3':[38,40].includes(p)?'#cd7650':[42,44,46].includes(p)?'#338774':['#856a48','#667a86','#9a5363','#687450'][i%4]
 }
 function staffY({kind,p}){
-  if(!kind)return ({35:83,36:83,37:63,38:63,40:63,41:73,42:38,43:73,44:93,45:68,46:38,47:58,48:58,49:33,50:53,51:43,52:28,53:43,55:28,57:33,59:43})[p]??48
+  if(!kind)return ({35:83,36:83,37:63,38:63,40:63,41:73,42:38,43:73,44:93,45:68,46:38,47:58,48:58,49:33,50:53,51:43,52:28,53:43,55:28,57:33,59:43})[gmOf(p)]??48
   return 98-5*((Math.floor(p/12)-5)*7+[0,0,1,1,2,3,3,4,4,5,5,6][p%12])
 }
 function bitsFor(fn){return lanes.reduce((b,l,i)=>fn(l)?b|flag(i):b,0n)}
 let editing=-1,allLanes=true,autoName=''
 function chooseType(){
   const k=+$('kind').value
-  const p=(k?[60,61,62,63,64,65,66,67,68,69,70,71]:[39,54,56,37,44,45,48,57,59]).concat(Array.from({length:128},(_,i)=>i)).find(p=>!lanes.some((v,i)=>i!==editing&&v.kind===k&&v.p===p))
+  const p=(k?[60,61,62,63,64,65,66,67,68,69,70,71]:drumMap()==='ezd'?[37,40,44,53,59,57,55,47,43]:[39,54,56,37,44,45,48,57,59]).concat(Array.from({length:128},(_,i)=>i)).find(p=>!lanes.some((v,i)=>i!==editing&&v.kind===k&&v.p===p))
   $('pitch').value=p??0
   pitchChanged()
 }
 function pitchChanged(){
   const k=+$('kind').value,p=+$('pitch').value
-  $('pitch').innerHTML=Array.from({length:128},(_,j)=>'<option value="'+j+'"'+(j===p?' selected':'')+'>'+j+' · '+pitchName(j)+(!k&&gm[j-35]?' · '+gm[j-35]:'')+'</option>').join('')
+  $('pitch').innerHTML=Array.from({length:128},(_,j)=>'<option value="'+j+'"'+(j===p?' selected':'')+'>'+j+' · '+pitchName(j)+(!k&&drumName(j)?' · '+drumName(j):'')+'</option>').join('')
   const name=$('laneName')
   const replace=!name.value||name.value===autoName
   autoName=defaultName(k,p)
   if(replace)name.value=autoName
-  $('laneInfo').textContent=!k&&!gm[p-35]?'Custom drum mapping. Preview uses a pitched tone outside the General MIDI drum range (35–81).':'Middle C = C4 (60). Changes apply across all bars.'
+  $('laneInfo').textContent=!k&&!drumName(p)?'Custom drum mapping. Preview uses a pitched tone outside the General MIDI drum range (35–81).':'Middle C = C4 (60). Changes apply across all bars.'
   $('problem').textContent=''
 }
 function openLane(i=-1){
@@ -466,7 +522,7 @@ function openLane(i=-1){
   else chooseType()
   $('laneDialog').showModal()
 }
-function audition(){playPitch(+$('kind').value,+$('pitch').value,.5)}
+function audition(){previewNote(+$('kind').value,+$('pitch').value,.5,100)}
 function applyLane(){
   const kind=+$('kind').value,p=+$('pitch').value,name=$('laneName').value.trim()||defaultName(kind,p)
   const conflict=lanes.find((v,i)=>i!==editing&&v.kind===kind&&v.p===p)
@@ -510,7 +566,7 @@ function song(){
     meterChanges.push({at:t,num,den})
     for(const e of barEvents(j))for(const i of which(e.b)){
       const {kind,p}=lanes[i]
-      notes.push({at:t+e.start,n:e.n,ch:kind?0:9,p,vel:velocity(i,levelOf(e,flag(i))),i,bar:j})
+      notes.push({at:t+e.start,n:e.n+(e.tie??0),ch:kind?0:9,p,vel:velocity(i,levelOf(e,flag(i))),i,bar:j,...e.tie&&{held:true}})
     }
     t+=num*4*beat/den
   })
@@ -587,20 +643,23 @@ function ungroove(found,ms,length,g,lane=()=>null,resolution=960){
   const tol=Math.ceil(beat/Math.max(1,Math.min(beat,resolution||960)))+1
   const reach=Math.ceil(g.timing/100*maxTiming)+tol+2,near=(read,written)=>written-read>=-1&&written-read<=tol
   const fit=s=>{const [at]=barAt(s,ms);return gridSteps.findIndex(d=>(s-at)%d===0)>>>0}
+  const barEndOf=s=>{const [at,len]=barAt(s,ms);return at+len}
   const known=(ch,p)=>[lane(ch,p),dynamics.accent,dynamics.ghost]
   const back=found.map(([at,n,ch,p,vel])=>{
     const end=at+n,trimmed=end>=length-tol||found.some(([a,,c2,p2])=>c2===ch&&p2===p&&Math.abs(a-end)<=1)
     // How grid start s would have been written: the end it plays at (a note length on the grid,
     // if any) and the velocity (the lane's, the accent or the ghost velocity, if any).
+    // A pitched note may hold past its bar's end: an end there on the grid is as good as a note value.
+    const fine=(s,c)=>spellings.has(c-s)||ch!==9&&c>barEndOf(s)&&fit(c)<gridSteps.length
     const explain=s=>{
       const h=nudge(s,ch,p,g),back=swingAt(end-h,ms,g,true)
       let e=-1
       // The window in played time: swing squeezes up to two grid ticks into one played tick.
-      for(let c=Math.floor(swingAt(end-h-2,ms,g,true))-1;c<=Math.ceil(swingAt(end-h+tol+1,ms,g,true))+1;c++)if(c>s&&near(end,Math.round(swingAt(c,ms,g))+h)&&(e<0||spellings.has(c-s)&&!spellings.has(e-s)))e=c
+      for(let c=Math.floor(swingAt(end-h-2,ms,g,true))-1;c<=Math.ceil(swingAt(end-h+tol+1,ms,g,true))+1;c++)if(c>s&&near(end,Math.round(swingAt(c,ms,g))+h)&&(e<0||fine(s,c)&&!fine(s,e)))e=c
       const o=velocityNudge(s,ch,p,g),could=[vel-o,vel+o].filter(v=>v>=1&&v<=127&&nudgeVelocity(v,o)===vel)
       const v=could.find(v=>known(ch,p).includes(v))
       return {s,e:e<0?Math.max(s+1,Math.round(back)):e,v:v??could[0]??vel,
-        score:[trimmed||spellings.has(e-s)?0:1,v==null?1:0,fit(s),Math.abs(grooveStart(s,ch,p,ms,length,g)-at),Math.abs(s-guess)]}
+        score:[trimmed||e>=0&&fine(s,e)?0:1,v==null?1:0,fit(s),Math.abs(grooveStart(s,ch,p,ms,length,g)-at),Math.abs(s-guess)]}
     }
     const guess=swingAt(at,ms,g,true),lo=Math.max(0,Math.floor(swingAt(Math.max(0,at-reach),ms,g,true))-2),hi=Math.ceil(swingAt(at+reach,ms,g,true))+2
     let best=null
@@ -622,7 +681,13 @@ function ungroove(found,ms,length,g,lane=()=>null,resolution=960){
   return back.map(([s,n,ch,p,v,trimmed,end,matched])=>{
     if(!trimmed||!matched)return [s,n,ch,p,v,trimmed,matched]
     const [at,len]=barAt(s,ms),next=back.filter(w=>w[2]===ch&&w[3]===p&&w[0]>s).map(w=>w[0])
-    const limit=Math.min(at+len,...next),h=nudge(s,ch,p,g)
+    const h=nudge(s,ch,p,g)
+    // A held pitched note cut at the item's end or the next note of its pitch: it reached that.
+    if(ch!==9&&end>at+len+tol){
+      const to=Math.min(length,...next)
+      return [s,Math.round(swingAt(to,ms,g))+h>=end-tol?to-s:n,ch,p,v,trimmed,matched]
+    }
+    const limit=Math.min(at+len,...next)
     const fits=[...spellings.keys()].filter(m=>s+m<=limit&&Math.round(swingAt(s+m,ms,g))+h>=end-tol)
     const rank=m=>[m===limit-s?0:1,spellings.get(m).r,-m]
     const pick=fits.sort((a,b)=>{const x=rank(a),y=rank(b);return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]})[0]
@@ -668,7 +733,10 @@ function reaperPayload(){
   return ['easymidi 1','ppq '+beat,'bpm '+tempo(),'length '+length,
     ...meterChanges.filter(m=>m.at<length).map(m=>'meter '+m.at+' '+m.num+' '+m.den),
     ...grooveText()===grooveText(grooveDefault)?[]:['groove '+grooveText()],
-    ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel].join(' '))].join('|')
+    ...mixText()?['mix '+mixText()]:[],
+    // A 1 at the end: the note's lane is muted, or another lane is soloed. REAPER keeps it as a
+    // muted note, so its playback follows the editor's M and S buttons.
+    ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel,...audible(v.i)?[]:[1]].join(' '))].join('|')
 }
 // Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
 // happens. The first change creates the item at the edit cursor; "New item" starts another.
@@ -766,8 +834,9 @@ async function reaperWrite(payload,mode){
 }
 // Transport (extension window only): tempo, time signatures and the play cursor come from
 // REAPER, and Play loops the bar in REAPER, so you hear the track's own instrument.
-// follow is REAPER's last answer: {state,pos,bpm,meters,clash}; null outside REAPER.
-let follow=null,followBar=-1,following=false
+// follow is REAPER's last answer: {state,pos,cursor,at,bpm,meters,clash}; null outside REAPER.
+// followCursor: the edit cursor (at) last seen, null until the first answer after a load.
+let follow=null,followBar=-1,followCursor=null,following=false
 const barLength=([num,den])=>num*4*beat/den
 const barStart=j=>meters.slice(0,j).reduce((t,m)=>t+barLength(m),0)
 async function pollTransport(){
@@ -791,6 +860,8 @@ function followReaper(next){
     $('bpm').readOnly=true
     $('bpm').title='REAPER’s tempo where the item starts'
     $('play').title='Loop current bar in REAPER (Space)'
+    // Move REAPER's edit cursor to change bars instead.
+    for(const b of document.querySelectorAll('[aria-label="Previous bar"],[aria-label="Next bar"]'))b.hidden=true
     // REAPER plays the loop, so the volume only reaches the previews while you write.
     $('mute').title='Mute the editor’s previews (V)'
     $('volume').title='Volume of the editor’s previews. REAPER plays at its own level.'
@@ -802,12 +873,14 @@ function followReaper(next){
   // REAPER's time signature at each bar, unless the bar's notes don't fit in it. Once a bar
   // changes, the bars after it start elsewhere, so they wait for the next answer.
   const clashes=[]
+  let adopted=false
   for(let j=0;j<next.meters.length&&j<meters.length;j++){
     const [num,den]=next.meters[j],m=meters[j]
     if(m[0]===num&&m[1]===den)continue
     if(!(num>=1&&num<=32&&[1,2,4,8,16,32].includes(den))){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, which Easy Midi can’t show.');continue}
     if(barEvents(j).some(v=>v.start+v.n>num*4*beat/den)){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but its notes run past that. Shorten them to fit.');continue}
-    meters[j]=[num,den];redraw=true
+    if(barEvents(j).some(v=>v.tie&&v.b)){clashes.push('Bar '+(j+1)+' is '+num+'/'+den+' in REAPER, but a note holds over its barline. Stop it at the barline first.');continue}
+    meters[j]=[num,den];redraw=adopted=true
     break
   }
   if(untouched)synced=syncKey()
@@ -827,12 +900,41 @@ function followReaper(next){
   }
   if(next.state&1&&j>=0&&j!==followBar&&j!==idx&&!drag){idx=j;cursorTick=null;warning='';redraw=true}
   followBar=next.state&1?j:-1
+  // REAPER's edit cursor is how you move between bars here: when it moves while REAPER is
+  // stopped, the editor shows the bar it moved into, and after an item opens, the bar it is in.
+  // Past the item's last bar it adds empty bars up to it, which write nothing until a note goes
+  // there. A move during playback counts as seen, so stopping doesn't jump; one during a drag
+  // waits for the drag to end.
+  // Right after an item opens, a cursor past it (e.g. where you clicked to select it) adds nothing.
+  // While bars take REAPER's time signatures (one per answer) they move, so a cursor move is
+  // looked at once they have all settled. NaN: bars were added for the cursor, so look it up
+  // again then (NaN never equals a cursor, and isn't "just opened").
+  if(!adopted&&next.at!=null&&next.at!==followCursor&&!drag){
+    const opened=followCursor==null
+    followCursor=next.at
+    const t=next.cursor*beat+0.5,k=next.state&3||next.cursor==null?-1:barIndexAt(t)
+    if(k>=0&&k!==idx){idx=k;cursorTick=null;warning='';redraw=true}
+    else if(k<0&&next.cursor!=null&&!(next.state&3)&&!opened&&!freshItem&&t>=barStart(meters.length)){
+      // New bars take the last one's time signature until REAPER's answers give them their own.
+      const m=meters.at(-1),n=meters.length+Math.floor((t-barStart(meters.length))/barLength(m))+1
+      if(n<=999){
+        while(meters.length<n){bars[meters.length]??=[];meters.push([...m])}
+        idx=n-1;cursorTick=null;warning='';redraw=true;followCursor=NaN
+      }
+    }
+  }
   if(redraw)draw()
   $('play').textContent=next.state&1?'■':'▶'
   const t=j>=0?next.pos*beat-at:null
   showNeedle(j===idx?t:null)
   if(t!=null)updateClock(t,j)
   else if(was?.pos!=null||first)updateClock(cursorTickNow())
+}
+// The bar the tick t (from bar 1) is in, or -1 outside the bars.
+function barIndexAt(t){
+  if(!(t>=0))return -1
+  for(let j=0,at=0;j<meters.length;j++){at+=barLength(meters[j]);if(t<at)return j}
+  return -1
 }
 function playInReaper(){
   readMeter()
@@ -863,10 +965,11 @@ async function pickUpTrack(){
   // Not while a lane is being edited or a note dragged: try again on the next poll.
   const busy=()=>!$('noteMenu').hidden||$('laneDialog').open||$('confirmDelete').open||$('presetDialog').open||/\b(dragging|resizing)\b/.test(document.body.className)
   if(busy())return
-  const [guid,name,saved]=answer.split('\n')
+  const [guid,name,saved,instrument='']=answer.split('\n')
   if(!guid)return
-  if(guid===laneTrack)return storeLanes()
+  if(guid===laneTrack){await storeLanes();return setInstrument(instrument)}
   await storeLanes() // what you changed on the track you leave stays with it
+  setInstrument(instrument)
   if(busy())return // a dialog or drag started meanwhile: renumbering lanes now would confuse it
   // Lanes set up before any track was known belong to the first one: keep them and save them there.
   if(laneTrack===null&&lanesChanged){laneTrack=guid;return storeLanes()}
@@ -876,6 +979,38 @@ async function pickUpTrack(){
   // track before, and offers the presets.
   const stored=readLanes(saved)
   if(adoptLanes(stored??[])&&stored)reaperStatus('Lanes of '+(name||'this track'))
+}
+// Renames the lanes on screen and in the undo history, so an undo never brings back a name of
+// the map that no longer applies. Returns whether any lane on screen changed.
+function relabelAll(from,to,carriedOnly=false){
+  for(const entry of historyList)relabel(entry[5],from,to,carriedOnly)
+  return relabel(lanes,from,to,carriedOnly)
+}
+// The track's instrument picks the drum map when it is on Auto. Lanes on screen still named after
+// General MIDI notes get EZdrummer's names, on screen only: a lane edit saves them. The other way
+// only lanes carried for the item's notes (named while the track before was shown): EZdrummer
+// names on a track Auto can't tell (EZdrummer fed by a send) may be yours.
+function setInstrument(name){
+  const before=drumMap()
+  trackInstrument=name
+  if(drumMap()===before)return
+  relabelAll(before,drumMap(),drumMap()!=='ezd')
+  draw()
+}
+// Choosing the drum map in Lane presets renames the lanes still named after the old map's notes
+// and saves them with the track.
+function chooseDrumMap(value){
+  const before=drumMap()
+  drumMapSetting=['gm','ezd'].includes(value)?value:'auto'
+  try{localStorage.setItem('easyMidiDrumMap',drumMapSetting)}catch{}
+  if(relabelAll(before,drumMap()))lanesChanged=true
+  showDrumMap()
+  draw()
+}
+function showDrumMap(){
+  $('drumMap').value=drumMapSetting
+  $('drumMapInfo').textContent=drumMapSetting!=='auto'?'':trackInstrument?'This track plays '+trackInstrument.replace(/^\w+: /,'')+', so its drums follow '+(drumMap()==='ezd'?'the EZdrummer':'the General MIDI')+' notes.':'General MIDI notes, or EZdrummer notes on a track that plays EZdrummer or Superior Drummer.'
+  document.querySelector('#presetDialog .presets').innerHTML=presetButtons()+'<button onclick="usePreset(-1)">Empty</button>'
 }
 // Saves the lanes with the track they belong to once you add, edit or delete a lane (or undo
 // that). Selecting a track, writing notes or undoing a note edit saves nothing.
@@ -898,6 +1033,7 @@ function readLanes(text){
       if(![0,1].includes(kind)||!Number.isInteger(p)||p<0||p>127||out.some(o=>o.kind===kind&&o.p===p))continue
       out.push({kind,p,name:String(v.name??'').trim().slice(0,36)||defaultName(kind,p)})
     }
+    if(drumMap()==='ezd')relabel(out,'gm','ezd')
     return out.length?out:null
   }catch{return null}
 }
@@ -960,14 +1096,21 @@ async function openReaperItem(changed=false){
       wroteOnce=false
       return reaperStatus('Easy Midi could not show that item: '+(error?.message??error),true)
     }
-    const {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}=result
+    const {where,fresh,skipped,rounded,moved,dropped,levels,unmatched,mix,silenced,sounding}=result
     // Edits made while it opened were to the bars it replaced. "New item" still applies.
     synced=syncKey();wroteOnce=true;lateIds=[];syncAgain=false
     const count=song().notes.length,notes=n=>n+(n===1?' note':' notes')
     // The lanes stored for the item's track, at once, so a lane edit can't go to the track before.
     await followTrack(true)
+    // Lanes of the track's map that only came now get their M and S from the item too. Not an edit.
+    if(mix.length){const before=syncKey();applyMix(mix);if(synced===before)synced=syncKey();draw()}
+    // Notes muted or unmuted in REAPER since, or a soloed lane gone: M and S no longer say what
+    // REAPER plays. They are turned off, and the next write unmutes the notes Easy Midi muted.
+    const offMix=lanes.some((v,i)=>{const k=(v.kind?0:9)+':'+v.p;return audible(i)?silenced.has(k):sounding.has(k)})||[...silenced].some(k=>!lanes.some(v=>(v.kind?0:9)+':'+v.p===k))
+    if(offMix){for(const v of lanes){delete v.mute;delete v.solo}}
     reaperStatus(fresh?'In REAPER: '+where+' · your first note makes a new item':'Editing in REAPER: '+where+' · '+notes(count))
     const changes=[lost&&'the item was changed there, so your last change was not written',
+      offMix&&'notes were muted or unmuted there, so mute and solo are off and those notes play again',
       skipped&&notes(skipped)+' muted (left as they are)',
       dropped&&notes(dropped)+' on top of another of the same pitch left out',
       rounded&&notes(rounded)+' rounded to the nearest note value',
@@ -975,6 +1118,7 @@ async function openReaperItem(changed=false){
       levels&&notes(levels)+' set to the lane, accent or ghost velocity',
       unmatched&&notes(unmatched)+' changed there since Easy Midi wrote them: only their swing was taken off, so the groove moves them a little again'].filter(Boolean)
     if(changes.length){warning='From REAPER: '+changes.join(', ')+'.'+(dropped||rounded||moved||levels?' Your next change writes this into the item.':'');draw()}
+    else if(offMix)draw()
   }finally{
     opening=false
     if(openAgain){const again=againChanged;openAgain=againChanged=false;openReaperItem(again)}
@@ -983,14 +1127,16 @@ async function openReaperItem(changed=false){
 }
 // Replaces the composition with the item's bars and notes. Lanes are added for new pitches.
 function loadItem(text){
-  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null,resolution=960
+  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null,resolution=960,mix=[]
+  const silenced=new Set(),sounding=new Set()
   const starts=[],newMeters=[]
   let found=[]
   for(const line of text.split('|')){
     const [key,...w]=line.split(' ')
     if(key==='length')length=+w[0]
     else if(key==='meter'){starts.push(+w[0]);newMeters.push([+w[1],+w[2]])}
-    else if(key==='note')found.push(w.map(Number))
+    else if(key==='note'){found.push(w.slice(0,5).map(Number));(w[5]==='1'?silenced:sounding).add(w[2]+':'+w[3])} // a 6th field: muted for M or S
+    else if(key==='mix')mix=w
     else if(key==='where')where=w.join(' ')
     else if(key==='track')track=w.join(' ')
     else if(key==='skipped')skipped=+w[0]
@@ -1004,7 +1150,8 @@ function loadItem(text){
   // notes and are never saved as the track's map.
   // Lanes carried for the notes of the item before are left behind. followTrack() then shows the
   // map of the item's track.
-  const newLanes=lanes.filter(v=>!v.carried).map(v=>({...v})),byLane=new Map()
+  // M and S come from the item (none for empty bars), not from the item shown before.
+  const newLanes=lanes.filter(v=>!v.carried).map(({mute,solo,...v})=>v),byLane=new Map(),starts_=[]
   // An item written with a groove: its notes go back onto the grid they were written from.
   if(itemGroove)found=ungroove(found,newMeters,length,itemGroove,(ch,p)=>newLanes.find(v=>v.kind===(ch===9?0:1)&&v.p===p)?.velocity??100,resolution)
   let unmatched=0
@@ -1024,12 +1171,19 @@ function loadItem(text){
     const key=j+' '+i,list=byLane.get(key)??[]
     if(list.some(v=>v.start===start)){dropped++;continue}
     list.push({j,i,start,n,vel,trimmed})
+    ;(starts_[i]??=[]).push(starts[j]+start)
     byLane.set(key,list.sort((a,b)=>a.start-b.start))
   }
   // Note values the editor can show, nearest first, that end before the next note of the same
   // pitch and inside the bar.
   const placed=[]
   for(const list of byLane.values())list.forEach((v,k)=>{
+    // A pitched note that sounds on past its bar holds on, up to the next note of its pitch.
+    const barEnd=starts[v.j]+barLength(v.j),at=starts[v.j]+v.start
+    if(newLanes[v.i].kind===1&&!list[k+1]&&at+v.n>barEnd+shortest/2){
+      const next=Math.min(at+v.n,length||Infinity,...starts_[v.i].filter(s=>s>at))
+      if(next>barEnd){v.len=barLength(v.j)-v.start;v.tie=next-barEnd;placed.push(v);return}
+    }
     const end=Math.min(barLength(v.j),list[k+1]?.start??Infinity)
     const fits=[...spellings.keys()].filter(len=>v.start+len<=end)
     if(!fits.length){dropped++;return}
@@ -1038,6 +1192,7 @@ function loadItem(text){
     if(v.len!==v.n&&!v.trimmed)rounded++
     placed.push(v)
   })
+  applyMix(mix,newLanes)
   // Each lane takes its most common velocity. Louder notes at the accent velocity or above become
   // accents, and softer ones at the ghost velocity or below ghost notes.
   for(const [i,lane] of newLanes.entries()){
@@ -1054,11 +1209,11 @@ function loadItem(text){
   const newMask=picked.reduce((m,v)=>{const k=newLanes.findIndex(n=>n.kind===v.kind&&n.p===v.p);return k<0?m:m|flag(k)},0n)
   const newLayers=newMeters.map(()=>[]),old=lanes
   lanes=newLanes // velocity() reads the lanes
-  for(const {j,i,start,len,vel} of placed){
+  for(const {j,i,start,len,vel,tie=0} of placed){
     const d=levelFor(i,vel),bit=flag(i)
     if(velocity(i,d)!==vel)levels++
-    let hit=newLayers[j].find(v=>v.start===start&&v.n===len)
-    if(!hit)newLayers[j].push(hit={start,n:len,b:0n})
+    let hit=newLayers[j].find(v=>v.start===start&&v.n===len&&(v.tie??0)===tie)
+    if(!hit)newLayers[j].push(hit=tie?{start,n:len,b:0n,tie}:{start,n:len,b:0n})
     hit.b|=bit
     if(d>0)hit.a=(hit.a??0n)|bit
     if(d<0)hit.g=(hit.g??0n)|bit
@@ -1069,12 +1224,20 @@ function loadItem(text){
   editing=-1
   bars=newMeters.map(()=>[]);layers=newLayers.map(v=>v.sort((a,b)=>a.start-b.start));meters=newMeters;lanes=newLanes
   idx=0;cursorTick=0;historyList=[];lastWrite=null;warning='';itemLength=length;itemTrack=track
-  freshItem=fresh;followBar=-1;loadGen++
+  freshItem=fresh;followBar=-1;followCursor=null;loadGen++
   // An item keeps its own groove (none: straight). Empty bars for a track keep the one set here.
   if(!fresh)groove=itemGroove??{...grooveDefault}
   mask=newMask||(lanes.length?1n:0n)
   draw()
-  return {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}
+  return {where,fresh,skipped,rounded,moved,dropped,levels,unmatched,mix,silenced,sounding}
+}
+// Sets M and S on the lanes an item's "mix" words name (see mixText()).
+function applyMix(words,list=lanes){
+  for(const word of words){
+    const [,key,ch,p]=word.match(/^([ms])(\d+):(\d+)$/)??[]
+    const lane=key&&list.find(v=>v.kind===(+ch===9?0:1)&&v.p===+p)
+    if(lane)lane[key==='m'?'mute':'solo']=true
+  }
 }
 function downloadMidi(){
   const link=document.createElement('a')
@@ -1092,7 +1255,11 @@ function save(){
 function undo(){
   stopLoop()
   if(historyList.at(-1)?.laneEdit)lanesChanged=true // undoing a lane change is one too
-  if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics,groove]=historyList.pop()
+  // M and S aren't edits: they stay as they are, also on lanes an undo brings back.
+  const mixNow=mixText().split(' ').filter(Boolean)
+  if(historyList.length){[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics,groove]=historyList.pop();for(const v of lanes){delete v.mute;delete v.solo};applyMix(mixNow)}
+  // In REAPER the bar shown is the edit cursor's: look it up again for the bars undo brought back.
+  if(follow&&followCursor!=null)followCursor=NaN
   lastWrite=null
   warning='';draw()
 }
@@ -1100,10 +1267,66 @@ function clearBar(){save();bars[idx]=[];layers[idx]=[];cursorTick=0;draw()}
 function change(x){stopLoop();cursorTick=null;idx=Math.max(0,idx+x);bars[idx]??=[];meters[idx]??=[...meters[idx-1]];warning='';draw()}
 function duration(i){l=Math.max(0,Math.min(5,i));warning='';draw()}
 function lengthLabel(n){
+  if(!spellings.has(n))return '≈ '+ +(n/beat).toFixed(2)+' quarters'
   const {i,r}=spellings.get(n)
   return '1/'+(32/sizes[i])+['','.','..','T','Q','H'][r]
 }
-function pick(i){if(!lanes[i])return;mask^=flag(i);if(mask&flag(i))sound(i,.3);warning='';draw()}
+function pick(i){if(!lanes[i])return;mask^=flag(i);if(mask&flag(i))sound(i,.3);warning='';draw();$('tracks')?.querySelector('.track[data-lane="'+i+'"]')?.scrollIntoView?.({block:'nearest'})}
+// Up and down arrows move the selected lanes one lane; with Shift, pitched lanes move an octave.
+// Nothing selected: middle C, or the first lane. At the top or bottom key nothing moves.
+function moveSelection(down,octave){
+  if(!lanes.length)return
+  const picked=which(mask)
+  const target=i=>{
+    const {kind,p}=lanes[i]
+    if(!octave||!kind)return i+(down?1:-1)
+    // Down the list is down in pitch when the pitched lanes run high to low, like the Keyboard preset.
+    const near=lanes.find((v,j)=>v.kind===1&&j!==i&&(down?j>i:j<i))
+    const lower=near?(down?near.p<p:near.p>p):true
+    const want=p+(down===lower?-12:12)
+    return lanes.findIndex(v=>v.kind===1&&v.p===want)
+  }
+  const to=picked.length?picked.map(target):[Math.max(0,lanes.findIndex(v=>v.kind===1&&v.p===60))]
+  if(to.some(j=>j<0||j>=lanes.length))return
+  mask=to.reduce((b,j)=>b|flag(j),0n)
+  for(const j of to)sound(j,.3)
+  warning=''
+  draw()
+  for(const j of [Math.min(...to),Math.max(...to)])$('tracks')?.querySelector('.track[data-lane="'+j+'"]')?.scrollIntoView({block:'nearest'})
+}
+// Every lane that has a note in any bar.
+function songBits(){
+  let b=0n
+  for(const seq of bars)for(const step of seq??[])b|=step[1]
+  for(const seq of layers)for(const v of seq??[])b|=v.b
+  return b
+}
+// The keyboard has more keys than fit. When the lanes, the bar or the item change, show this bar's
+// notes (or else the selected keys, or middle C), unless the lanes stayed and a note is in view.
+let revealed=''
+function revealKeys(piano){
+  const t=$('tracks'),key=piano?lanesText()+' '+idx+' '+loadGen:''
+  if(key===revealed)return
+  const sameLanes=revealed.split(' ')[0]===key.split(' ')[0]
+  revealed=key
+  if(!piano||!t.getBoundingClientRect||t.scrollHeight<=t.clientHeight)return
+  const box=t.getBoundingClientRect(),row=i=>t.querySelector('.track[data-lane="'+i+'"]')?.getBoundingClientRect()
+  const played=which(notes().reduce((b,v)=>b|v.b,0n)|heldIn().reduce((b,v)=>b|v.b,0n))
+  if(sameLanes&&played.some(i=>{const r=row(i);return r&&r.top>=box.top&&r.bottom<=box.bottom}))return
+  const c4=lanes.findIndex(v=>v.kind===1&&v.p===60)
+  revealAim=played.length?played:which(mask).length?which(mask):c4>=0?[c4]:[]
+  revealTime=performance.now()
+  centerKeys()
+}
+// In REAPER the window grows to fit the keyboard just after: center the keys again then.
+let revealAim=[],revealTime=-1e9
+function centerKeys(){
+  const t=$('tracks'),box=t?.getBoundingClientRect?.(),row=i=>t.querySelector('.track[data-lane="'+i+'"]')?.getBoundingClientRect()
+  if(!box||!revealAim.length)return
+  const top=row(Math.min(...revealAim)),bottom=row(Math.max(...revealAim))
+  if(top&&bottom)t.scrollTop=Math.max(0,t.scrollTop+(top.top+bottom.bottom)/2-box.top-t.clientHeight/2)
+}
+addEventListener('resize',()=>{if(performance.now()-revealTime<1500)centerKeys()})
 let layers=[],cursorTick=null
 function layerBank(){return layers}
 function hits(){return layerBank()[idx]??[]}
@@ -1184,13 +1407,52 @@ function markAtCursor(d){
   draw()
   if(resume!=null)toggle(resume)
 }
-function placeHit(start,n,b,d=dyn){
-  const same=timedSteps(steps()).find(v=>v.start===start&&v.n===n)
+function placeHit(start,n,b,d=dyn,tie=0,j=idx){
+  const same=!tie&&j===idx&&timedSteps(steps()).find(v=>v.start===start&&v.n===n)
   if(same){steps()[same.index][1]|=b;setLevel(same,b,d);return}
-  let hit=hits().find(v=>v.start===start&&v.n===n)
+  const list=layers[j]??=[]
+  let hit=list.find(v=>v.start===start&&v.n===n&&(v.tie??0)===tie)
   if(hit){hit.b|=b;delete hit.rest}
-  else (layerBank()[idx]??=[]).push(hit={start,n,b})
+  else list.push(hit=tie?{start,n,b,tie}:{start,n,b})
   setLevel(hit,b,d)
+}
+// Held notes: a pitched note that reaches the barline can hold on into the next bars. Its hit keeps
+// tie, the ticks it sounds past its own bar's end; n is still its part in its own bar. heldIn(j)
+// lists the parts of held notes that sound in bar j, from its start: {start:0,n,end,b,a,g,from,source}.
+const barLen=j=>barLength(meters[j]??meters.at(-1))
+function heldIn(j=idx){
+  const out=[],at=barStart(j)
+  for(let k=0;k<j;k++)for(const v of layers[k]??[])if(v.tie&&v.b){
+    const end=barStart(k)+barLen(k)+v.tie-at
+    if(end>0)out.push({start:0,n:Math.min(end,barLen(j)),end,b:v.b,a:v.a,g:v.g,from:k,source:v,held:true})
+  }
+  return out
+}
+// A note of lane i sounds somewhere in from..to (ticks from the song's start), other than the one
+// that starts at start in bar k.
+function laneBusy(i,from,to,k,start){
+  return song().notes.some(v=>v.i===i&&v.at<to&&v.at+v.n>from&&!(v.bar===k&&v.at-barStart(k)===start))
+}
+// Bars up to the end of a held note.
+function barsTo(end){while(barStart(bars.length)<end){meters[bars.length]??=[...meters[bars.length-1]];bars.push([])}}
+// Where the held note of lane i, started at start in bar k, ends: end ticks into this bar.
+// 0 ends it at this bar's barline.
+function setHeldEnd(i,k,start,end){
+  const bit=flag(i),source=(layers[k]??[]).find(v=>v.tie&&(v.b&bit)&&v.start===start)
+  if(!source)return draw()
+  const from=barStart(k)+barLen(k),tie=Math.max(0,barStart(idx)+end-from)
+  if(tie===source.tie)return draw()
+  if(tie>source.tie&&laneBusy(i,from+source.tie,from+tie,k,start)){warning='Another note on that row is in the way.';return draw()}
+  const resume=timer?loopPosition():null
+  save()
+  const level=levelOf(source,bit)
+  setLevel(source,bit,0)
+  source.b&=~bit
+  placeHit(start,source.n,bit,level,tie,k)
+  layers[k]=layers[k].filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
+  barsTo(from+tie)
+  draw()
+  if(resume!=null)toggle(resume)
 }
 function finishEdit(at,resume){
   layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
@@ -1202,7 +1464,7 @@ function add(rest,gap=0,bits=mask,at=cursorTickNow()+gap){
   const n=size(),end=at+n,b=rest?0n:bits
   if(end>bar)warning=at===bar?'Click the ruler to write inside the bar.':'Choose a shorter note for this position.'
   else if(!rest&&!bits)warning='Choose an instrument or pitch.'
-  else if(notes().some(v=>(v.b&b)&&v.start<end&&v.start+v.n>at))warning='A note already occupies this position. Click it to remove it.'
+  else if([...notes(),...heldIn()].some(v=>(v.b&b)&&v.start<end&&v.start+v.n>at))warning='A note already occupies this position. Click it to remove it.'
   else{
     const resume=timer?loopPosition():null
     save()
@@ -1231,7 +1493,7 @@ function targetNote(e,i,kind){
     i=which(bitsFor(v=>v.kind===kind)).reduce((best,j)=>distance(j)<distance(best)?j:best)
   }
   const bit=flag(i)
-  const existing=notes().find(v=>v.b&bit&&v.start<=p&&p<v.start+v.n)
+  const existing=[...notes(),...heldIn()].find(v=>v.b&bit&&v.start<=p&&p<v.start+v.n)
   const n=size()
   // Continue a phrase at the cursor even if a preceding dotted note shifted the grid.
   const cursor=cursorTickNow()
@@ -1254,12 +1516,14 @@ function preview(e,i,kind){
 function edit(e,i,kind){
   const {existing,bit,start,i:lane}=targetNote(e,i,kind)
   if(!existing)return add(false,0,bit,start)
+  // Clicking the part of a held note in a later bar ends the note at this bar's barline.
+  if(existing.held&&!e.shiftKey)return setHeldEnd(lane,existing.from,existing.source.start,0)
   const resume=timer?loopPosition():null
   save()
   if(e.shiftKey){
     // Shift+click cycles normal → accent → ghost → normal.
     const next=[1,-1,0][[0,1,-1].indexOf(levelOf(existing,bit))]
-    setLevel(existing,bit,next)
+    setLevel(existing.held?existing.source:existing,bit,next)
     if(resume==null)sound(lane,Math.min(.5,existing.n/beat*60/tempo()),undefined,next)
     draw()
     if(resume!=null)toggle(resume)
@@ -1272,11 +1536,13 @@ function edit(e,i,kind){
 }
 // Drag a note block to move it in time or to another lane; drag its right edge to change its length.
 let drag=null,swallowClick=false
-function grabNote(e,i,start,n){
+// tie: how long the note holds past the barline. from: the bar of a held note whose later part this
+// is (n is then where it ends in this bar): dragging it changes where the note ends.
+function grabNote(e,i,start,n,tie=0,from=-1){
   if(e.button)return
   const el=e.currentTarget,track=el.parentElement
-  drag={el,i,start,n,lane:i,to:start,len:n,x:e.clientX,y:e.clientY,moved:false,
-    resize:!!e.target.closest('.grip'),scale:bar/track.clientWidth}
+  drag={el,i,start,n,lane:i,to:start,len:n,tie0:tie,tie,from,x:e.clientX,y:e.clientY,moved:false,
+    resize:from>=0||!!e.target.closest('.grip'),scale:bar/track.clientWidth}
   addEventListener('pointermove',dragNote)
   addEventListener('pointerup',dropNote)
   addEventListener('pointercancel',cancelDrag)
@@ -1293,10 +1559,19 @@ function dragNote(e){
     document.body.classList.add(d.resize?'resizing':'dragging')
     document.querySelectorAll('.preview').forEach(v=>v.hidden=true)
   }
-  const ticks=dx*d.scale
+  const ticks=dx*d.scale,step=unit/divisions()
+  if(d.from>=0){
+    d.len=Math.max(0,Math.round((d.n+ticks)/step)*step)
+    d.el.style.width=Math.min(d.len,bar)*percent+'%'
+    d.el.classList.toggle('tied',d.len>bar)
+    return
+  }
   if(d.resize){
-    const want=Math.max(1,d.n+ticks)
-    d.len=lengthsNear(d.start).reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a,d.n)
+    const want=Math.max(1,d.n+d.tie0+ticks),room=bar-d.start
+    // Pitched notes drawn past the barline hold on into the next bar.
+    if(lanes[d.i].kind===1&&want>room+step/2){d.len=room;d.tie=Math.max(step,Math.round((want-room)/step)*step)}
+    else{d.tie=0;d.len=lengthsNear(d.start).reduce((a,b)=>Math.abs(b-want)<Math.abs(a-want)?b:a,d.n)}
+    d.el.classList.toggle('tied',d.tie>0)
   }else{
     const step=unit/divisions()
     d.to=Math.max(0,Math.min(bar-d.n,d.start+Math.round(ticks/step)*step))
@@ -1306,7 +1581,7 @@ function dragNote(e){
   d.el.style.left=d.to*percent+'%'
   d.el.style.width=d.len*percent+'%'
   const value=d.el.querySelector('.value')
-  if(value)value.textContent=lengthLabel(d.len).slice(2)
+  if(value)value.textContent=d.tie||!spellings.has(d.len)?'':lengthLabel(d.len).slice(2)
 }
 function endDrag(){
   removeEventListener('pointermove',dragNote)
@@ -1323,15 +1598,20 @@ function dropNote(){
   if(!d.moved)return // a plain click removes the note through the row's click handler
   swallowClick=true
   setTimeout(()=>swallowClick=false)
-  moveNote(d.i,d.start,d.lane,d.to,d.len)
+  if(d.from>=0)return setHeldEnd(d.i,d.from,d.start,d.len)
+  // A note moved in time no longer reaches the barline, so it stops holding.
+  moveNote(d.i,d.start,d.lane,d.to,d.len,d.resize?d.tie:d.to===d.start?d.tie0:0)
 }
 addEventListener('click',e=>{if(swallowClick){swallowClick=false;e.stopPropagation();e.preventDefault()}},true)
-function moveNote(i,start,lane,to,n){
+function moveNote(i,start,lane,to,n,tie=0){
   const bit=flag(i),target=flag(lane)
   const all=notes(),source=all.find(v=>v.b&bit&&v.start===start)
-  if(!source||lane===i&&to===start&&n===source.n)return draw()
+  if(!lanes[lane].kind||to+n!==bar)tie=0
+  if(!source||lane===i&&to===start&&n===source.n&&tie===(source.tie??0))return draw()
+  const end=barStart(idx)+bar
   if(to+n>bar)warning='That note would run past the end of the bar.'
-  else if(all.some(v=>(v.b&target)&&!(v===source&&lane===i)&&v.start<to+n&&v.start+v.n>to))
+  else if([...all,...heldIn()].some(v=>(v.b&target)&&!(v===source&&lane===i)&&v.start<to+n&&v.start+v.n>to)||
+    tie&&laneBusy(lane,end,end+tie,idx,lane===i?start:-1))
     warning='Another note on that row is in the way.'
   else{
     save()
@@ -1339,7 +1619,8 @@ function moveNote(i,start,lane,to,n){
     setLevel(source,bit,0)
     if(source.index!=null)steps()[source.index][1]&=~bit
     else source.b&=~bit
-    placeHit(to,n,target,level)
+    placeHit(to,n,target,level,tie)
+    barsTo(end+tie)
     layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
     sound(lane,Math.min(.5,n/beat*60/tempo()),undefined,level)
   }
@@ -1360,6 +1641,9 @@ function noteMenu(e,i,start,n){
   $('chordMenu').innerHTML=chords.map(([name,steps],c)=>`<button role=menuitem onclick="addChord(${c})">${name}<small>${steps.map(x=>root+x<128?key(root+x):'').join(' ')}</small></button>`).join('')
   $('chordMenu').hidden=true
   menu.firstElementChild.nextElementSibling.setAttribute('aria-expanded','false')
+  // Holding the note on past the barline, a bar at a time.
+  const tie=notes().find(v=>v.b&flag(i)&&v.start===start&&v.n===n)?.tie??0,hide="$('chordMenu').hidden=true;this.parentElement.previousElementSibling.setAttribute('aria-expanded','false')"
+  $('holdItems').innerHTML=`<button role=menuitem onclick="holdNote(true)" onpointerenter="${hide}">Hold to the end of bar ${holdTarget(tie).bar+1}</button>`+(tie?`<button role=menuitem onclick="holdNote(false)" onpointerenter="${hide}">Stop at the barline</button>`:'')
   menu.hidden=false
   place(menu,e.clientX,e.clientY)
   menu.querySelector('button').focus()
@@ -1367,6 +1651,23 @@ function noteMenu(e,i,start,n){
   addEventListener('blur',closeMenu)
   addEventListener('resize',closeMenu)
   addEventListener('scroll',closeMenu,true)
+}
+// The end of the bar after the one a note of this bar holds into (tie ticks past its barline): {bar, tie}.
+function holdTarget(tie){
+  const from=barStart(idx)+bar,end=from+tie
+  let k=idx+1,at=from
+  while(at+barLen(k)<=end){at+=barLen(k);k++}
+  return {bar:k,tie:at+barLen(k)-from}
+}
+// From the note menu: hold the note to the end of the next bar (longer: true), or end it at its barline.
+function holdNote(longer){
+  const note=menuNote
+  closeMenu()
+  if(!note||note.bar!==idx||!lanes[note.i]?.kind)return draw()
+  const source=notes().find(v=>v.b&flag(note.i)&&v.start===note.start&&v.n===note.n)
+  if(!source)return draw()
+  if(!longer)return moveNote(note.i,source.start,note.i,source.start,source.n,0)
+  moveNote(note.i,source.start,note.i,source.start,bar-source.start,holdTarget(source.tie??0).tie)
 }
 function place(el,x,y,left=x){
   const w=el.offsetWidth,h=el.offsetHeight
@@ -1423,8 +1724,9 @@ function addChord(c){
   const state=p=>{
     const j=laneOf(p)
     if(j<0)return 'free'
-    const near=notes().filter(v=>v.b&flag(j)&&v.start<start+n&&v.start+v.n>start)
-    return !near.length?'free':near.some(v=>v.start===start&&v.n===n)?'there':'blocked'
+    const near=[...notes(),...heldIn()].filter(v=>v.b&flag(j)&&v.start<start+n&&v.start+v.n>start)
+    const end=barStart(idx)+bar
+    return !near.length?(source.tie&&laneBusy(j,end,end+source.tie,-1,-1)?'blocked':'free'):near.some(v=>v.start===start&&v.n===n&&(v.tie??0)===(source.tie??0))?'there':'blocked'
   }
   const fresh=tones.filter(p=>state(p)==='free'),blocked=tones.filter(p=>state(p)==='blocked').map(pitchName)
   const left=blocked.length?'Left out '+blocked.join(' and ').replace(/ and (?=.* and )/g,', ')+': another note is in the way.':''
@@ -1445,7 +1747,7 @@ function addChord(c){
     lanes.forEach((v,j)=>v.carried=next[j].carried)
     laneEdit()
   }
-  for(const p of fresh)placeHit(start,n,flag(laneOf(p)),level)
+  for(const p of fresh)placeHit(start,n,flag(laneOf(p)),level,source.tie??0)
   layerBank()[idx]=hits().filter(v=>v.b||v.rest).sort((a,b)=>a.start-b.start)
   warning=left
   if(resume==null)for(const p of [root.p,...fresh])sound(laneOf(p),Math.min(.5,n/beat*60/tempo()),undefined,level)
@@ -1476,10 +1778,20 @@ sizes.forEach((v,i)=>rhythms.forEach(([name,key,a,b],r)=>{
 // Display voices follow the instruments and onset times, independent of entry order.
 function scoreEvents(m){
   const part=bitsFor(v=>v.kind===m)
-  const kicks=bitsFor(v=>!v.kind&&[35,36].includes(v.p))
+  const kicks=bitsFor(v=>!v.kind&&[35,36].includes(gmOf(v.p)))
   const filter=e=>({...e,b:e.b&part})
   const base=timedSteps(steps()).map(filter)
-  const added=hits().filter(v=>(v.b&part)||v.rest).map(filter)
+  // A held note's part in its bar may be no single note value: it shows as the values that make it up.
+  const straight=[...spellings].filter(([,{r}])=>r<3).map(([n])=>n).sort((a,b)=>b-a)
+  const pieces=e=>{
+    if(spellings.has(e.n))return [e]
+    const out=[]
+    for(let at=e.start,rest=e.n;rest>0;){const n=straight.find(n=>n<=rest);if(!n)break;out.push({...e,start:at,n});at+=n;rest-=n}
+    return out
+  }
+  // The part of a note held from an earlier bar shows from the bar's start.
+  const held=heldIn().map(({start,n,b,a,g})=>({start,n,b,a,g}))
+  const added=[...hits(),...held].filter(v=>(v.b&part)||v.rest).flatMap(pieces).map(filter)
   const combined=[...base.filter(e=>e.b||!added.some(v=>v.start<e.start+e.n&&v.start+v.n>e.start)),
     ...added.map(e=>({...e,extra:true}))]
   const split=!m&&added.length&&combined.some(e=>e.b&kicks)&&combined.some(e=>e.b&~kicks)
@@ -1585,7 +1897,7 @@ function drawScore(m){
         if(m&&which(b).some(j=>ys[j]===y&&pitchName(lanes[j].p).includes('♯')))glyph+='<text x="-5" y="'+(y+5)+'" font-size="16">♯</text>'
         if(!m&&y<=43){
           glyph+=line(x-4,y-4,x+4,y+4,2)+line(x-4,y+4,x+4,y-4,2)
-          if((y===38&&(b&bitsFor(v=>v.p===46)))||i<2)glyph+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${ink}"/>`
+          if((y===38&&(b&bitsFor(v=>!v.kind&&gmOf(v.p)===46)))||i<2)glyph+=`<circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${ink}"/>`
         }else glyph+=`<ellipse cx="${x}" cy="${y}" rx="5.4" ry="3.7" transform="rotate(-18 ${x} ${y})" fill="${i>=2?ink:'#fffef9'}" stroke="${ink}" stroke-width="1.6"/>`
         // Ghost notes in parentheses.
         if(which(b&g).some(j=>ys[j]===y))glyph+=`<text class=paren x="${x-12}" y="${y+4.5}" font-size="13">(</text><text class=paren x="${x+7}" y="${y+4.5}" font-size="13">)</text>`
@@ -1631,6 +1943,8 @@ function updateClock(t,j=idx){
   $('status').textContent=timer||follow?.state&1?'[Playing]':j===idx&&t===bar?'End of bar':'[Stopped]'
 }
 function audible(i){return !lanes[i].mute&&(!lanes.some(v=>v.solo)||lanes[i].solo)}
+// The lanes' M and S buttons, kept with the REAPER item: "m9:38 s9:36" (m mute, s solo, channel:pitch).
+const mixText=()=>lanes.flatMap(v=>[v.mute&&'m',v.solo&&'s'].filter(Boolean).map(k=>k+(v.kind?0:9)+':'+v.p)).join(' ')
 function mix(i,key){
   const at=timer?loopPosition():null
   stopLoop()
@@ -1660,20 +1974,28 @@ function draw(){
   updateClock(u)
   $('dur').textContent=lengthLabel(w)
   $('lengths').innerHTML=sizes.map((x,i)=>'<button title="'+words[i]+'" class="'+(l==i?'on':'')+'" onclick="duration('+i+')">'+glyph(i,rhythm<3?rhythm:0)+(rhythm>=3?'<sup>'+rhythms[rhythm][3]+'</sup>':'')+'</button>').join('')
-  const played=notes().reduce((b,v)=>b|v.b,0n),visible=played|mask
+  const held=heldIn(),played=[...notes(),...held].reduce((b,v)=>b|v.b,0n),visible=played|mask
   const parts=[0,1].filter(k=>lanes.some((v,i)=>v.kind===k&&((visible||1n)&flag(i))))
   const listTop=$('grid').querySelector?.('.list')?.scrollTop||0
   const lastScroll=$('tracks')?.scrollTop||0
-  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="$(\'presetDialog\').showModal()">Presets</button><button onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
+  let html='<div class=ticks><small>TRACKS / MIDI</small><button class=push onclick="showDrumMap();$(\'presetDialog\').showModal()">Presets</button><button onclick="openLane()">＋ Add lane</button></div><div class="ticks ruler" onclick="seekRuler(event)">'+Array.from({length:div*numerator},(_,i)=>i%div?'<span>'+(div===4?['','e','&amp;','a'][i%4]:div===8?['','·','e','·','&amp;','·','a','·'][i%8]:'·')+'</span>':compound&&i/div%3?'<span>·</span>':'<span class=beat>'+(idx+1)+'.'+(1+i/div/(compound?3:1))+'</span>').join('')+'<b class=pointer style="--pos:'+u*percent+'%">▼</b></div>'
   let head=html
   html=''
+  const usedBits=songBits()
   for(const k of parts){
-    const rows=lanes.filter(v=>v.kind===k).map(staffY)
+    // Many lanes (the full keyboard): only the lanes with notes set the staff's room, so the staff
+    // doesn't grow for 88 keys. A few lanes keep their full range, so selecting one never moves it.
+    const own=lanes.filter(v=>v.kind===k),written=own.length>16?lanes.filter((v,i)=>v.kind===k&&usedBits&flag(i)):[]
+    const rows=(own.length>16?[...written,{kind:k,p:60},{kind:k,p:72}]:own).map(staffY)
     const margin='margin-top:'+Math.max(3,37-Math.min(...rows))+'px;margin-bottom:'+Math.max(3,Math.max(...rows)-95)+'px'
     html+=`<div class=clef style="${margin}" id=clef${k}></div><div class=staff style="${margin}" id=staff${k} role=img onclick="edit(event,null,${k})" onpointermove="preview(event,null,${k})" onpointerleave="this.lastElementChild.hidden=true"></div>`
   }
   const staffMarkup=html
-  html=head+'<div id=tracks>'
+  // Only pitched lanes on screen, or a whole keyboard beside drums: compact piano-roll rows.
+  const shownLanes=lanes.filter((v,i)=>allLanes||!visible||visible&flag(i))
+  const pitchedShown=shownLanes.filter(v=>v.kind===1).length
+  const piano=pitchedShown>0&&(pitchedShown===shownLanes.length||pitchedShown>=24)
+  html=head+'<div id=tracks'+(piano?' class=piano':'')+'>'
   // No lanes, or only lanes carried for notes: the track has no map yet.
   if(!lanes.some(v=>!v.carried))html+='<div class=presets role=group aria-label="Start with"><b>Start with</b>'+presetButtons()+'<button onclick="openLane()">Empty · add lanes yourself</button></div>'
   const actual=notes()
@@ -1681,14 +2003,21 @@ function draw(){
   lanes.forEach(({name,p,kind},i)=>{
     if(!allLanes&&visible&&!(visible&flag(i)))return
     const active=!!(mask&flag(i)),c='style="--c:'+laneColor(i)+'"'
-    html+=`<div class=lane ${c}><button title="${esc(name)} · ${pitchName(p)} · Channel ${kind?1:10}" class="laneName ${active?'active':''}" aria-pressed="${active}" onclick="pick(${i})"><kbd>${i<8?i+1:''}</kbd><i class=swatch></i><span>${esc(name)}</span></button><button class=mapping aria-label="Edit ${esc(name)}, MIDI ${p}" title="Edit lane · MIDI ${p} · ${pitchName(p)}" onclick="openLane(${i})">${p}⌄</button>${['mute','solo'].map(key=>`<button title="${key} ${esc(name)}" class="${key}" aria-pressed="${!!lanes[i][key]}" onclick="mix(${i},'${key}')">${key[0].toUpperCase()}</button>`).join('')}</div><div ${c} class="track ${audible(i)?'':'silent'}" data-lane=${i} onpointermove="preview(event,${i})" onpointerleave="this.querySelector('.preview').hidden=true" onclick="edit(event,${i})"><i class=preview hidden></i>`
+    // Pitched lanes look like piano keys: black keys dark, and a firmer line under each C.
+    const key=kind?' key '+(blackKey(p)?'black':'white')+(p%12?'':' c'):''
+    html+=`<div class="lane${key}" ${c}><button title="${esc(name)} · ${pitchName(p)} · Channel ${kind?1:10}" class="laneName ${active?'active':''}" aria-pressed="${active}" onclick="pick(${i})"><kbd>${i<8?i+1:''}</kbd><i class=swatch></i><span>${esc(name)}</span></button><button class=mapping aria-label="Edit ${esc(name)}, MIDI ${p}" title="Edit lane · MIDI ${p} · ${pitchName(p)}" onclick="openLane(${i})">${p}⌄</button>${['mute','solo'].map(key=>`<button title="${key} ${esc(name)}" class="${key}" aria-pressed="${!!lanes[i][key]}" onclick="mix(${i},'${key}')">${key[0].toUpperCase()}</button>`).join('')}</div><div ${c} class="track${key} ${audible(i)?'':'silent'}" data-lane=${i} onpointermove="preview(event,${i})" onpointerleave="this.querySelector('.preview').hidden=true" onclick="edit(event,${i})"><i class=preview hidden></i>`
     for(const e of sequence){
       const {n,b,start,ghost}=e
       if(!(b&flag(i))||start+n>bar||ghost&&actual.some(v=>v.b&flag(i)&&v.start<start+n&&v.start+v.n>start))continue
-      const text=!ghost&&hits().length?'<span class=value>'+lengthLabel(n).slice(2)+'</span>':''
+      const text=!ghost&&hits().length&&!e.tie&&spellings.has(n)?'<span class=value>'+lengthLabel(n).slice(2)+'</span>':''
       const level=levelOf(e,flag(i)),levelClass=level>0?' acc':level<0?' soft':''
       html+=ghost?`<div class="note ghost${levelClass}" style="pointer-events:none;left:${start*percent}%;width:${n*percent}%"></div>`
-        :`<div class="note${levelClass}" data-level="${levelNames[level]?.toLowerCase()??'normal'}" title="${levelNames[level]?levelNames[level]+' · ':''}Drag to move, drag the right edge to change length, click to remove, Shift+click for accent or ghost${kind?', right-click for chords':''}" onpointerdown="grabNote(event,${i},${start},${n})"${kind?` oncontextmenu="noteMenu(event,${i},${start},${n})"`:''} style="left:${start*percent}%;width:${n*percent}%">${text}<b class=grip></b></div>`
+        :`<div class="note${levelClass}${e.tie?' tied':''}" data-level="${levelNames[level]?.toLowerCase()??'normal'}" title="${levelNames[level]?levelNames[level]+' · ':''}${e.tie?'Holds into the next bar · ':''}Drag to move, drag the right edge to change length${kind?' (past the barline to hold it into the next bar)':''}, click to remove, Shift+click for accent or ghost${kind?', right-click for chords':''}" onpointerdown="grabNote(event,${i},${start},${n},${e.tie??0})"${kind?` oncontextmenu="noteMenu(event,${i},${start},${n})"`:''} style="left:${start*percent}%;width:${n*percent}%">${text}<b class=grip></b></div>`
+    }
+    // The part of a note held from an earlier bar: drag it to change where the note ends.
+    for(const h of held)if(h.b&flag(i)){
+      const level=levelOf(h,flag(i)),levelClass=level>0?' acc':level<0?' soft':''
+      html+=`<div class="note held${levelClass}${h.end>bar?' tied':''}" title="Held from bar ${h.from+1}. Drag to change where it ends, click to end it at this barline" onpointerdown="grabNote(event,${i},${h.source.start},${h.end},0,${h.from})" style="left:0;width:${h.n*percent}%"><b class=grip></b></div>`
     }
     html+='<div class=cursor style="left:'+u*percent+'%"></div><div class=needle></div></div>'
   })
@@ -1699,6 +2028,7 @@ function draw(){
   grid.innerHTML=html
   if(panel&&grid.querySelector)grid.querySelector(".list").scrollTop=listTop
   $('tracks').scrollTop=lastScroll
+  revealKeys(piano)
   alignTracks()
   grid.style.minWidth='610px'
   if(!panel)for(const k of parts)drawScore(k)
@@ -1824,11 +2154,25 @@ function drumHit(i,t,scheduled,gain){
   source.onended=()=>{pending.delete(source);openHats.delete(hit)}
   source.start(t)
 }
-function sound(i,len,when,d=0){if(audible(i))playPitch(lanes[i].kind,lanes[i].p,len,when,velocity(i,d)/100)}
+function sound(i,len,when,d=0){
+  if(!audible(i))return
+  if(when==null)previewNote(lanes[i].kind,lanes[i].p,len,velocity(i,d))
+  else playPitch(lanes[i].kind,lanes[i].p,len,when,velocity(i,d)/100)
+}
+// A note you write or pick, heard now. In REAPER it plays through the instrument on the track
+// being edited (window.easyMidiPreview answers "track"), so it sounds like the item will. With no
+// instrument there yet, the editor's own sounds play instead.
+async function previewNote(kind,p,len,vel){
+  if(typeof window.easyMidiPreview==='function'){
+    try{if(await window.easyMidiPreview(kind?0:9,p,Math.max(1,Math.min(127,vel)),len,gainLevel())==='track')return}catch{}
+  }
+  playPitch(kind,p,len,undefined,vel/100)
+}
 function playPitch(mode,i,len,when,gain=1){
   ctx??=new AudioContext()
   ctx.resume()
   const t=when??ctx.currentTime
+  if(!mode)i=gmOf(i)
   if(!mode&&acousticKit[i])return drumHit(i,t,when!=null,gain)
   const g=ctx.createGain(),o=ctx.createOscillator()
   o.type='triangle'
@@ -1850,9 +2194,10 @@ const seconds=60/tempo()/beat,start=ctx.currentTime+(from?0:.025)-from*seconds,e
 loopPosition=()=>Math.max(0,ctx.currentTime-start)/seconds%bar
 // The bar's notes as the groove plays them: a note pushed before the bar's start plays on it.
 const {notes:grid,length}=song(),at0=barStart(idx)
-for(const v of applyGroove(grid,meters,length))if(v.bar===idx){
-  const t=Math.max(0,Math.min(bar-1,v.at-at0))
-  events.push({i:v.i,vel:v.vel,len:v.n*seconds,next:start+(t<from?t+bar:t)*seconds})
+// A note held past the bar stops at the loop's end; one held from an earlier bar plays from its start.
+for(const v of applyGroove(grid,meters,length))if(v.bar===idx||v.held&&v.bar<idx&&v.at+v.n>at0){
+  const t=v.bar<idx?0:Math.max(0,Math.min(bar-1,v.at-at0)),n=Math.min(v.at+v.n-at0-t,bar-t)
+  events.push({i:v.i,vel:v.vel,len:n*seconds,next:start+(t<from?t+bar:t)*seconds})
 }
 events.sort((a,b)=>a.next-b.next)
 function tick(){
@@ -1868,14 +2213,14 @@ function tick(){
 }
 tick();timer=setInterval(tick,20)}
 onkeydown=e=>{if(!$('noteMenu').hidden||$('laneDialog').open||$('grooveDialog').open||$('presetDialog').open||$('confirmDelete').open||['INPUT','SELECT'].includes(e.target.tagName)||(e.target.closest('#rhythm,#dynamics,#mute')&&['Enter',' '].includes(e.key))||$('help').open||e.metaKey||e.ctrlKey||e.altKey)return
-let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),v:toggleMute,V:toggleMute,Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,}[e.key]
+let a={ArrowLeft:()=>seek(cursorTickNow()-size()),ArrowRight:()=>seek(cursorTickNow()+size()),ArrowUp:()=>moveSelection(false,e.shiftKey),ArrowDown:()=>moveSelection(true,e.shiftKey),Home:()=>seek(0),End:()=>seek(used()),b:()=>tapTempo(),B:()=>tapTempo(),v:toggleMute,V:toggleMute,Enter:()=>add(false),r:()=>add(true),'+':()=>duration(l+1),'=':()=>duration(l+1),'-':()=>duration(l-1),' ':toggle,Backspace:undo,}[e.key]
 const level={a:1,g:-1}[e.key.toLowerCase()]
 if(level)a=()=>e.shiftKey?markAtCursor(level):selectDynamic(level)
 const mod=rhythms.findIndex(v=>v[1]===e.key.toLowerCase())
 if(mod>=0)a=()=>selectRhythm(mod)
 if(/^[1-8]$/.test(e.key))a=()=>pick(+e.key-1)
-if(a){e.preventDefault();if(!e.repeat||e.key==='ArrowLeft'||e.key==='ArrowRight')a()}}
-document.querySelector('#presetDialog .presets').innerHTML=presetButtons()+'<button onclick="usePreset(-1)">Empty</button>'
+if(a){e.preventDefault();if(!e.repeat||e.key.startsWith('Arrow'))a()}}
+showDrumMap()
 draw()
 showVolume()
 checkReaper()

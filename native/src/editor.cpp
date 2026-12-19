@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "lanes.h"
+#include "preview.h"
 #include "song.h"
 #include "transport.h"
 #include "webview/webview.h"
@@ -81,6 +82,18 @@ void bindTransport() {
   }, nullptr);
 }
 
+// window.easyMidiPreview(channel, pitch, velocity, seconds, volume) plays a note you write through
+// the edited track's instrument. "track" when it does, "none" when the page should play it itself.
+void bindPreview() {
+  g_view->bind("easyMidiPreview", [](const std::string &id, const std::string &request, void *) {
+    if (!g_view) return;
+    const std::vector<double> a = numbers(request);
+    const bool played = a.size() >= 5 && std::isfinite(a[0]) && std::isfinite(a[1]) && std::isfinite(a[2]) &&
+                        preview::play((int)a[0], (int)a[1], (int)a[2], a[3], std::isfinite(a[4]) ? a[4] : 1);
+    g_view->resolve(id, 0, played ? "\"track\"" : "\"none\"");
+  }, nullptr);
+}
+
 // Set when "Edit selected MIDI item" runs before the page has loaded: the page asks on start-up.
 bool g_openPending = false, g_pageReady = false;
 
@@ -90,7 +103,8 @@ void bindBridge() {
   bindFunction("easyMidiSync", false);
   bindFunction("easyMidiNewItem", true);
   bindTransport();
-  // Drum maps per track, see lanes.h. easyMidiTrack() answers "guid\nname\nlanes" for the
+  bindPreview();
+  // Drum maps per track, see lanes.h. easyMidiTrack() answers "guid\nname\nlanes\ninstrument" for the
   // selected track; easyMidiSaveLanes("guid lanes") saves the lanes with that track.
   g_view->bind(
       "easyMidiTrack",
