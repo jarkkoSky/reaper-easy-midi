@@ -7,7 +7,8 @@
 namespace easymidi::transport {
 
 // JSON for the page: {"state":<GetPlayState bits>,"pos":<quarter notes from bar 1, or null when
-// stopped>,"bpm":<tempo at bar 1>,"meters":[[num,den],...]} with REAPER's time signature at the
+// stopped>,"cursor":<the edit cursor in quarter notes from bar 1, or null with no item or empty
+// bars shown>,"at":<the edit cursor in seconds>,"bpm":<tempo at bar 1>,"meters":[[num,den],...]} with REAPER's time signature at the
 // start of each bar, the bars laid end to end with the given lengths in quarter notes.
 std::string state(const std::vector<double> &barLengthsQN);
 

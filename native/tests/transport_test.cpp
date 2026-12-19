@@ -19,8 +19,8 @@ int main() {
   s.timeSigs = {{0, 4, 4}, {8, 3, 4}, {11, 7, 8}};
   CHECK(anchorQN() == 4);
   std::string json = transport::state({4, 4, 3, 3.5});
-  CHECK(json == "{\"state\":0,\"pos\":null,\"bpm\":120,\"meters\":[[4,4],[3,4],[7,8],[7,8]]}");
-  CHECK(transport::state({}) == "{\"state\":0,\"pos\":null,\"bpm\":120,\"meters\":[]}");
+  CHECK(json == "{\"state\":0,\"pos\":null,\"cursor\":null,\"at\":2,\"bpm\":120,\"meters\":[[4,4],[3,4],[7,8],[7,8]]}");
+  CHECK(transport::state({}) == "{\"state\":0,\"pos\":null,\"cursor\":null,\"at\":2,\"bpm\":120,\"meters\":[]}");
 
   // Playing: the position is in quarter notes from the editor's bar 1.
   s.playState = 1;
@@ -38,10 +38,12 @@ int main() {
   s.loopStart = 1; s.loopEnd = 3; s.selStart = 7; s.selEnd = 8; s.repeat = 0;
   CHECK(transport::toggleLoop(4, 4) == "playing");
   CHECK(s.loopStart == 4 && s.loopEnd == 6 && s.repeat == 1 && s.cursor == 4 && s.playState == 1 && s.plays == 1);
-  // The edit cursor moved to the bar, but bar 1 stays where it was, also for a new item.
+  // The edit cursor moved to the bar, but bar 1 stays where it was, also for a new item, and the
+  // editor still sees the edit cursor where the user left it (once there is an item, from bar 1).
   CHECK(anchorQN() == 4);
   CHECK(syncSong(parseSong("easymidi 1|ppq 960|length 3840|note 0 960 9 36 100")) == "Easy Midi · 1 note");
   CHECK(s.items.size() == 1 && s.items[0]->startQN == 4);
+  CHECK(transport::state({4}).find("\"cursor\":0,\"at\":2,") != std::string::npos);
 
   // While it plays nothing is put back; once REAPER stops (here by its own stop button) it is.
   transport::onTimer();
@@ -52,9 +54,11 @@ int main() {
   transport::onTimer(); // nothing more to put back
   CHECK(s.cursor == 2);
 
-  // Bar 1 now follows the linked item, wherever the edit cursor goes.
+  // Bar 1 now follows the linked item, wherever the edit cursor goes. The edit cursor is measured
+  // from it: quarter note 60 is 56 from bar 1.
   s.cursor = 30;
   CHECK(anchorQN() == 4);
+  CHECK(transport::state({4}).find("\"cursor\":56,\"at\":30,") != std::string::npos);
   s.items[0]->startQN = 6; // moved in REAPER
   CHECK(anchorQN() == 6);
 

@@ -118,6 +118,8 @@ std::string grooveOf(MediaItem *item) {
 // Where a new item goes: set when the editor shows empty bars for a selected track.
 MediaTrack *g_newTrack = nullptr;
 double g_newQN = 0;
+// Where the edit cursor last put the empty bars for g_newTrack, as selectionChanged() saw it.
+double g_seenNewQN = 0;
 
 // The linked item as the editor last wrote or read it, to notice changes made in REAPER.
 std::string g_linkedState;
@@ -336,7 +338,7 @@ std::string openSelection() {
     const double startQN = newItemStart(nullptr, selection.track, 1e-3, TimeMap2_timeToQN(nullptr, cursorTime()));
     const std::string meters = meterLines(startQN, 0);
     unlink();
-    g_newTrack = selection.track, g_newQN = startQN;
+    g_newTrack = selection.track, g_newQN = g_seenNewQN = startQN;
     g_lastSelection = selectionKey(selection);
     return "easymidi 1|ppq 3360|length 0" + meters + "|new" + about;
   }
@@ -416,6 +418,17 @@ int selectionChanged() {
   }
   const Selection selection = currentSelection();
   const std::string key = selectionKey(selection);
+  // Empty bars for a track with nothing written yet: when the edit cursor moves to another bar
+  // there, show the bars there instead.
+  if (!linkedTake() && g_newTrack && selection.track == g_newTrack && !selection.item && key == g_lastSelection &&
+      ValidatePtr2(nullptr, g_newTrack, "MediaTrack*")) {
+    const double startQN = newItemStart(nullptr, g_newTrack, 1e-3, TimeMap2_timeToQN(nullptr, cursorTime()));
+    if (std::abs(startQN - g_seenNewQN) > 1e-6) {
+      g_seenNewQN = startQN;
+      // A move while REAPER plays counts as seen, as on the page: stopping doesn't move the bars.
+      if (!(GetPlayStateEx(EnumProjects(-1, nullptr, 0)) & 3)) return SelectionMoved;
+    }
+  }
   if (key == g_lastSelection) return false;
   g_lastSelection = key;
   if (!selection.track) return false; // nothing selected: keep what the editor shows
@@ -432,6 +445,8 @@ double anchorQN() {
   if (MediaTrack *track = GetSelectedTrack(nullptr, 0)) return newItemStart(nullptr, track, 1e-3, TimeMap2_timeToQN(nullptr, cursorTime()));
   return barLine(nullptr, TimeMap2_timeToQN(nullptr, cursorTime()), false);
 }
+
+double editCursorTime() { return cursorTime(); }
 
 void holdCursor(double time) {
   g_heldCursor = time;

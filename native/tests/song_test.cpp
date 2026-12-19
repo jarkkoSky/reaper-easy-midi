@@ -159,6 +159,21 @@ int main() {
   // A track without an item at the cursor: the next sync creates one there.
   mock::state.cursor = 50;
   CHECK(openSelection().find("|length 0|meter 0 3 4|new|track {track-1}|where Easy Midi") != std::string::npos);
+  // Before anything is written, the empty bars follow the edit cursor to another bar (QN 103..106),
+  // but not within their own bar.
+  CHECK(!selectionChanged());
+  mock::state.cursor = 51; // QN 102, still in bar 100..103
+  CHECK(!selectionChanged());
+  mock::state.cursor = 52;
+  CHECK(selectionChanged() == SelectionMoved && !selectionChanged());
+  // A move while REAPER plays is taken as seen: the bars stay.
+  mock::state.playState = 1, mock::state.cursor = 53; // QN 106
+  CHECK(!selectionChanged());
+  mock::state.playState = 0;
+  CHECK(!selectionChanged());
+  mock::state.cursor = 50;
+  CHECK(selectionChanged() == SelectionMoved);
+  CHECK(openSelection().find("|new|") != std::string::npos && !selectionChanged());
   // The item goes on that track at that cursor, even if the selection or cursor moved meanwhile.
   mock::state.tracks[0]->selected = false, mock::state.cursor = 70;
   CHECK(syncSong(one) == "Easy Midi · 2 notes" && mock::state.items.size() == count + 1 && mock::state.items.back()->startQN == 100);

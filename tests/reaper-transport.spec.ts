@@ -8,10 +8,12 @@ import { loadStarter } from './starter';
 declare function change(x: number): void;
 declare const meters: [number, number][];
 declare const idx: number;
+declare let followCursor: number | null;
+declare const bars: unknown[];
 declare const timer: unknown;
 
 type Fake = {
-  state: number; pos: number | null; bpm: number;
+  state: number; pos: number | null; cursor: number | null; at: number; bpm: number;
   sigs: [number, number, number][]; // [quarter note, num, den], sorted, the first at 0
   plays: number[][];
   writes: number;
@@ -23,11 +25,14 @@ const fake = (page: Page) => ({
   writes: () => page.evaluate(() => (window as unknown as { reaper: Fake }).reaper.writes),
 });
 
+// Moves REAPER's edit cursor to quarter note qn from bar 1 (120 BPM: half a second each).
+const moveCursor = (page: Page, qn: number) => fake(page).set({ cursor: qn, at: qn / 2 });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown> & { reaper: Fake };
     // A test can set REAPER's time signatures for the next load in sessionStorage.fakeSigs.
-    w.reaper = { state: 0, pos: null, bpm: 120, sigs: JSON.parse(sessionStorage.fakeSigs ?? '[[0,4,4]]'), plays: [], writes: 0 };
+    w.reaper = { state: 0, pos: null, cursor: 0, at: 0, bpm: 120, sigs: JSON.parse(sessionStorage.fakeSigs ?? '[[0,4,4]]'), plays: [], writes: 0 };
     w.easyMidiSync = w.easyMidiNewItem = async () => { w.reaper.writes++; return 'Drums · 1 notes'; };
     w.easyMidiTransport = async (...lengths: number[]) => {
       const r = w.reaper, meters: [number, number][] = [];
@@ -37,7 +42,7 @@ test.beforeEach(async ({ page }) => {
         meters.push([num, den]);
         qn += length;
       }
-      return { state: r.state, pos: r.state & 3 ? r.pos : null, bpm: r.bpm, meters };
+      return { state: r.state, pos: r.state & 3 ? r.pos : null, cursor: r.cursor, at: r.at, bpm: r.bpm, meters };
     };
     w.easyMidiPlay = async (start: number, length: number) => {
       const r = w.reaper;
@@ -85,7 +90,7 @@ test('the play cursor is followed into its bar, without pulling you back', async
   await expect(page.locator('#play')).toHaveText('■');
   await expect(page.locator('.needle').first()).toBeVisible();
   // Looking at bar 1 while REAPER keeps playing bar 2: stays on bar 1, no needle there.
-  await page.getByRole('button', { name: 'Previous bar' }).click();
+  await page.evaluate(() => change(-1));
   await page.waitForTimeout(300);
   await expect(page.locator('#title')).toHaveText('Bar 01');
   await expect(page.locator('.needle').first()).toBeHidden();
@@ -117,7 +122,7 @@ test('opening the editor in a project that isn\'t in 4/4 writes nothing to REAPE
   await page.waitForTimeout(500);
   expect(await fake(page).writes()).toBe(0);
   // A real change still goes (on bar 2: the starter bar fills 3/4).
-  await page.getByRole('button', { name: 'Next bar' }).click();
+  await page.evaluate(() => change(1));
   await page.keyboard.press('Enter');
   await expect.poll(() => fake(page).writes()).toBe(1);
   // Once written, REAPER changing the time signature rewrites the item to the new length.
@@ -140,10 +145,10 @@ test('the clock counts the playing bar\'s own beats while you look at another ba
   await fake(page).set({ sigs: [[0, 4, 4], [4, 6, 8]] });
   await page.evaluate(() => change(1));
   await expect(page.locator('#bottom')).toHaveValue('8');
-  await page.getByRole('button', { name: 'Previous bar' }).click();
+  await page.evaluate(() => change(-1));
   await fake(page).set({ state: 1, pos: 5.5 });
   await expect(page.locator('#title')).toHaveText('Bar 02');
-  await page.getByRole('button', { name: 'Previous bar' }).click();
+  await page.evaluate(() => change(-1));
   await page.waitForTimeout(200);
   await expect(page.locator('#title')).toHaveText('Bar 01');
   await expect(page.locator('#clock')).toContainText('2.2.00');
@@ -158,4 +163,62 @@ test('a looped bar\'s end rounding up doesn\'t flick the view to the next bar', 
   await expect(page.locator('#title')).toHaveText('Bar 01');
   await fake(page).set({ pos: 4.01 }); // really in bar 2
   await expect(page.locator('#title')).toHaveText('Bar 02');
+});
+
+test('moving REAPER\'s edit cursor shows its bar; the editor\'s own bar buttons are hidden', async ({ page }) => {
+  await page.evaluate(() => { change(1); change(1); change(-1); change(-1); });
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  await expect(page.getByRole('button', { name: 'Next bar' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Previous bar' })).toBeHidden();
+  // Into bar 3 (quarter notes 8..12), then bar 2, also onto a bar line rounded just below it.
+  await moveCursor(page, 9);
+  await expect(page.locator('#title')).toHaveText('Bar 03');
+  await moveCursor(page, 3.9999999);
+  await expect(page.locator('#title')).toHaveText('Bar 02');
+  // Looking at another bar here: the cursor, unmoved, doesn't pull the view back.
+  await page.evaluate(() => change(-1));
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  // A move within the same bar shows that bar again.
+  await moveCursor(page, 5);
+  await expect(page.locator('#title')).toHaveText('Bar 02');
+  // Past the last bar: empty bars up to the cursor's, which write nothing.
+  await moveCursor(page, 21);
+  await expect(page.locator('#title')).toHaveText('Bar 06');
+  expect(await page.evaluate(() => bars.length)).toBe(6);
+  await moveCursor(page, 1);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  // The bar 1 position not known (no item or empty bars): nothing moves.
+  await fake(page).set({ cursor: null, at: 20 });
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  // Right after an item opens, a cursor past its bars adds none.
+  await page.evaluate(() => { followCursor = null; });
+  await moveCursor(page, 60);
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  expect(await page.evaluate(() => bars.length)).toBe(6);
+  expect(await fake(page).writes()).toBe(0);
+});
+
+test('the edit cursor moved during playback doesn\'t switch bars after it stops', async ({ page }) => {
+  await page.evaluate(() => { change(1); change(-1); });
+  await page.getByRole('button', { name: 'Play loop' }).click(); // loops bar 1 in REAPER
+  await expect(page.locator('#play')).toHaveText('■');
+  await moveCursor(page, 5);
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+  await page.getByRole('button', { name: 'Play loop' }).click();
+  await expect(page.locator('#play')).toHaveText('▶');
+  await page.waitForTimeout(200);
+  await expect(page.locator('#title')).toHaveText('Bar 01');
+});
+
+test('bars added for the cursor take REAPER\'s time signatures, and the view stays on the cursor\'s bar', async ({ page }) => {
+  // One 4/4 bar, then 3/4 from quarter note 4. Quarter note 13 is in bar 4 (4..7, 7..10, 10..13, 13..16).
+  await fake(page).set({ sigs: [[0, 4, 4], [4, 3, 4]] });
+  await moveCursor(page, 13.5);
+  await expect.poll(() => page.evaluate(() => meters)).toEqual([[4, 4], [3, 4], [3, 4], [3, 4], [3, 4]]);
+  await expect(page.locator('#title')).toHaveText('Bar 05');
+  expect(await fake(page).writes()).toBe(0);
 });
