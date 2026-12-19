@@ -133,6 +133,25 @@ int main() {
   CHECK(openSelection().find("|meter 0 4 4|groove 66 16 0 0 1|resolution 960|note ") != std::string::npos);
   CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_groove"));
   CHECK(openSelection().find("groove") == std::string::npos);
+  // Lanes muted or soloed in the editor: their notes are written muted, so REAPER plays what the
+  // editor would, and come back as the editor's notes with the mix. Notes muted in REAPER stay skipped.
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|mix m9:36 s0:60 x;|").mix == "m9:36 s0:60");
+  CHECK(parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100 1").notes[0].muted);
+  CHECK(!parseSong("easymidi 1|ppq 3360|length 13440|note 0 1680 9 36 100").notes[0].muted);
+  const Song soloed = parseSong("easymidi 1|ppq 3360|length 13440|meter 0 4 4|mix s0:60|note 0 1680 9 36 100 1|note 3360 1680 0 60 90");
+  CHECK(syncSong(soloed) == "Drums · 2 notes" && mine->ext["easymidi_mix"] == "s0:60" && mine->ext["easymidi_silent"] == "1188");
+  auto kickNote = std::find_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36; });
+  CHECK(kickNote != mine->notes.end() && kickNote->muted);
+  mine->notes.push_back({1920, 2160, 0, 62, 80, true}); // muted in REAPER by the user (one more is from above)
+  const std::string opened = openSelection();
+  CHECK(opened.find("|resolution") == std::string::npos && opened.find("|mix s0:60|note 0 1680 9 36 100 1|note 3360 1680 0 60 90|skipped 2") != std::string::npos);
+  // Unsoloing writes the kick back unmuted, once, and leaves the user's muted note alone.
+  CHECK(syncSong(one) == "Drums · 2 notes" && !mine->ext.count("easymidi_mix") && !mine->ext.count("easymidi_silent"));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36; }) == 1);
+  CHECK(std::none_of(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 36 && n.muted; }));
+  CHECK(std::count_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62 && n.muted; }) == 1);
+  mine->notes.erase(std::remove_if(mine->notes.begin(), mine->notes.end(), [](auto &n) { return n.pitch == 62; }), mine->notes.end());
+  openSelection(); // changed here, as in REAPER: read again before the next write
 
   // A looped item that repeats its MIDI can't be edited.
   mine->loop = true, mine->sourceQN = 2;

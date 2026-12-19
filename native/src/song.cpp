@@ -20,6 +20,16 @@ std::string cleanGroove(const std::string &text) {
   while (!out.empty() && out.back() == ' ') out.pop_back();
   return out.substr(0, 100);
 }
+// Mute and solo words like "m9:38 s0:60": anything else is dropped.
+std::string cleanMix(const std::string &text) {
+  std::string out;
+  for (char c : text) {
+    if ((c >= '0' && c <= '9') || c == ':' || c == 'm' || c == 's') out += c;
+    else if (c == ' ' && !out.empty() && out.back() != ' ') out += c;
+  }
+  while (!out.empty() && out.back() == ' ') out.pop_back();
+  return out.substr(0, 2000);
+}
 } // namespace
 
 Song parseSong(const std::string &text) {
@@ -39,6 +49,11 @@ Song parseSong(const std::string &text) {
       std::getline(words, value);
       song.groove = cleanGroove(value);
     }
+    else if (key == "mix") {
+      std::string value;
+      std::getline(words, value);
+      song.mix = cleanMix(value);
+    }
     else if (key == "note") {
       Note n;
       double chan, pitch, vel;
@@ -51,6 +66,8 @@ Song parseSong(const std::string &text) {
       n.vel = (int)std::max(-1.0, std::min(vel, 999.0));
       if (n.start < 0 || !(n.start + n.length < 1e12) || n.chan < 0 || n.chan > 15 || n.pitch < 0 || n.pitch > 127 || n.vel < 1 || n.vel > 127 || n.length <= 0)
         throw std::runtime_error("A note is out of range.");
+      int muted = 0;
+      if (words >> muted) n.muted = muted == 1;
       song.notes.push_back(n);
     }
   }
@@ -79,18 +96,47 @@ std::string guidOf(MediaItem *item) {
   return guid;
 }
 
+const char *kSilentKey = "P_EXT:easymidi_silent";
+// The pitches whose notes Easy Midi wrote muted for the editor's mute and solo buttons, as
+// channel * 128 + pitch. Muted notes of other pitches were muted in REAPER: the editor leaves them alone.
+std::vector<int> silentOf(MediaItem *item) {
+  char value[4096] = "";
+  std::vector<int> out;
+  if (!GetSetMediaItemInfo_String(item, kSilentKey, value, false)) return out;
+  std::istringstream words(value);
+  int key = 0;
+  while (words >> key)
+    if (key >= 0 && key < 16 * 128) out.push_back(key);
+  return out;
+}
+bool isSilent(const std::vector<int> &silent, int chan, int pitch) {
+  return std::find(silent.begin(), silent.end(), chan * 128 + pitch) != silent.end();
+}
+
 // Replaces the take's notes in the first `shown` ticks (3360 per quarter note) from startQN with
-// the song's. Muted notes and notes outside that range, which the editor doesn't show, stay as
-// they are. Positions are rounded to ticks the same way openSelection() does.
-void writeNotes(MediaItem_Take *take, double startQN, const Song &song, double shown) {
+// the song's. Notes muted in REAPER and notes outside that range, which the editor doesn't show,
+// stay as they are. Positions are rounded to ticks the same way openSelection() does.
+void writeNotes(MediaItem *item, MediaItem_Take *take, double startQN, const Song &song, double shown) {
+  const std::vector<int> silent = silentOf(item);
   int count = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   while (count-- > 0) {
     bool muted = false;
     double s = 0;
-    if (!MIDI_GetNote(take, count, nullptr, &muted, &s, nullptr, nullptr, nullptr, nullptr)) continue;
+    int chan = 0, pitch = 0;
+    if (!MIDI_GetNote(take, count, nullptr, &muted, &s, nullptr, &chan, &pitch, nullptr)) continue;
     const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
-    if (!muted && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
+    if ((!muted || isSilent(silent, chan, pitch)) && tick >= 0 && tick < shown) MIDI_DeleteNote(take, count);
+  }
+  // Pitches muted before stay listed while muted notes of theirs remain outside the shown range.
+  std::vector<int> nowSilent;
+  MIDI_CountEvts(take, &count, nullptr, nullptr);
+  for (int i = 0; i < count; ++i) {
+    bool muted = false;
+    int chan = 0, pitch = 0;
+    if (MIDI_GetNote(take, i, nullptr, &muted, nullptr, nullptr, &chan, &pitch, nullptr) && muted &&
+        isSilent(silent, chan, pitch) && !isSilent(nowSilent, chan, pitch))
+      nowSilent.push_back(chan * 128 + pitch);
   }
   for (const Note &n : song.notes) {
     // Whole take ticks, the fraction dropped: the page relies on notes coming back no later than
@@ -98,9 +144,14 @@ void writeNotes(MediaItem_Take *take, double startQN, const Song &song, double s
     const double s = std::floor(MIDI_GetPPQPosFromProjQN(take, startQN + n.start / song.ppq) + 1e-6);
     const double e = std::floor(MIDI_GetPPQPosFromProjQN(take, startQN + (n.start + n.length) / song.ppq) + 1e-6);
     const bool noSort = true;
-    MIDI_InsertNote(take, false, false, s, e, n.chan, n.pitch, n.vel, &noSort);
+    MIDI_InsertNote(take, false, n.muted, s, e, n.chan, n.pitch, n.vel, &noSort);
+    if (n.muted && !isSilent(nowSilent, n.chan, n.pitch)) nowSilent.push_back(n.chan * 128 + n.pitch);
   }
   MIDI_Sort(take);
+  std::ostringstream text;
+  for (int key : nowSilent) text << (text.tellp() > 0 ? " " : "") << key;
+  std::string value = text.str();
+  GetSetMediaItemInfo_String(item, kSilentKey, &value[0], true);
 }
 
 const char *kGrooveKey = "P_EXT:easymidi_groove";
@@ -113,6 +164,16 @@ std::string grooveOf(MediaItem *item) {
   char value[4096] = ""; // REAPER's getter assumes a large buffer
   if (!GetSetMediaItemInfo_String(item, kGrooveKey, value, false)) return "";
   return cleanGroove(value);
+}
+const char *kMixKey = "P_EXT:easymidi_mix";
+void storeMix(MediaItem *item, const std::string &mix) {
+  std::string value = mix;
+  GetSetMediaItemInfo_String(item, kMixKey, &value[0], true);
+}
+std::string mixOf(MediaItem *item) {
+  char value[4096] = "";
+  if (!GetSetMediaItemInfo_String(item, kMixKey, value, false)) return "";
+  return cleanMix(value);
 }
 
 // Where a new item goes: set when the editor shows empty bars for a selected track.
@@ -191,8 +252,9 @@ MediaItem *createItem(const Song &song) {
   if (take) {
     char takeName[] = "Easy Midi";
     GetSetMediaItemTakeInfo_String(take, "P_NAME", takeName, true);
-    writeNotes(take, startQN, song, song.length);
+    writeNotes(item, take, startQN, song, song.length);
     storeGroove(item, song.groove);
+    storeMix(item, song.mix);
   }
   Undo_EndBlock2(proj, "Easy Midi: new item", -1);
   if (!take) throw std::runtime_error("REAPER could not create the MIDI item.");
@@ -287,19 +349,22 @@ std::string syncSong(const Song &song) {
     // Notes hidden past the item's end that a longer item would show: the editor never had
     // them, so it reads the item again after this write.
     if (song.length > length + 0.5) {
+      const std::vector<int> silent = silentOf(g_item);
       int count = 0;
       MIDI_CountEvts(take, &count, nullptr, nullptr);
       for (int i = 0; i < count && !exposed; ++i) {
         bool muted = false;
         double s = 0;
-        if (!MIDI_GetNote(take, i, nullptr, &muted, &s, nullptr, nullptr, nullptr, nullptr) || muted) continue;
+        int chan = 0, pitch = 0;
+        if (!MIDI_GetNote(take, i, nullptr, &muted, &s, nullptr, &chan, &pitch, nullptr) || (muted && !isSilent(silent, chan, pitch))) continue;
         const double tick = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * 3360);
         exposed = tick >= length && tick < song.length;
       }
     }
     // Only notes the editor showed are replaced: those within the item's length before this write.
-    writeNotes(take, startQN, song, length);
+    writeNotes(g_item, take, startQN, song, length);
     storeGroove(g_item, song.groove);
+    storeMix(g_item, song.mix);
     if (std::abs(song.length - length) >= 0.5) MIDI_SetItemExtents(g_item, startQN, startQN + song.length / song.ppq);
     Undo_OnStateChange_Item(nullptr, "Easy Midi: edit", g_item);
   } else {
@@ -366,6 +431,9 @@ std::string openSelection() {
   if (!groove.empty())
     out << "|groove " << groove << "|resolution "
         << std::llround(MIDI_GetPPQPosFromProjQN(take, startQN + 1) - MIDI_GetPPQPosFromProjQN(take, startQN));
+  const std::string mix = mixOf(item);
+  if (!mix.empty()) out << "|mix " << mix;
+  const std::vector<int> silent = silentOf(item);
   int count = 0, skipped = 0;
   MIDI_CountEvts(take, &count, nullptr, nullptr);
   for (int i = 0; i < count; ++i) {
@@ -376,9 +444,9 @@ std::string openSelection() {
     const double start = std::round((MIDI_GetProjQNFromPPQPos(take, s) - startQN) * ppq);
     const double end = std::round((MIDI_GetProjQNFromPPQPos(take, e) - startQN) * ppq);
     if (start < 0 || start >= length) continue; // hidden by the item's edges: kept, not shown
-    if (muted || chan < 0 || chan > 15 || pitch < 0 || pitch > 127) { ++skipped; continue; }
+    if (chan < 0 || chan > 15 || pitch < 0 || pitch > 127 || (muted && !isSilent(silent, chan, pitch))) { ++skipped; continue; }
     out << "|note " << (long long)start << ' ' << (long long)std::max(1.0, end - start) << ' ' << chan << ' ' << pitch << ' '
-        << std::max(1, std::min(vel, 127));
+        << std::max(1, std::min(vel, 127)) << (muted ? " 1" : "");
   }
 
   g_item = item;
