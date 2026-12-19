@@ -115,8 +115,8 @@ void install() {
   GetActiveTake = [](MediaItem *i) { return reinterpret_cast<MediaItem_Take *>(i); };
   GetSetMediaItemTakeInfo_String = [](MediaItem_Take *t, const char *, char *v, bool) { I(t)->takeName = v; return true; };
   MIDI_GetPPQPosFromProjQN = [](MediaItem_Take *t, double qn) { return (qn - I(t)->startQN) * 960; };
-  MIDI_InsertNote = [](MediaItem_Take *t, bool, bool, double s, double e, int chan, int pitch, int vel, const bool *) {
-    I(t)->notes.push_back({s, e, chan, pitch, vel});
+  MIDI_InsertNote = [](MediaItem_Take *t, bool, bool muted, double s, double e, int chan, int pitch, int vel, const bool *) {
+    I(t)->notes.push_back({s, e, chan, pitch, vel, muted});
     return true;
   };
   MIDI_Sort = [](MediaItem_Take *t) {

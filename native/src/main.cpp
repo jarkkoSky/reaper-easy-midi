@@ -11,6 +11,7 @@
 #include <string>
 
 #include "editor.h"
+#include "preview.h"
 #include "transport.h"
 
 namespace {
@@ -20,6 +21,7 @@ int (*g_register)(const char *, void *) = nullptr;
 void onTimer() {
   easymidi::transport::onTimer();
   easymidi::editor::followSelection();
+  easymidi::preview::onTimer();
 }
 
 // file:// URL of the page that ReaPack or the zip installs into REAPER's resource folder.
@@ -88,10 +90,12 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(REAPER_PLUGIN_H
   if (!rec) {
     if (g_register) g_register("-timer", (void *)onTimer);
     easymidi::transport::restoreNow();
+    easymidi::preview::stopAll();
     easymidi::editor::destroy();
     return 0;
   }
   if (rec->caller_version != REAPER_PLUGIN_VERSION || REAPERAPI_LoadAPI(rec->GetFunc) != 0) return 0;
+  easymidi::preview::init(rec->GetFunc);
 #ifndef _WIN32
   // REAPER's SWELL only forwards window events to GTK widgets once GTK is loaded.
   // Without it, opening a GTK window would take over REAPER's event handling, so leave the action out.

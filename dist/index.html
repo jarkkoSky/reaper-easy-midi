@@ -338,7 +338,7 @@ h2{font-size:16px}
 <label for=humanVelocity>Humanize velocity<output class=push id=humanVelocityOut></output></label><input id=humanVelocity onblur="if(grooveDragging===this.id){grooveDragging='';showGroove()}" type=range min=0 max=100 step=1 oninput="showGroove(this)" onchange="setGroove({velocity:+this.value})">
 <div class=formActions><button onclick="setGroove({seed:1+Math.floor(Math.random()*(2**31-1))})" title="Draw new random timing and velocity offsets">New random</button><button onclick="setGroove(grooveDefault)">Reset</button><button class="green push" onclick="$('grooveDialog').close()">Done</button></div></dialog>
 <dialog id=confirmDelete><h2>Delete lane?</h2><p id=impact></p><div class=formActions><button class=push onclick="$('confirmDelete').close()">Cancel</button><button class=danger onclick="deleteLane()">Delete lane</button></div></dialog>
-<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. In REAPER, move REAPER’s edit cursor instead: the editor shows the bar it is in. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. Drum notes follow General MIDI, or EZdrummer's own map (Toontrack Standard, where 70 is a snare) on a track that plays EZdrummer or Superior Drummer. Choose it under Presets, Drum notes. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
+<dialog id=help><h2>Step entry</h2><p>Click a name or press 1–8 to select sounds. Press Enter to write them together and advance. Your selection stays ready for the next step. R adds silence.</p><p>+ shortens the step, − lengthens it. Choose the note value and rhythm, then click the staff or grid to write a note. Click a note to remove it. Drag a note to move it in time or onto another lane, and drag its right edge to change its length. Select Open hat to write it at the shared hi-hat position. Click the ruler or hold the left or right arrow to move by the selected note value. Enter writes the selected sounds and R enters a rest. Each advances by the chosen duration. When rhythms overlap, each grid block shows its own note value. For example, 16 means a sixteenth note.</p><p>Choose a rhythm for notes and rests. Dotted adds half the length, double-dotted adds three quarters. Triplets fit three steps into two, quintuplets and septuplets fit five or seven into four. Press the active shortcut again to return to straight.</p><p>Backspace undoes the last edit. Space loops the bar. Use ‹ and › to switch bars. In REAPER, move REAPER’s edit cursor instead: the editor shows the bar it is in. Drums and pitched notes share one timeline. Click the MIDI number beside a lane to change its name, sound or MIDI note. Drum notes follow General MIDI, or EZdrummer's own map (Toontrack Standard, where 70 is a snare) on a track that plays EZdrummer or Superior Drummer. Choose it under Presets, Drum notes. MIDI exports every bar on channels 10 and 1.</p><p>G writes ghost notes and A writes accents. Press the key again to return to normal notes. Shift+G and Shift+A turn the selected lanes' notes at the cursor, or the ones you just wrote, into ghost notes or accents, and pressing them again makes the notes normal. Shift+click a note to cycle it through accent, ghost and normal. Right-click a pitched note and choose Chord to build a chord on it: the other chord notes are added at the same time and length, and missing pitches get their own lanes. Accents show a &gt; in the grid and a &gt; in the staff, ghost notes are paler and shown in parentheses. The Velocity tab sets each lane's normal velocity and the accent and ghost velocities used everywhere, also in MIDI export and REAPER.</p><p>Groove adds swing and humanize. Swing delays every second 16th or eighth note: 50% is straight, about 66% is a triplet feel. Humanize timing and velocity move each note a little at random, so beats sound less mechanical. Notes stay on the grid in the editor: the groove only changes how they play, in the editor, in MIDI export and in REAPER. Each note keeps its own small offsets as you edit; New random draws new ones. Easy Midi keeps the groove with the REAPER item, so opening the item again shows its notes on the grid.</p><p>M and S mute and solo lanes during playback. In REAPER they mute those notes in the item, so REAPER plays what you hear here, and the item keeps them for the next time you open it. In REAPER, the notes you write or pick also play through the track’s own instrument. The speaker button and slider beside Tap set the playback volume, and V mutes or unmutes it. Volume only affects what you hear here, not note velocity or the MIDI sent to REAPER. Export includes all lanes. The staff follows the active part. Crosses mark cymbals and hi-hats.</p><p>Set the time signature beside the bar number. It applies to both parts. New bars inherit it. In 6/8, 9/8 and 12/8 each beat spans three eighth notes. Tap quarter notes with B or the Tap button. After two seconds of silence the next tap starts a new count.</p><p>Acoustic drums use the TimGM6mb Standard kit. <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/credits.txt" target="_blank">Credits</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/COPYING.txt" target="_blank">GPL 2</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/TimGM6mb.sf2">Soundfont</a> · <a style="color:var(--green)" href="https://github.com/jarkkoSky/reaper-easy-midi/blob/main/dist/kit/render.py">Render script</a></p><p>This demo runs in your browser. Reloading resets it, except the playback volume.</p><button class=green onclick="help.close()">Got it</button></dialog>
 </main>
 <script src="kit/kit.js"></script>
 <script>if(typeof acousticKit==='undefined')document.write('<script src="easy_midi_kit.js"><\/script>') // flat file name inside REAPER's reaper_www_root</script>
@@ -491,7 +491,7 @@ function openLane(i=-1){
   else chooseType()
   $('laneDialog').showModal()
 }
-function audition(){playPitch(+$('kind').value,+$('pitch').value,.5)}
+function audition(){previewNote(+$('kind').value,+$('pitch').value,.5,100)}
 function applyLane(){
   const kind=+$('kind').value,p=+$('pitch').value,name=$('laneName').value.trim()||defaultName(kind,p)
   const conflict=lanes.find((v,i)=>i!==editing&&v.kind===kind&&v.p===p)
@@ -693,7 +693,10 @@ function reaperPayload(){
   return ['easymidi 1','ppq '+beat,'bpm '+tempo(),'length '+length,
     ...meterChanges.filter(m=>m.at<length).map(m=>'meter '+m.at+' '+m.num+' '+m.den),
     ...grooveText()===grooveText(grooveDefault)?[]:['groove '+grooveText()],
-    ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel].join(' '))].join('|')
+    ...mixText()?['mix '+mixText()]:[],
+    // A 1 at the end: the note's lane is muted, or another lane is soloed. REAPER keeps it as a
+    // muted note, so its playback follows the editor's M and S buttons.
+    ...notes.map(v=>['note',v.at,v.n,v.ch,v.p,v.vel,...audible(v.i)?[]:[1]].join(' '))].join('|')
 }
 // Live sync: every change is written to one linked MIDI item in REAPER, a moment after it
 // happens. The first change creates the item at the edit cursor; "New item" starts another.
@@ -1052,14 +1055,21 @@ async function openReaperItem(changed=false){
       wroteOnce=false
       return reaperStatus('Easy Midi could not show that item: '+(error?.message??error),true)
     }
-    const {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}=result
+    const {where,fresh,skipped,rounded,moved,dropped,levels,unmatched,mix,silenced,sounding}=result
     // Edits made while it opened were to the bars it replaced. "New item" still applies.
     synced=syncKey();wroteOnce=true;lateIds=[];syncAgain=false
     const count=song().notes.length,notes=n=>n+(n===1?' note':' notes')
     // The lanes stored for the item's track, at once, so a lane edit can't go to the track before.
     await followTrack(true)
+    // Lanes of the track's map that only came now get their M and S from the item too. Not an edit.
+    if(mix.length){const before=syncKey();applyMix(mix);if(synced===before)synced=syncKey();draw()}
+    // Notes muted or unmuted in REAPER since, or a soloed lane gone: M and S no longer say what
+    // REAPER plays. They are turned off, and the next write unmutes the notes Easy Midi muted.
+    const offMix=lanes.some((v,i)=>{const k=(v.kind?0:9)+':'+v.p;return audible(i)?silenced.has(k):sounding.has(k)})||[...silenced].some(k=>!lanes.some(v=>(v.kind?0:9)+':'+v.p===k))
+    if(offMix){for(const v of lanes){delete v.mute;delete v.solo}}
     reaperStatus(fresh?'In REAPER: '+where+' · your first note makes a new item':'Editing in REAPER: '+where+' · '+notes(count))
     const changes=[lost&&'the item was changed there, so your last change was not written',
+      offMix&&'notes were muted or unmuted there, so mute and solo are off and those notes play again',
       skipped&&notes(skipped)+' muted (left as they are)',
       dropped&&notes(dropped)+' on top of another of the same pitch left out',
       rounded&&notes(rounded)+' rounded to the nearest note value',
@@ -1067,6 +1077,7 @@ async function openReaperItem(changed=false){
       levels&&notes(levels)+' set to the lane, accent or ghost velocity',
       unmatched&&notes(unmatched)+' changed there since Easy Midi wrote them: only their swing was taken off, so the groove moves them a little again'].filter(Boolean)
     if(changes.length){warning='From REAPER: '+changes.join(', ')+'.'+(dropped||rounded||moved||levels?' Your next change writes this into the item.':'');draw()}
+    else if(offMix)draw()
   }finally{
     opening=false
     if(openAgain){const again=againChanged;openAgain=againChanged=false;openReaperItem(again)}
@@ -1075,14 +1086,16 @@ async function openReaperItem(changed=false){
 }
 // Replaces the composition with the item's bars and notes. Lanes are added for new pitches.
 function loadItem(text){
-  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null,resolution=960
+  let length=0,where='',skipped=0,rounded=0,moved=0,dropped=0,levels=0,fresh=false,track='',itemGroove=null,resolution=960,mix=[]
+  const silenced=new Set(),sounding=new Set()
   const starts=[],newMeters=[]
   let found=[]
   for(const line of text.split('|')){
     const [key,...w]=line.split(' ')
     if(key==='length')length=+w[0]
     else if(key==='meter'){starts.push(+w[0]);newMeters.push([+w[1],+w[2]])}
-    else if(key==='note')found.push(w.map(Number))
+    else if(key==='note'){found.push(w.slice(0,5).map(Number));(w[5]==='1'?silenced:sounding).add(w[2]+':'+w[3])} // a 6th field: muted for M or S
+    else if(key==='mix')mix=w
     else if(key==='where')where=w.join(' ')
     else if(key==='track')track=w.join(' ')
     else if(key==='skipped')skipped=+w[0]
@@ -1096,7 +1109,8 @@ function loadItem(text){
   // notes and are never saved as the track's map.
   // Lanes carried for the notes of the item before are left behind. followTrack() then shows the
   // map of the item's track.
-  const newLanes=lanes.filter(v=>!v.carried).map(v=>({...v})),byLane=new Map()
+  // M and S come from the item (none for empty bars), not from the item shown before.
+  const newLanes=lanes.filter(v=>!v.carried).map(({mute,solo,...v})=>v),byLane=new Map()
   // An item written with a groove: its notes go back onto the grid they were written from.
   if(itemGroove)found=ungroove(found,newMeters,length,itemGroove,(ch,p)=>newLanes.find(v=>v.kind===(ch===9?0:1)&&v.p===p)?.velocity??100,resolution)
   let unmatched=0
@@ -1130,6 +1144,7 @@ function loadItem(text){
     if(v.len!==v.n&&!v.trimmed)rounded++
     placed.push(v)
   })
+  applyMix(mix,newLanes)
   // Each lane takes its most common velocity. Louder notes at the accent velocity or above become
   // accents, and softer ones at the ghost velocity or below ghost notes.
   for(const [i,lane] of newLanes.entries()){
@@ -1166,7 +1181,15 @@ function loadItem(text){
   if(!fresh)groove=itemGroove??{...grooveDefault}
   mask=newMask||(lanes.length?1n:0n)
   draw()
-  return {where,fresh,skipped,rounded,moved,dropped,levels,unmatched}
+  return {where,fresh,skipped,rounded,moved,dropped,levels,unmatched,mix,silenced,sounding}
+}
+// Sets M and S on the lanes an item's "mix" words name (see mixText()).
+function applyMix(words,list=lanes){
+  for(const word of words){
+    const [,key,ch,p]=word.match(/^([ms])(\d+):(\d+)$/)??[]
+    const lane=key&&list.find(v=>v.kind===(+ch===9?0:1)&&v.p===+p)
+    if(lane)lane[key==='m'?'mute':'solo']=true
+  }
 }
 function downloadMidi(){
   const link=document.createElement('a')
@@ -1184,7 +1207,9 @@ function save(){
 function undo(){
   stopLoop()
   if(historyList.at(-1)?.laneEdit)lanesChanged=true // undoing a lane change is one too
-  if(historyList.length)[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics,groove]=historyList.pop()
+  // M and S aren't edits: they stay as they are, also on lanes an undo brings back.
+  const mixNow=mixText().split(' ').filter(Boolean)
+  if(historyList.length){[bars,idx,meters,layers,cursorTick,lanes,mask,dynamics,groove]=historyList.pop();for(const v of lanes){delete v.mute;delete v.solo};applyMix(mixNow)}
   // In REAPER the bar shown is the edit cursor's: look it up again for the bars undo brought back.
   if(follow&&followCursor!=null)followCursor=NaN
   lastWrite=null
@@ -1725,6 +1750,8 @@ function updateClock(t,j=idx){
   $('status').textContent=timer||follow?.state&1?'[Playing]':j===idx&&t===bar?'End of bar':'[Stopped]'
 }
 function audible(i){return !lanes[i].mute&&(!lanes.some(v=>v.solo)||lanes[i].solo)}
+// The lanes' M and S buttons, kept with the REAPER item: "m9:38 s9:36" (m mute, s solo, channel:pitch).
+const mixText=()=>lanes.flatMap(v=>[v.mute&&'m',v.solo&&'s'].filter(Boolean).map(k=>k+(v.kind?0:9)+':'+v.p)).join(' ')
 function mix(i,key){
   const at=timer?loopPosition():null
   stopLoop()
@@ -1918,7 +1945,20 @@ function drumHit(i,t,scheduled,gain){
   source.onended=()=>{pending.delete(source);openHats.delete(hit)}
   source.start(t)
 }
-function sound(i,len,when,d=0){if(audible(i))playPitch(lanes[i].kind,lanes[i].p,len,when,velocity(i,d)/100)}
+function sound(i,len,when,d=0){
+  if(!audible(i))return
+  if(when==null)previewNote(lanes[i].kind,lanes[i].p,len,velocity(i,d))
+  else playPitch(lanes[i].kind,lanes[i].p,len,when,velocity(i,d)/100)
+}
+// A note you write or pick, heard now. In REAPER it plays through the instrument on the track
+// being edited (window.easyMidiPreview answers "track"), so it sounds like the item will. With no
+// instrument there yet, the editor's own sounds play instead.
+async function previewNote(kind,p,len,vel){
+  if(typeof window.easyMidiPreview==='function'){
+    try{if(await window.easyMidiPreview(kind?0:9,p,Math.max(1,Math.min(127,vel)),len,gainLevel())==='track')return}catch{}
+  }
+  playPitch(kind,p,len,undefined,vel/100)
+}
 function playPitch(mode,i,len,when,gain=1){
   ctx??=new AudioContext()
   ctx.resume()
