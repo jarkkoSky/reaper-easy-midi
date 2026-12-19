@@ -279,13 +279,15 @@ test.describe('native extension', () => {
       await page.getByRole('button', { name: 'Keyboard' }).click();
       await polls(page, 1);
       await select(page, '{drums}');
-      await expect.poll(() => savedFor(page, '{drums}')).toEqual(['C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']);
-      expect((await laneNames(page))[0]).toBe('C5');
+      await expect.poll(async () => (await savedFor(page, '{drums}')).length).toBe(88);
+      expect((await savedFor(page, '{drums}')).slice(0, 2)).toEqual(['C8', 'B7']);
+      expect((await savedFor(page, '{drums}')).at(-1)).toBe('A0');
+      expect((await laneNames(page))[0]).toBe('C8');
       // Removing every lane is not a map: the track keeps its lanes.
       await page.getByRole('button', { name: 'Presets' }).click();
       await page.locator('#presetDialog').getByRole('button', { name: 'Empty' }).click();
       await polls(page, 2);
-      expect((await savedFor(page, '{drums}'))[0]).toBe('C5');
+      expect((await savedFor(page, '{drums}'))[0]).toBe('C8');
     });
 
     test('the same lanes from another track are marked as carried, so they stay out of this map', async ({ page }) => {

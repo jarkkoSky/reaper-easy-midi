@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { loadStarter } from './starter';
+import { loadKeys, loadStarter } from './starter';
 
 type Note = { start: number; n: number; lanes: number[] };
 
@@ -472,15 +472,15 @@ test.describe('a new editor', () => {
     await page.getByRole('button', { name: 'Presets' }).click();
     await page.locator('#presetDialog').getByRole('button', { name: 'Keyboard' }).click();
     await expect(page.locator('#presetDialog')).toBeHidden();
-    await expect(tracks(page)).toHaveCount(9);
+    await expect(tracks(page)).toHaveCount(89);
     await expect(page.locator('.laneName').last()).toContainText('Crash');
-    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [8] }]);
+    expect(await barNotes(page)).toEqual([{ start: 0, n: 1680, lanes: [88] }]);
 
     await page.getByRole('button', { name: 'Presets' }).click();
     await page.locator('#presetDialog').getByRole('button', { name: 'Empty' }).click();
     await expect(tracks(page)).toHaveCount(1);
     await page.keyboard.press('Backspace');
-    await expect(tracks(page)).toHaveCount(9);
+    await expect(tracks(page)).toHaveCount(89);
   });
 });
 
@@ -489,7 +489,7 @@ test.describe('chords from a note', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Keyboard' }).click(); // C5 B4 A4 G4 F4 E4 D4 C4
+    await loadKeys(page); // C5 B4 A4 G4 F4 E4 D4 C4
     // Select only C4 (lane 8) and write an eighth note at the start.
     await page.keyboard.press('8');
     await page.keyboard.press('1');
