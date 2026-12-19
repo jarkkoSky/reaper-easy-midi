@@ -636,6 +636,8 @@ test.describe('following REAPER\'s selection', () => {
     expect((await names()).slice(0, 2)).toEqual(['49 Crash 1', '51 Ride']);
     expect(await page.evaluate('gmOf(70)')).toBe(70);
     expect(await page.evaluate('defaultName(0, 50)')).toBe('High tom');
+    // The note-only lane named while the EZdrummer track was shown takes the General MIDI name.
+    expect((await names()).at(-1)).toBe('70 Maracas');
   });
 
   test('choosing the drum notes renames the lanes still named after the old map, also in the undo history', async ({ page }) => {

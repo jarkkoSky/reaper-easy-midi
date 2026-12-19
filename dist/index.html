@@ -429,9 +429,10 @@ const defaultName=(kind,p,map)=>kind?pitchName(p):drumName(p,map)||'Drum '+p
 // The General MIDI drum that a drum lane's note plays, for its sound, color and place on the staff.
 const gmOf=p=>drumMap()==='ezd'?ezdGm[p]:p
 // Drum lanes still named after the other map's note get this map's name. Returns whether any did.
-function relabel(list,from,to){
+// carriedOnly: only lanes carried for an item's notes, which are never saved, so never yours.
+function relabel(list,from,to,carriedOnly=false){
   let any=false
-  for(const v of list)if(!v.kind&&v.name===defaultName(0,v.p,from)&&v.name!==defaultName(0,v.p,to)){v.name=defaultName(0,v.p,to);any=true}
+  for(const v of list)if(!v.kind&&(!carriedOnly||v.carried)&&v.name===defaultName(0,v.p,from)&&v.name!==defaultName(0,v.p,to)){v.name=defaultName(0,v.p,to);any=true}
   return any
 }
 const flag=i=>1n<<BigInt(i)
@@ -904,18 +905,19 @@ async function pickUpTrack(){
 }
 // Renames the lanes on screen and in the undo history, so an undo never brings back a name of
 // the map that no longer applies. Returns whether any lane on screen changed.
-function relabelAll(from,to){
-  for(const entry of historyList)relabel(entry[5],from,to)
-  return relabel(lanes,from,to)
+function relabelAll(from,to,carriedOnly=false){
+  for(const entry of historyList)relabel(entry[5],from,to,carriedOnly)
+  return relabel(lanes,from,to,carriedOnly)
 }
 // The track's instrument picks the drum map when it is on Auto. Lanes on screen still named after
-// General MIDI notes get EZdrummer's names, on screen only: a lane edit saves them. Never the
-// other way: EZdrummer names on a track Auto can't tell (EZdrummer fed by a send) may be yours.
+// General MIDI notes get EZdrummer's names, on screen only: a lane edit saves them. The other way
+// only lanes carried for the item's notes (named while the track before was shown): EZdrummer
+// names on a track Auto can't tell (EZdrummer fed by a send) may be yours.
 function setInstrument(name){
   const before=drumMap()
   trackInstrument=name
   if(drumMap()===before)return
-  if(drumMap()==='ezd')relabelAll(before,'ezd')
+  relabelAll(before,drumMap(),drumMap()!=='ezd')
   draw()
 }
 // Choosing the drum map in Lane presets renames the lanes still named after the old map's notes
